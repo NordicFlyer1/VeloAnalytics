@@ -55,12 +55,13 @@ self.onmessage = (e: MessageEvent) => {
           }
 
           try {
-            const { points, laps } = normalizeFitData(fitData);
+            const { points, laps, sportMeta } = normalizeFitData(fitData, buffer);
             self.postMessage({
               type: 'PARSE_FIT_SUCCESS',
               id,
               points,
               laps,
+              sportMeta,
               fileName
             });
           } catch (normError: any) {

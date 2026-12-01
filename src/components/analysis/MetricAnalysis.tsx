@@ -4,7 +4,7 @@ import { Image, ChartArea, BarChart3 } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
 import { MetricLane } from './MetricLane';
 import { cn } from '../../lib/utils';
-import { CyclingDataPoint, ZoneDefinition } from '../../types';
+import { CyclingDataPoint, SportCategory, ZoneDefinition } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
 
 interface MetricAnalysisProps {
@@ -28,6 +28,7 @@ interface MetricAnalysisProps {
   maxHR: number;
   cpMode: 'manual' | 'estimated';
   setCpMode: (mode: 'manual' | 'estimated') => void;
+  sportCategory?: SportCategory;
 }
 
 export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
@@ -50,7 +51,8 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
   hrZoneDefinitions,
   maxHR,
   cpMode,
-  setCpMode
+  setCpMode,
+  sportCategory = 'cycling'
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartAreaRef = useRef<HTMLDivElement>(null);
@@ -93,13 +95,19 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
       <SectionHeader 
         icon={BarChart3}
         title="Metric Analysis"
-        description="Deep dive into your performance data with synchronized power, heart rate, and pacing charts"
+        description={
+          sportCategory === 'cycling'
+            ? "Deep dive into your performance data with synchronized power, heart rate, and pacing charts"
+            : "Deep dive into synchronized telemetry channels including pace, heart rate, cadence, and elevation"
+        }
         isExpanded={isChartExpanded}
         onToggle={() => setIsChartExpanded(!isChartExpanded)}
         exportActions={exportActions}
         infoContent={{
           title: "Metric Analysis",
-          description: "Explore point-by-point data for Power, W' Balance, Heart Rate, Cadence, Speed, Altitude, and Slope. Use the smoothing controls to filter out raw data noise, inspect training zones, and evaluate Critical Power benchmarks."
+          description: sportCategory === 'cycling'
+            ? "Explore point-by-point data for Power, W' Balance, Heart Rate, Cadence, Speed, Altitude, and Slope. Use the smoothing controls to filter out raw data noise, inspect training zones, and evaluate Critical Power benchmarks."
+            : "Explore point-by-point telemetry channels across your workout. Use the smoothing controls to filter sensor noise and inspect effort trends."
         }}
       />
       
@@ -112,10 +120,10 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
             transition={{ duration: 0.3 }}
           >
             <div className="flex flex-col gap-4 mb-6 sm:mb-8 export-ignore">
-              {/* Category: Ride Metrics */}
+              {/* Category: Ride / Session Metrics */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 w-full">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted ml-1 sm:ml-0 shrink-0 w-24">
-                  Ride Metrics
+                  {sportCategory === 'cycling' ? 'Ride Metrics' : 'Session Metrics'}
                 </span>
                 <div className="flex items-center overflow-x-auto pb-1 sm:pb-0 gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border scrollbar-hide no-scrollbar max-w-full">
                   {Object.entries(metricsConfig).map(([key, config]) => {

@@ -8,7 +8,7 @@ import {
 import Markdown from 'react-markdown';
 import { cn, formatLocalDate } from '../../lib/utils';
 import { saveAs } from '../../lib/fileSystem';
-import { AISettings, ChatMessage, ActivitySummary, PMCDataPoint, HistoricalActivity, SleepMetric, HRVMetric } from '../../types';
+import { AISettings, ChatMessage, ActivitySummary, PMCDataPoint, HistoricalActivity, SleepMetric, HRVMetric, PmcIncludedSports } from '../../types';
 import { streamCoachResponse, buildCoachContext } from '../../services/intelligenceService';
 import { useVoiceCoach } from '../../hooks/useVoiceCoach';
 
@@ -26,6 +26,7 @@ interface IntelligenceDrawerProps {
   hrvHistory: HRVMetric[];
   cp: number;
   wPrime: number;
+  pmcIncludedSports?: PmcIncludedSports;
 }
 
 export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
@@ -41,7 +42,8 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
   sleepHistory,
   hrvHistory,
   cp,
-  wPrime
+  wPrime,
+  pmcIncludedSports
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -133,7 +135,8 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
         cp,
         wPrime,
         aiSettings,
-        aiSettings.wellnessContextDays || 7
+        aiSettings.wellnessContextDays || 7,
+        pmcIncludedSports
       );
 
       let latestFullText = '';
@@ -213,7 +216,8 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
       cp, 
       wPrime,
       aiSettings,
-      aiSettings.wellnessContextDays || 7
+      aiSettings.wellnessContextDays || 7,
+      pmcIncludedSports
     );
     
     const filename = `velo-ai-context-${new Date().toISOString().split('T')[0]}.json`;
@@ -224,10 +228,28 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
     });
   };
 
+  const activeSport = summary?.sportCategory || 'cycling';
+  const sessionLabel =
+    activeSport === 'cycling'
+      ? 'Analyze This Ride'
+      : activeSport === 'strength'
+      ? 'Analyze Strength Session'
+      : activeSport === 'skiing'
+      ? 'Analyze XC Ski Session'
+      : 'Analyze This Workout';
+  const sessionPrompt =
+    activeSport === 'cycling'
+      ? 'Please provide a clinical analysis of my latest ride metrics, focusing on power zones and aerobic efficiency.'
+      : activeSport === 'strength'
+      ? 'Please analyze my strength session (exercises, movement patterns, sets, reps, tonnage, rest, RPE) relative to my strength training goal, current phase, and concurrent endurance load.'
+      : activeSport === 'skiing'
+      ? 'Please analyze my XC Ski session (pace, speed, ascent, HR zones, pace efficiency, Pa:HR decoupling, and HRSS) alongside my current training phase and strength balance.'
+      : `Please analyze my latest ${activeSport} session, focusing on pacing, heart rate zones, training stress, and aerobic efficiency.`;
+
   const quickActions = [
-    { label: 'Analyze This Ride', icon: Activity, prompt: 'Please provide a clinical analysis of my latest ride metrics, focusing on power zones and aerobic efficiency.' },
-    { label: 'Check 6-Week Trend', icon: TrendingUp, prompt: 'How is my 6-week fitness (CTL) and fatigue (ATL) trending? Am I gaining or losing form?' },
-    { label: 'Fatigue Watch', icon: Zap, prompt: 'Looking at my current form (TSB), am I at risk of overtraining or am I ready to race?' },
+    { label: sessionLabel, icon: Activity, prompt: sessionPrompt },
+    { label: 'Check 6-Week Trend', icon: TrendingUp, prompt: 'How is my 6-week fitness (LTS) and fatigue (STS) trending across my logged sports? Am I gaining or losing form?' },
+    { label: 'Fatigue Watch', icon: Zap, prompt: 'Looking at my current form (SB) and recovery metrics, am I at risk of overtraining or ready for a hard session?' },
   ];
 
   return (
@@ -366,7 +388,7 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
                   <div className="space-y-2">
                     <h3 className="text-lg font-bold text-app-text">Ready to analyze</h3>
                     <p className="text-xs text-app-muted max-w-[240px] leading-relaxed">
-                      Your performance data is parsed and formatted. Ask me anything about your power, heart rate, or training load.
+                      Your multisport, strength, and recovery telemetry is parsed and formatted. Ask me anything about your sessions, training phase, or load balance.
                     </p>
                   </div>
                   

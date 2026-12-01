@@ -40,14 +40,18 @@ export async function saveAs(
   if (isTauri()) {
     console.debug('[FileSystem] Tauri environment detected. Attempting native save dialog.');
     try {
-      const filters = Object.entries(accept).map(([name, extensions]) => ({
-        name: description,
-        extensions: extensions.map(e => e.replace('.', ''))
-      }));
+      const validExtensions = Object.values(accept)
+        .flat()
+        .map(e => e.replace(/^\./, '').trim().toLowerCase())
+        .filter(e => /^[a-z0-9]{1,10}$/.test(e));
+
+      const filters = validExtensions.length > 0
+        ? [{ name: description, extensions: Array.from(new Set(validExtensions)) }]
+        : undefined;
 
       const filePath = await save({
         defaultPath: suggestedName,
-        filters
+        ...(filters ? { filters } : {})
       });
 
       if (filePath) {
@@ -76,12 +80,21 @@ export async function saveAs(
   // --- 2. BROWSER FILE SYSTEM ACCESS API ---
   if ('showSaveFilePicker' in window) {
     try {
+      const sanitizedAccept: Record<string, string[]> = {};
+      for (const [mime, exts] of Object.entries(accept)) {
+        const cleanExts = exts
+          .map(e => (e.startsWith('.') ? e : `.${e}`).trim().toLowerCase())
+          .filter(e => /^\.[a-z0-9]{1,10}$/.test(e));
+        if (cleanExts.length > 0) {
+          sanitizedAccept[mime] = cleanExts;
+        }
+      }
+
       const handle = await (window as any).showSaveFilePicker({
         suggestedName: suggestedName,
-        types: [{
-          description,
-          accept
-        }],
+        ...(Object.keys(sanitizedAccept).length > 0
+          ? { types: [{ description, accept: sanitizedAccept }] }
+          : {}),
       });
       const writable = await handle.createWritable();
       await writable.write(content);
@@ -99,8 +112,9 @@ export async function saveAs(
   const a = document.createElement('a');
   a.href = url;
   a.download = suggestedName;
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }

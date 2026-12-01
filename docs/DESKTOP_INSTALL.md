@@ -89,6 +89,7 @@ To install VeloAnalytics system-wide on Debian, Ubuntu, or Pop!_OS:
 ## 4. Privacy & Local Storage Guarantees
 
 Regardless of whether you run VeloAnalytics on macOS, Windows, or Linux:
-- **100% Local & Offline:** All `.FIT` file parsing, heart rate analysis, power curves, and W' Balance (W'bal) calculations run locally on your device.
-- **Zero Telemetry Tracking:** No ride data, GPS coordinates, or biometric information is ever transmitted to external cloud servers.
-- **Persistent Data:** Your activity history, personal records, and bike profiles are securely stored in your local application database. Updating to a newer release preserves all existing rides and configuration.
+
+- **100% Local & Offline:** All `.FIT` file parsing, heart rate analysis, power curves, W' Balance (`W'bal`), open-science multisport load, XC skiing, and strength tonnage calculations run locally on your device.
+- **Zero Telemetry Tracking:** No workout data, GPS coordinates, or biometric information is ever transmitted to external cloud servers.
+- **Persistent Data:** Your activity history, personal records, Sport CV coaching context, and equipment profiles are securely stored in your local application database. Updating to a newer release preserves all existing sessions and configuration.

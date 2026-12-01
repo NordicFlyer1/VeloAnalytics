@@ -1,4 +1,33 @@
-import { CyclingDataPoint } from '../types';
+import {
+  CyclingDataPoint,
+  SportCategory,
+  StrengthSet,
+  StrengthSummary,
+  SwimLength,
+  SwimSummary,
+} from '../types';
+import {
+  FIT_EXERCISE_CATEGORIES,
+  classifyFitSport,
+  computeStrengthSummary,
+  formatExerciseName,
+  humanizeEnumLabel,
+} from '../services/sportUtils';
+
+export interface FitSportMeta {
+  sportCategory?: SportCategory;
+  subSport?: string;
+  sessionCalories?: number;
+  sessionAvgHR?: number;
+  sessionMaxHR?: number;
+  sessionDuration?: number;
+  sessionDistance?: number;
+  sessionAvgSpeed?: number;
+  sessionAvgCadence?: number;
+  sessionTotalAscent?: number;
+  strengthSummary?: StrengthSummary;
+  swimSummary?: SwimSummary;
+}
 
 /**
  * Normalizes a raw timestamp from FIT records.
@@ -127,17 +156,411 @@ export const parseBalance = (val: any): number | undefined => {
 };
 
 /**
- * Normalizes raw fitData from fit-file-parser into typed CyclingDataPoint[] and processed Laps.
- * Executed identically inside the Web Worker (off-thread) or synchronous fallback.
+ * Lightweight binary FIT scanner specifically for global message 225 (`set`),
+ * which `fit-file-parser` currently omits from its built-in FIT message table.
  */
-export function normalizeFitData(fitData: any): { points: CyclingDataPoint[]; laps: any[] } {
-  if (!fitData || !fitData.records || !Array.isArray(fitData.records) || fitData.records.length === 0) {
-    throw new Error("No valid data records found in .fit file.");
+export function extractFitSetsFromBuffer(buffer?: ArrayBuffer): StrengthSet[] {
+  if (!buffer || buffer.byteLength < 14) return [];
+
+  try {
+    const blob = new Uint8Array(buffer);
+    const view = new DataView(buffer);
+    const headerSize = blob[0];
+    if (headerSize < 12 || headerSize > 64 || headerSize >= blob.length) return [];
+
+    // Verify ".FIT" magic bytes at offset 8..11
+    if (blob[8] !== 0x2e || blob[9] !== 0x46 || blob[10] !== 0x49 || blob[11] !== 0x54) {
+      return [];
+    }
+
+    const dataSize = view.getUint32(4, true);
+    const dataEnd = dataSize > 0 ? Math.min(blob.length, headerSize + dataSize) : blob.length;
+
+    interface FieldDef {
+      fieldNum: number;
+      size: number;
+      baseType: number;
+    }
+    interface LocalDef {
+      globalMsgNum: number;
+      littleEndian: boolean;
+      totalBytes: number;
+      fields: FieldDef[];
+    }
+
+    const localDefs = new Map<number, LocalDef>();
+    const sets: StrengthSet[] = [];
+    let idx = headerSize;
+
+    while (idx < dataEnd) {
+      const header = blob[idx];
+      const isDef = (header & 0x40) !== 0;
+      const isCompressed = (header & 0x80) !== 0;
+
+      if (isDef && !isCompressed) {
+        if (idx + 6 > dataEnd) break;
+        const hasDev = (header & 0x20) !== 0;
+        const localType = header & 0x0f;
+        const littleEndian = blob[idx + 2] === 0;
+        const globalMsgNum = littleEndian
+          ? blob[idx + 3] | (blob[idx + 4] << 8)
+          : (blob[idx + 3] << 8) | blob[idx + 4];
+        const numFields = blob[idx + 5];
+
+        let cursor = idx + 6;
+        if (cursor + numFields * 3 > dataEnd) break;
+
+        const fields: FieldDef[] = [];
+        let totalBytes = 0;
+        for (let i = 0; i < numFields; i++) {
+          const fieldNum = blob[cursor];
+          const size = blob[cursor + 1];
+          const baseType = blob[cursor + 2];
+          fields.push({ fieldNum, size, baseType });
+          totalBytes += size;
+          cursor += 3;
+        }
+
+        if (hasDev && cursor < dataEnd) {
+          const numDevFields = blob[cursor];
+          cursor += 1;
+          if (cursor + numDevFields * 3 > dataEnd) break;
+          for (let j = 0; j < numDevFields; j++) {
+            totalBytes += blob[cursor + 1];
+            cursor += 3;
+          }
+        }
+
+        localDefs.set(localType, { globalMsgNum, littleEndian, totalBytes, fields });
+        idx = cursor;
+        continue;
+      }
+
+      const localType = isCompressed ? (header & 0x60) >> 5 : header & 0x0f;
+      const def = localDefs.get(localType);
+      if (!def) break;
+
+      const payloadStart = idx + 1;
+      if (payloadStart + def.totalBytes > dataEnd) break;
+
+      if (def.globalMsgNum === 225) {
+        let offset = payloadStart;
+        let durationSec: number | undefined;
+        let reps: number | undefined;
+        let weightKg: number | undefined;
+        let setType: 'active' | 'rest' | 'warmup' = 'active';
+        let startTime: Date | undefined;
+        let timestamp: Date | undefined;
+        let categoryCode: number | undefined;
+        let subtypeCode: number | undefined;
+        let msgIndex: number | undefined;
+
+        for (const f of def.fields) {
+          const le = def.littleEndian;
+          if (f.fieldNum === 0 && f.size >= 4) {
+            const raw = view.getUint32(offset, le);
+            if (raw !== 0xffffffff && raw > 0) durationSec = Math.round((raw / 1000) * 10) / 10;
+          } else if (f.fieldNum === 3 && f.size >= 2) {
+            const raw = view.getUint16(offset, le);
+            if (raw !== 0xffff) reps = raw;
+          } else if (f.fieldNum === 4 && f.size >= 2) {
+            const raw = view.getUint16(offset, le);
+            if (raw !== 0xffff && raw !== 0xfffe) weightKg = Math.round((raw / 16) * 10) / 10;
+          } else if (f.fieldNum === 5 && f.size >= 1) {
+            const raw = blob[offset];
+            if (raw === 0) setType = 'rest';
+            else if (raw === 1) setType = 'active';
+          } else if (f.fieldNum === 6 && f.size >= 4) {
+            const raw = view.getUint32(offset, le);
+            if (raw !== 0xffffffff && raw > 0) startTime = parseTimestamp(raw);
+          } else if (f.fieldNum === 7 && f.size >= 2) {
+            const count = Math.floor(f.size / 2);
+            for (let k = 0; k < count; k++) {
+              const raw = view.getUint16(offset + k * 2, le);
+              if (raw < 0xfffe) {
+                categoryCode = raw;
+                break;
+              }
+            }
+          } else if (f.fieldNum === 8 && f.size >= 2) {
+            const count = Math.floor(f.size / 2);
+            for (let k = 0; k < count; k++) {
+              const raw = view.getUint16(offset + k * 2, le);
+              if (raw < 0xfffe) {
+                subtypeCode = raw;
+                break;
+              }
+            }
+          } else if (f.fieldNum === 10 && f.size >= 2) {
+            const raw = view.getUint16(offset, le);
+            if (raw !== 0xffff) msgIndex = raw;
+          } else if (f.fieldNum === 254 && f.size >= 4) {
+            const raw = view.getUint32(offset, le);
+            if (raw !== 0xffffffff && raw > 0) timestamp = parseTimestamp(raw);
+          }
+          offset += f.size;
+        }
+
+        const catKey = categoryCode !== undefined ? (FIT_EXERCISE_CATEGORIES[categoryCode] || `exercise_${categoryCode}`) : 'strength';
+        const exerciseName = formatExerciseName(categoryCode, subtypeCode);
+
+        // Preserve active sets & meaningful rest intervals with duration
+        if (setType === 'active' || (reps && reps > 0) || (weightKg && weightKg > 0)) {
+          sets.push({
+            id: `fit-set-${sets.length + 1}`,
+            index: msgIndex ?? sets.length + 1,
+            exerciseCategory: catKey,
+            exerciseName,
+            setType,
+            reps: reps ?? 0,
+            weightKg: weightKg ?? 0,
+            durationSec,
+            startTime: startTime || timestamp,
+          });
+        } else if (setType === 'rest' && sets.length > 0 && durationSec) {
+          sets[sets.length - 1].restSec = Math.round(durationSec);
+        }
+      }
+
+      idx = payloadStart + def.totalBytes;
+    }
+
+    return sets;
+  } catch (err) {
+    console.warn('[FitParser] Non-fatal error scanning FIT set messages:', err);
+    return [];
+  }
+}
+
+function buildSwimSummary(fitData: any, session: any): SwimSummary | undefined {
+  const rawLengths = Array.isArray(fitData?.lengths) ? fitData.lengths : [];
+  if (rawLengths.length === 0) return undefined;
+
+  const poolLengthM =
+    typeof session?.pool_length === 'number' && session.pool_length > 0
+      ? session.pool_length
+      : undefined;
+
+  const lengths: SwimLength[] = rawLengths.map((len: any, idx: number) => {
+    const duration =
+      typeof len.total_timer_time === 'number' && len.total_timer_time > 0
+        ? len.total_timer_time
+        : typeof len.total_elapsed_time === 'number'
+        ? len.total_elapsed_time
+        : 0;
+    const isActive =
+      len.length_type === 'active' ||
+      len.length_type === 1 ||
+      (len.length_type === undefined && (len.total_strokes || 0) > 0);
+    const distance =
+      typeof len.total_distance === 'number' && len.total_distance > 0
+        ? len.total_distance
+        : isActive && poolLengthM
+        ? poolLengthM
+        : 0;
+    const strokes = typeof len.total_strokes === 'number' && len.total_strokes > 0 ? len.total_strokes : undefined;
+    const strokeType = len.swim_stroke ? humanizeEnumLabel(len.swim_stroke) : undefined;
+    const cadence =
+      typeof len.avg_swimming_cadence === 'number' && len.avg_swimming_cadence > 0
+        ? len.avg_swimming_cadence
+        : undefined;
+    const swolf = isActive && strokes && duration > 0 ? Math.round(duration + strokes) : undefined;
+
+    return {
+      id: idx + 1,
+      startTime: len.start_time ? parseTimestamp(len.start_time, idx) : undefined,
+      duration: Math.round(duration * 10) / 10,
+      distance: Math.round(distance * 10) / 10,
+      strokes,
+      strokeType,
+      cadence,
+      swolf,
+      isActive,
+    };
+  });
+
+  const active = lengths.filter((l) => l.isActive);
+  const totalStrokes = active.reduce((s, l) => s + (l.strokes || 0), 0);
+  const swolfs = active.map((l) => l.swolf).filter((w): w is number => typeof w === 'number' && w > 0);
+  const cadences = active.map((l) => l.cadence).filter((c): c is number => typeof c === 'number' && c > 0);
+  const activeDist = active.reduce((s, l) => s + l.distance, 0);
+  const activeDur = active.reduce((s, l) => s + l.duration, 0);
+
+  const strokeCounts = new Map<string, number>();
+  for (const l of active) {
+    if (l.strokeType) {
+      strokeCounts.set(l.strokeType, (strokeCounts.get(l.strokeType) || 0) + 1);
+    }
+  }
+  let primaryStroke: string | undefined;
+  let maxStrokeCount = 0;
+  for (const [stroke, cnt] of strokeCounts.entries()) {
+    if (cnt > maxStrokeCount) {
+      maxStrokeCount = cnt;
+      primaryStroke = stroke;
+    }
   }
 
-  const validRecords = fitData.records.filter((r: any) => r && typeof r === 'object');
+  return {
+    poolLengthM,
+    activeLengths: active.length,
+    totalLengths: lengths.length,
+    totalStrokes: totalStrokes > 0 ? totalStrokes : undefined,
+    avgStrokeRate: cadences.length > 0 ? Math.round(cadences.reduce((a, b) => a + b, 0) / cadences.length) : undefined,
+    avgSwolf: swolfs.length > 0 ? Math.round(swolfs.reduce((a, b) => a + b, 0) / swolfs.length) : undefined,
+    avgPaceSecPer100m: activeDist > 0 && activeDur > 0 ? Math.round((activeDur / activeDist) * 100 * 10) / 10 : undefined,
+    primaryStroke,
+    lengths,
+  };
+}
+
+/**
+ * Normalizes raw fitData from fit-file-parser into typed CyclingDataPoint[], Laps, and FitSportMeta.
+ * Executed identically inside the Web Worker (off-thread) or synchronous fallback.
+ */
+export function normalizeFitData(
+  fitData: any,
+  rawBuffer?: ArrayBuffer
+): { points: CyclingDataPoint[]; laps: any[]; sportMeta: FitSportMeta } {
+  const session = Array.isArray(fitData?.sessions) && fitData.sessions.length > 0 ? fitData.sessions[0] : undefined;
+  const sportMsg = Array.isArray(fitData?.sports) && fitData.sports.length > 0 ? fitData.sports[0] : undefined;
+
+  const extractedSets = extractFitSetsFromBuffer(rawBuffer);
+  const strengthSummary = extractedSets.length > 0 ? computeStrengthSummary(extractedSets) : undefined;
+  const swimSummary = buildSwimSummary(fitData, session);
+
+  const rawSport = session?.sport ?? sportMsg?.sport;
+  const rawSubSport = session?.sub_sport ?? sportMsg?.sub_sport;
+  let { sportCategory, subSport } = classifyFitSport(rawSport, rawSubSport);
+
+  if ((!rawSport || sportCategory === 'other') && strengthSummary && strengthSummary.activeSets > 0) {
+    sportCategory = 'strength';
+    subSport = subSport || 'strength_training';
+  } else if ((!rawSport || sportCategory === 'other') && swimSummary && swimSummary.totalLengths > 0) {
+    sportCategory = 'swimming';
+    subSport = subSport || 'lap_swimming';
+  }
+
+  const sportMeta: FitSportMeta = {
+    sportCategory,
+    subSport,
+    sessionCalories: typeof session?.total_calories === 'number' && session.total_calories > 0 ? session.total_calories : undefined,
+    sessionAvgHR: typeof session?.avg_heart_rate === 'number' && session.avg_heart_rate > 0 ? session.avg_heart_rate : undefined,
+    sessionMaxHR: typeof session?.max_heart_rate === 'number' && session.max_heart_rate > 0 ? session.max_heart_rate : undefined,
+    sessionDuration:
+      typeof session?.total_elapsed_time === 'number' && session.total_elapsed_time > 0
+        ? session.total_elapsed_time
+        : typeof session?.total_timer_time === 'number' && session.total_timer_time > 0
+        ? session.total_timer_time
+        : undefined,
+    sessionDistance: typeof session?.total_distance === 'number' && session.total_distance > 0 ? session.total_distance : undefined,
+    sessionAvgSpeed: typeof session?.avg_speed === 'number' && session.avg_speed > 0 ? session.avg_speed : undefined,
+    sessionAvgCadence: typeof session?.avg_cadence === 'number' && session.avg_cadence > 0 ? session.avg_cadence : undefined,
+    sessionTotalAscent: typeof session?.total_ascent === 'number' && session.total_ascent > 0 ? session.total_ascent : undefined,
+    strengthSummary,
+    swimSummary,
+  };
+
+  const validRecords =
+    fitData && Array.isArray(fitData.records)
+      ? fitData.records.filter((r: any) => r && typeof r === 'object')
+      : [];
+
+  // Synthesize minimal chronological points if FIT contains no per-second record stream
+  // (common in Garmin strength sets, lap-only pool swims, or summary-only workouts)
   if (validRecords.length === 0) {
-    throw new Error("No valid records found in .fit file.");
+    const rawLaps = Array.isArray(fitData?.laps) ? fitData.laps : [];
+    const fallbackStart = session?.start_time
+      ? parseTimestamp(session.start_time, 0)
+      : rawLaps[0]?.start_time
+      ? parseTimestamp(rawLaps[0].start_time, 0)
+      : extractedSets[0]?.startTime
+      ? parseTimestamp(extractedSets[0].startTime, 0)
+      : swimSummary?.lengths[0]?.startTime
+      ? parseTimestamp(swimSummary.lengths[0].startTime, 0)
+      : null;
+
+    const totalDur =
+      sportMeta.sessionDuration ||
+      rawLaps.reduce((s: number, l: any) => s + (l.total_elapsed_time || 0), 0) ||
+      (swimSummary ? swimSummary.lengths.reduce((s, l) => s + l.duration, 0) : 0) ||
+      (extractedSets.length > 0 ? extractedSets.length * 90 : 0);
+
+    if (!fallbackStart && totalDur <= 0 && !session && rawLaps.length === 0 && !strengthSummary && !swimSummary) {
+      throw new Error('No valid data records found in .fit file.');
+    }
+
+    const baseTimeMs = (fallbackStart || new Date()).getTime();
+    const synthPoints: CyclingDataPoint[] = [];
+
+    if (swimSummary && swimSummary.lengths.length > 0) {
+      let elapsed = 0;
+      let cumDist = 0;
+      for (const len of swimSummary.lengths) {
+        const ts = len.startTime ? parseTimestamp(len.startTime) : new Date(baseTimeMs + elapsed * 1000);
+        cumDist += len.distance || 0;
+        const spd = len.duration > 0 && len.distance > 0 ? (len.distance / len.duration) * 3.6 : undefined;
+        synthPoints.push({
+          timestamp: ts,
+          heartRate: sportMeta.sessionAvgHR,
+          cadence: len.cadence,
+          speed: spd,
+          distance: cumDist,
+        });
+        elapsed += len.duration || 30;
+      }
+      const lastLen = swimSummary.lengths[swimSummary.lengths.length - 1];
+      const endMs = Math.max(
+        baseTimeMs + totalDur * 1000,
+        synthPoints[synthPoints.length - 1].timestamp.getTime() + (lastLen?.duration || 0) * 1000
+      );
+      synthPoints.push({
+        timestamp: new Date(endMs),
+        heartRate: sportMeta.sessionAvgHR,
+        distance: sportMeta.sessionDistance || cumDist,
+      });
+    } else if (rawLaps.length > 0) {
+      let cumDist = 0;
+      rawLaps.forEach((l: any, idx: number) => {
+        const ts = l.start_time ? parseTimestamp(l.start_time, idx) : new Date(baseTimeMs + idx * 60000);
+        cumDist += l.total_distance || 0;
+        synthPoints.push({
+          timestamp: ts,
+          heartRate: l.avg_heart_rate ?? sportMeta.sessionAvgHR,
+          cadence: l.avg_cadence ?? sportMeta.sessionAvgCadence,
+          speed: l.avg_speed ?? sportMeta.sessionAvgSpeed,
+          power: l.avg_power,
+          distance: cumDist,
+        });
+      });
+      synthPoints.push({
+        timestamp: new Date(baseTimeMs + Math.max(1, totalDur) * 1000),
+        heartRate: sportMeta.sessionAvgHR,
+        distance: sportMeta.sessionDistance || cumDist,
+      });
+    } else {
+      synthPoints.push({
+        timestamp: new Date(baseTimeMs),
+        heartRate: sportMeta.sessionAvgHR,
+        cadence: sportMeta.sessionAvgCadence,
+        speed: sportMeta.sessionAvgSpeed,
+        distance: 0,
+      });
+      synthPoints.push({
+        timestamp: new Date(baseTimeMs + Math.max(60, totalDur) * 1000),
+        heartRate: sportMeta.sessionAvgHR,
+        cadence: sportMeta.sessionAvgCadence,
+        speed: sportMeta.sessionAvgSpeed,
+        distance: sportMeta.sessionDistance || 0,
+      });
+    }
+
+    const laps = rawLaps.map((l: any, lapIdx: number) => ({
+      ...l,
+      start_time: parseTimestamp(l.start_time, lapIdx),
+    }));
+
+    return { points: synthPoints, laps, sportMeta };
   }
 
   // Check for rider position events if present in fitData.events
@@ -341,5 +764,5 @@ export function normalizeFitData(fitData: any): { points: CyclingDataPoint[]; la
     start_time: parseTimestamp(l.start_time, lapIdx)
   }));
 
-  return { points, laps };
+  return { points, laps, sportMeta };
 }

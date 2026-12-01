@@ -15,7 +15,8 @@ import {
   Database
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { HistoricalActivity, SleepMetric, HRVMetric } from '../../types';
+import { HistoricalActivity, SleepMetric, HRVMetric, SportCategory } from '../../types';
+import { ALL_SPORTS_ORDER, SPORT_CONFIG } from '../../services/sportUtils';
 import { 
   getGarminApiKey, 
   getGarminSettings, 
@@ -123,7 +124,7 @@ export const GarminSyncModal: React.FC<GarminSyncModalProps> = ({
       if (garminSettings.syncActivities !== false) {
         setProgress({
           phase: 'discovering',
-          message: 'Connecting to Garmin Connect for cycling activities...'
+          message: 'Connecting to Garmin Connect for activities...'
         });
 
         const actResult = await syncGarminActivities({
@@ -248,7 +249,7 @@ export const GarminSyncModal: React.FC<GarminSyncModalProps> = ({
                     Garmin API Key Required
                   </h3>
                   <p className="text-xs text-app-muted leading-relaxed">
-                    To automatically synchronize your rides, sleep stages, and overnight HRV, generate a personal token from Garmin Connect Developer Program and enter it in Settings.
+                    To automatically synchronize your workouts, rides, sleep stages, and overnight HRV, generate a personal token from Garmin Connect Developer Program and enter it in Settings.
                   </p>
                 </div>
               </div>
@@ -290,9 +291,9 @@ export const GarminSyncModal: React.FC<GarminSyncModalProps> = ({
                         <Activity className="w-4 h-4" />
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-app-text">Cycling Activities</div>
+                        <div className="text-xs font-bold text-app-text">Training Activities</div>
                         <div className="text-[10px] text-app-muted uppercase tracking-widest">
-                          Original .FIT Files • Dynamics &amp; Sensors
+                          Original .FIT Files • Multisport Catalog
                         </div>
                       </div>
                     </div>
@@ -312,26 +313,69 @@ export const GarminSyncModal: React.FC<GarminSyncModalProps> = ({
                   </div>
 
                   {garminSettings.syncActivities !== false && (
-                    <div className="pt-2 border-t border-app-border/40 flex items-center justify-between gap-2">
-                      <span className="text-[10px] uppercase tracking-wider text-app-muted font-bold">
-                        Fetch Recent:
-                      </span>
-                      <div className="flex bg-app-bg/50 p-1 rounded-full border border-app-border">
-                        {[10, 20, 50].map(count => (
-                          <button
-                            key={count}
-                            onClick={() => updateGarminSetting({ activityLimit: count })}
-                            disabled={isSyncing}
-                            className={cn(
-                              "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all",
-                              (garminSettings.activityLimit || 20) === count 
-                                ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
-                                : "text-app-muted hover:text-app-text"
-                            )}
-                          >
-                            {count}
-                          </button>
-                        ))}
+                    <div className="space-y-3 pt-2 border-t border-app-border/40">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] uppercase tracking-wider text-app-muted font-bold">
+                          Fetch Recent:
+                        </span>
+                        <div className="flex bg-app-bg/50 p-1 rounded-full border border-app-border">
+                          {[10, 20, 50].map(count => (
+                            <button
+                              key={count}
+                              onClick={() => updateGarminSetting({ activityLimit: count })}
+                              disabled={isSyncing}
+                              className={cn(
+                                "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all",
+                                (garminSettings.activityLimit || 20) === count 
+                                  ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
+                                  : "text-app-muted hover:text-app-text"
+                              )}
+                            >
+                              {count}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <span className="text-[10px] uppercase tracking-wider text-app-muted font-bold block">
+                          Included Sports:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {ALL_SPORTS_ORDER.map((sport: SportCategory) => {
+                            const cfg = SPORT_CONFIG[sport];
+                            const isEnabled = garminSettings.syncedSports?.[sport] !== false;
+                            return (
+                              <button
+                                key={sport}
+                                type="button"
+                                disabled={isSyncing}
+                                onClick={() => {
+                                  const next = {
+                                    cycling: true,
+                                    running: true,
+                                    swimming: true,
+                                    strength: true,
+                                    rowing: true,
+                                    hiking: true,
+                                    skiing: true,
+                                    other: true,
+                                    ...(garminSettings.syncedSports || {}),
+                                    [sport]: !isEnabled,
+                                  };
+                                  updateGarminSetting({ syncedSports: next });
+                                }}
+                                className={cn(
+                                  "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-all cursor-pointer",
+                                  isEnabled
+                                    ? "bg-orange-500 text-black border-orange-500 shadow-sm shadow-orange-500/20"
+                                    : "bg-app-bg/40 text-app-muted border-app-border hover:text-app-text"
+                                )}
+                              >
+                                {cfg.shortLabel}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -419,7 +463,7 @@ export const GarminSyncModal: React.FC<GarminSyncModalProps> = ({
                 <div className="p-3.5 rounded-2xl border border-app-border/60 bg-app-card/20 flex items-center justify-between">
                   <div className="space-y-0.5">
                     <div className="text-xs font-bold text-app-text">Auto-Sync on Launch</div>
-                    <div className="text-[10px] text-app-muted">Silently check for new rides on startup</div>
+                    <div className="text-[10px] text-app-muted">Silently check for new activities on startup</div>
                   </div>
                   <button
                     onClick={() => updateGarminSetting({ autoSyncOnLaunch: !garminSettings.autoSyncOnLaunch })}

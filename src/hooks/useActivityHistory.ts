@@ -5,16 +5,69 @@ import {
   ActivitySummary, 
   CyclingDataPoint, 
   PMCDataPoint, 
-  Lap 
+  SportCategory,
 } from '../types';
-import { saveActivityData, getActivityData, deleteActivityData } from '../services/storage';
+import {
+  saveActivityData,
+  getActivityData,
+  deleteActivityData,
+  ensureActivityFilename,
+  reconstructStoredFile,
+} from '../services/storage';
 import { processActivityData, ProcessingContext } from '../services/activityProcessor';
 import { calculateAerobicDecoupling } from '../services/metrics';
 import { formatLocalDate, getActivitySignature } from '../lib/utils';
+import { DEFAULT_PMC_INCLUDED_SPORTS, normalizeStressSource } from '../services/sportUtils';
 
 interface HistoryHookDeps {
   workers: any;
   settings: any; // Result of useSharedSettings
+}
+
+async function serializeFileForStorage(file?: File | null): Promise<{
+  originalFileBytes?: ArrayBuffer;
+  originalFile?: Blob;
+  originalFileName?: string;
+  originalFileType?: string;
+  garminActivityId?: number;
+}> {
+  if (!file) return {};
+  const safeName = ensureActivityFilename(file.name, '.fit');
+  const fileType = file.type || (safeName.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/octet-stream');
+  const metaGarminId = (file as any)?.garminActivityId;
+  const nameGarminMatch = safeName.match(/_(\d{8,15})\.fit$/i);
+  const garminActivityId =
+    typeof metaGarminId === 'number' && Number.isFinite(metaGarminId)
+      ? metaGarminId
+      : nameGarminMatch
+        ? Number(nameGarminMatch[1])
+        : undefined;
+
+  try {
+    const bytes =
+      typeof file.arrayBuffer === 'function'
+        ? await file.arrayBuffer()
+        : await new Response(file).arrayBuffer();
+    if (bytes && bytes.byteLength > 0) {
+      const cleanBlob = new Blob([bytes], { type: fileType });
+      return {
+        originalFileBytes: bytes,
+        originalFile: cleanBlob,
+        originalFileName: safeName,
+        originalFileType: fileType,
+        garminActivityId,
+      };
+    }
+  } catch (e) {
+    console.warn('[Storage] Failed to extract ArrayBuffer from activity file:', e);
+  }
+
+  return {
+    originalFile: file,
+    originalFileName: safeName,
+    originalFileType: fileType,
+    garminActivityId,
+  };
 }
 
 export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
@@ -31,6 +84,8 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
         seenSigs.add(sig);
         deduplicated.push({
           ...h,
+          sportCategory: h.sportCategory || 'cycling',
+          stressSource: h.stressSource ? normalizeStressSource(h.stressSource) : undefined,
           bikeId: h.bikeId || 'default-bike'
         });
       }
@@ -49,10 +104,20 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
   const [isCalculatingPmc, setIsCalculatingPmc] = useState(false);
   const [pmcDateRange, setPmcDateRange] = useState<'all' | '1year' | '6months' | '3months' | '6weeks'>('all');
   const [pmcFocus, setPmcFocus] = useState<string | null>(null);
+  const [pmcSportFilter, setPmcSportFilter] = useState<'included' | SportCategory>('included');
 
   const [trainingLoadRange, setTrainingLoadRange] = useState<'weekly' | 'monthly' | 'yearly'>('weekly');
   const [volumeTrendsRange, setVolumeTrendsRange] = useState<'weekly' | 'monthly' | 'yearly'>('weekly');
   const [bikeScoreSummaryView, setBikeScoreSummaryView] = useState<'weekly' | 'monthly' | 'yearly'>('weekly');
+
+  const isActivityInLoadScope = useCallback((h: HistoricalActivity): boolean => {
+    const sport: SportCategory = h.sportCategory || 'cycling';
+    if (pmcSportFilter === 'included') {
+      const map = settings.pmcIncludedSports || DEFAULT_PMC_INCLUDED_SPORTS;
+      return map[sport] !== false;
+    }
+    return sport === pmcSportFilter;
+  }, [pmcSportFilter, settings.pmcIncludedSports]);
 
   // Sync history to localStorage (stripped version)
   useEffect(() => {
@@ -71,10 +136,16 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
       return;
     }
 
+    const filteredForPmc = history.filter(isActivityInLoadScope);
+    if (filteredForPmc.length === 0) {
+      setPmcData([]);
+      return;
+    }
+
     const calculatePmcAsync = async () => {
       setIsCalculatingPmc(true);
       try {
-        const sortedHistory = [...history].sort((a, b) => a.date.localeCompare(b.date));
+        const sortedHistory = [...filteredForPmc].sort((a, b) => a.date.localeCompare(b.date));
         const historyData = sortedHistory.map(h => ({ 
           date: h.date, 
           bikeScore: Number.isFinite(h.bikeScore) ? h.bikeScore : 0,
@@ -108,7 +179,7 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     };
 
     calculatePmcAsync();
-  }, [history, pmcDateRange, workers.calculatePMC]);
+  }, [history, pmcDateRange, isActivityInLoadScope, workers.calculatePMC]);
 
   const currentPMC = useMemo(() => {
     if (pmcData.length === 0) return null;
@@ -128,13 +199,14 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     return pmcData[pmcData.length - 1];
   }, [pmcData]);
 
-  // Stats and Curves
+  // Stats and Curves (strictly cycling or native power activities)
   const allTimeBestCurve = useMemo(() => {
     if (history.length === 0) return [];
+    const powerActivities = history.filter(h => (h.sportCategory || 'cycling') === 'cycling' || (h.avgPower || 0) > 0);
     const durations = [1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600];
     return durations.map(d => {
       let maxPower = 0;
-      history.forEach(h => {
+      powerActivities.forEach(h => {
         const curve = h.powerCurve || h.fullSummary?.powerCurve;
         const point = curve?.find(p => p.duration === d);
         if (point && point.power > maxPower) maxPower = point.power;
@@ -151,7 +223,7 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
   const rolling90DayBestCurve = useMemo(() => {
     if (history.length === 0) return [];
     const ninetyDaysAgo = subDays(new Date(), 90);
-    const recentHistory = history.filter(h => new Date(h.date) >= ninetyDaysAgo);
+    const recentHistory = history.filter(h => new Date(h.date) >= ninetyDaysAgo && ((h.sportCategory || 'cycling') === 'cycling' || (h.avgPower || 0) > 0));
     
     const durations = [1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600];
     return durations.map(d => {
@@ -170,8 +242,33 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     }).filter(p => p.power > 0);
   }, [history]);
 
+  const summarizeLoadBucket = (label: string, bucketActivities: HistoricalActivity[]) => {
+    const sumSport = (s: SportCategory) =>
+      Math.round(
+        bucketActivities
+          .filter(a => (a.sportCategory || 'cycling') === s)
+          .reduce((sum, a) => sum + (Number.isFinite(a.bikeScore) ? a.bikeScore : 0), 0) * 10
+      ) / 10;
+
+    return {
+      label,
+      bikeScore: Math.round(bucketActivities.reduce((sum, a) => sum + (Number.isFinite(a.bikeScore) ? a.bikeScore : 0), 0) * 10) / 10,
+      cyclingStress: sumSport('cycling'),
+      runningStress: sumSport('running'),
+      swimmingStress: sumSport('swimming'),
+      strengthStress: sumSport('strength'),
+      rowingStress: sumSport('rowing'),
+      hikingStress: sumSport('hiking'),
+      skiingStress: sumSport('skiing'),
+      otherStress: sumSport('other'),
+      work: bucketActivities.reduce((sum, a) => sum + (Number.isFinite(a.work) ? a.work! : (Number.isFinite(a.avgPower) ? (a.avgPower || 0) * (a.duration / 1000) : 0)), 0),
+      duration: bucketActivities.reduce((sum, a) => sum + (Number.isFinite(a.duration) ? a.duration : 0), 0)
+    };
+  };
+
   const trainingLoadData = useMemo(() => {
-    if (history.length === 0) return [];
+    const scoped = history.filter(isActivityInLoadScope);
+    if (scoped.length === 0) return [];
     const now = new Date();
     const data: any[] = [];
     
@@ -183,48 +280,34 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
         weekStart.setDate(d.getDate() - d.getDay());
         const weekEnd = new Date(weekStart);
         weekEnd.setDate(weekStart.getDate() + 6);
-        const weekActivities = history.filter(h => {
+        const weekActivities = scoped.filter(h => {
           const ad = new Date(h.date);
           return ad >= weekStart && ad <= weekEnd;
         });
-        data.push({
-          label: `W${format(weekStart, 'w')}`,
-          bikeScore: weekActivities.reduce((sum, a) => sum + (Number.isFinite(a.bikeScore) ? a.bikeScore : 0), 0),
-          work: weekActivities.reduce((sum, a) => sum + (Number.isFinite(a.work) ? a.work : (Number.isFinite(a.avgPower) ? (a.avgPower || 0) * (a.duration / 1000) : 0)), 0),
-          duration: weekActivities.reduce((sum, a) => sum + (Number.isFinite(a.duration) ? a.duration : 0), 0)
-        });
+        data.push(summarizeLoadBucket(`W${format(weekStart, 'w')}`, weekActivities));
       }
     } else if (trainingLoadRange === 'monthly') {
       for (let i = 11; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const monthActivities = history.filter(h => {
+        const monthActivities = scoped.filter(h => {
           const ad = new Date(h.date);
           return ad.getMonth() === d.getMonth() && ad.getFullYear() === d.getFullYear();
         });
-        data.push({
-          label: format(d, 'MMM'),
-          bikeScore: monthActivities.reduce((sum, a) => sum + (Number.isFinite(a.bikeScore) ? a.bikeScore : 0), 0),
-          work: monthActivities.reduce((sum, a) => sum + (Number.isFinite(a.work) ? a.work : (Number.isFinite(a.avgPower) ? (a.avgPower || 0) * (a.duration / 1000) : 0)), 0),
-          duration: monthActivities.reduce((sum, a) => sum + (Number.isFinite(a.duration) ? a.duration : 0), 0)
-        });
+        data.push(summarizeLoadBucket(format(d, 'MMM'), monthActivities));
       }
     } else {
       for (let i = 4; i >= 0; i--) {
         const year = now.getFullYear() - i;
-        const yearActivities = history.filter(h => new Date(h.date).getFullYear() === year);
-        data.push({
-          label: year.toString(),
-          bikeScore: yearActivities.reduce((sum, a) => sum + (Number.isFinite(a.bikeScore) ? a.bikeScore : 0), 0),
-          work: yearActivities.reduce((sum, a) => sum + (Number.isFinite(a.work) ? a.work : (Number.isFinite(a.avgPower) ? (a.avgPower || 0) * (a.duration / 1000) : 0)), 0),
-          duration: yearActivities.reduce((sum, a) => sum + (Number.isFinite(a.duration) ? a.duration : 0), 0)
-        });
+        const yearActivities = scoped.filter(h => new Date(h.date).getFullYear() === year);
+        data.push(summarizeLoadBucket(year.toString(), yearActivities));
       }
     }
     return data;
-  }, [history, trainingLoadRange]);
+  }, [history, trainingLoadRange, isActivityInLoadScope]);
 
   const volumeTrendsData = useMemo(() => {
-    if (history.length === 0) return [];
+    const scoped = history.filter(isActivityInLoadScope);
+    if (scoped.length === 0) return [];
     const now = new Date();
     const data: any[] = [];
     
@@ -234,7 +317,7 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
         d.setDate(d.getDate() - (i * 7));
         const weekStart = startOfWeek(d, { weekStartsOn: 1 });
         const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-        const weekActivities = history.filter(h => {
+        const weekActivities = scoped.filter(h => {
           const ad = new Date(h.date);
           return ad >= weekStart && ad <= weekEnd;
         });
@@ -248,7 +331,7 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     } else if (volumeTrendsRange === 'monthly') {
       for (let i = 11; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const monthActivities = history.filter(h => {
+        const monthActivities = scoped.filter(h => {
           const ad = new Date(h.date);
           return ad.getMonth() === d.getMonth() && ad.getFullYear() === d.getFullYear();
         });
@@ -262,7 +345,7 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     } else {
       for (let i = 4; i >= 0; i--) {
         const year = now.getFullYear() - i;
-        const yearActivities = history.filter(h => new Date(h.date).getFullYear() === year);
+        const yearActivities = scoped.filter(h => new Date(h.date).getFullYear() === year);
         data.push({
           label: year.toString(),
           distance: yearActivities.reduce((sum, a) => sum + (a.distance || 0), 0),
@@ -272,11 +355,12 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
       }
     }
     return data;
-  }, [history, volumeTrendsRange]);
+  }, [history, volumeTrendsRange, isActivityInLoadScope]);
 
   const bikeScoreSummaryData = useMemo(() => {
-    if (history.length === 0) return [];
-    const sortedHistory = [...history].sort((a, b) => a.date.localeCompare(b.date));
+    const scoped = history.filter(isActivityInLoadScope);
+    if (scoped.length === 0) return [];
+    const sortedHistory = [...scoped].sort((a, b) => a.date.localeCompare(b.date));
     const summary: Record<string, { date: Date, bikeScore: number, label: string }> = {};
 
     sortedHistory.forEach(h => {
@@ -306,7 +390,7 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
       summary[key].bikeScore += score;
     });
     return Object.values(summary).sort((a, b) => a.date.getTime() - b.date.getTime());
-  }, [history, bikeScoreSummaryView]);
+  }, [history, bikeScoreSummaryView, isActivityInLoadScope]);
 
   // Handlers
   const pendingActivitiesRef = useRef<HistoricalActivity[]>([]);
@@ -344,6 +428,9 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     };
   }, []);
 
+  const historyRef = useRef<HistoricalActivity[]>(history);
+  historyRef.current = history;
+
   const addToHistory = useCallback(async (
     activitySummary?: ActivitySummary, 
     activityData?: CyclingDataPoint[], 
@@ -359,28 +446,41 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     if (isNaN(startDate.getTime())) return null;
     const dateStr = formatLocalDate(startDate);
 
+    const filePayload = await serializeFileForStorage(targetFile);
+    const resolvedFileName = filePayload.originalFileName || targetFile?.name;
+    const resolvedGarminId = filePayload.garminActivityId;
+
     const targetSig = getActivitySignature({
       startTime: startDate,
       fullSummary: target,
       duration: target.duration,
       distance: target.distance,
       avgPower: target.avgPower,
-      originalFileName: targetFile?.name,
-      garminActivityId: (targetFile as any)?.garminActivityId || (targetFile?.name?.match(/_(\d{8,15})\.fit$/i) ? Number(targetFile.name.match(/_(\d{8,15})\.fit$/i)![1]) : undefined)
+      originalFileName: resolvedFileName,
+      garminActivityId: resolvedGarminId
     });
 
     // Check if an activity for this ride already exists in history or pending buffer
-    const existingInHistory = history.find(h => getActivitySignature(h) === targetSig);
+    const existingInHistory = historyRef.current.find(h => getActivitySignature(h) === targetSig);
     const existingInPendingIdx = pendingActivitiesRef.current.findIndex(h => getActivitySignature(h) === targetSig);
 
     const id = existingInHistory?.id || (existingInPendingIdx >= 0 ? pendingActivitiesRef.current[existingInPendingIdx].id : `${dateStr}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
     
+    const finalFileName = resolvedFileName || existingInHistory?.originalFileName;
+    const finalGarminId = resolvedGarminId ?? existingInHistory?.garminActivityId;
+
     const newActivity: HistoricalActivity = {
       id,
       date: dateStr,
       startTime: startDate.toISOString(),
       name: target.name,
-      bikeId: settings.activeBikeId,
+      sportCategory: target.sportCategory || 'cycling',
+      subSport: target.subSport,
+      source: target.source || (finalGarminId ? 'garmin' : 'fit'),
+      stressSource: target.stressSource ? normalizeStressSource(target.stressSource) : undefined,
+      rpe: target.rpe,
+      calories: target.calories,
+      bikeId: (target.sportCategory || 'cycling') === 'cycling' ? settings.activeBikeId : undefined,
       bikeScore: target.bikeScore || 0,
       duration: target.duration,
       distance: target.distance,
@@ -393,25 +493,43 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
       avgCadence: target.avgCadence,
       maxCadence: target.maxCadence,
       avgSpeed: target.avgSpeed,
+      avgPaceSecPerKm: target.avgPaceSecPerKm,
       totalAscent: target.totalAscent,
       work: target.work,
       aerobicDecoupling: target.aerobicDecoupling,
+      totalVolumeKg: target.strengthSummary?.totalVolumeKg,
+      totalSets: target.strengthSummary?.activeSets,
+      totalReps: target.strengthSummary?.totalReps,
+      avgSwolf: target.swimSummary?.avgSwolf,
       cp: settings.cp,
       powerCurve: target.powerCurve,
       fullSummary: target,
-      // Keep in-memory history state lightweight (IndexedDB holds fullData & originalFile)
+      // Keep in-memory history state lightweight (IndexedDB holds fullData & originalFileBytes)
       fullData: undefined,
       originalFile: undefined,
-      originalFileName: targetFile?.name || undefined,
-      garminActivityId: (targetFile as any)?.garminActivityId || (targetFile?.name?.match(/_(\d{8,15})\.fit$/i) ? Number(targetFile.name.match(/_(\d{8,15})\.fit$/i)![1]) : undefined)
+      originalFileName: finalFileName,
+      garminActivityId: finalGarminId
     };
 
     try {
+      let persistedFilePayload = filePayload;
+      if (!persistedFilePayload.originalFileBytes && !persistedFilePayload.originalFile) {
+        const existingStored = await getActivityData(id);
+        if (existingStored) {
+          persistedFilePayload = {
+            originalFileBytes: existingStored.originalFileBytes,
+            originalFile: existingStored.originalFile,
+            originalFileName: existingStored.originalFileName || finalFileName,
+            originalFileType: existingStored.originalFileType,
+            garminActivityId: existingStored.garminActivityId ?? finalGarminId,
+          };
+        }
+      }
+
       await saveActivityData(id, { 
         fullSummary: target, 
         fullData: targetData,
-        originalFile: targetFile || undefined,
-        originalFileName: targetFile?.name || undefined
+        ...persistedFilePayload,
       });
     } catch (e) {
       console.error('Failed to save activity data to IndexedDB:', e);
@@ -443,86 +561,130 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     }
 
     return id;
-  }, [summary, data, originalFile, settings.cp, settings.activeBikeId, history, flushHistoryBuffer]);
+  }, [summary, data, originalFile, settings.cp, settings.activeBikeId, flushHistoryBuffer]);
 
   const addBatchToHistory = useCallback(async (
     items: Array<{ summary: ActivitySummary; data: CyclingDataPoint[]; file?: File }>
   ): Promise<string[]> => {
     if (!items || items.length === 0) return [];
     const ids: string[] = [];
+    const batchEntries: Array<{
+      id: string;
+      sig: string;
+      activity: HistoricalActivity;
+      storagePayload: any;
+    }> = [];
 
-    setHistory(prev => {
-      const updated = [...prev];
+    const workingSigs = new Map<string, string>();
+    for (const h of historyRef.current) {
+      workingSigs.set(getActivitySignature(h), h.id);
+    }
 
-      for (const item of items) {
-        const target = item.summary;
-        const targetData = item.data;
-        const targetFile = item.file;
-        if (!target || !target.startTime) continue;
-        const startDate = target.startTime instanceof Date ? target.startTime : new Date(target.startTime);
-        if (isNaN(startDate.getTime())) continue;
+    for (const item of items) {
+      const target = item.summary;
+      const targetData = item.data;
+      const targetFile = item.file;
+      if (!target || !target.startTime) continue;
+      const startDate = target.startTime instanceof Date ? target.startTime : new Date(target.startTime);
+      if (isNaN(startDate.getTime())) continue;
 
-        const dateStr = formatLocalDate(startDate);
-        const targetSig = getActivitySignature({
-          startTime: startDate,
+      const dateStr = formatLocalDate(startDate);
+      const filePayload = await serializeFileForStorage(targetFile);
+      const resolvedFileName = filePayload.originalFileName || targetFile?.name;
+      const resolvedGarminId = filePayload.garminActivityId;
+
+      const targetSig = getActivitySignature({
+        startTime: startDate,
+        fullSummary: target,
+        duration: target.duration,
+        distance: target.distance,
+        avgPower: target.avgPower,
+        originalFileName: resolvedFileName,
+        garminActivityId: resolvedGarminId
+      });
+
+      const existingId = workingSigs.get(targetSig);
+      const id = existingId || `${dateStr}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      workingSigs.set(targetSig, id);
+      ids.push(id);
+
+      const newActivity: HistoricalActivity = {
+        id,
+        date: dateStr,
+        startTime: startDate.toISOString(),
+        name: target.name,
+        sportCategory: target.sportCategory || 'cycling',
+        subSport: target.subSport,
+        source: target.source || (resolvedGarminId ? 'garmin' : 'fit'),
+        stressSource: target.stressSource ? normalizeStressSource(target.stressSource) : undefined,
+        rpe: target.rpe,
+        calories: target.calories,
+        bikeId: (target.sportCategory || 'cycling') === 'cycling' ? settings.activeBikeId : undefined,
+        bikeScore: target.bikeScore || 0,
+        duration: target.duration,
+        distance: target.distance,
+        avgPower: target.avgPower,
+        maxPower: target.maxPower,
+        xPower: target.xPower,
+        relativeIntensity: target.relativeIntensity,
+        avgHeartRate: target.avgHeartRate,
+        maxHeartRate: target.maxHeartRate,
+        avgCadence: target.avgCadence,
+        maxCadence: target.maxCadence,
+        avgSpeed: target.avgSpeed,
+        avgPaceSecPerKm: target.avgPaceSecPerKm,
+        totalAscent: target.totalAscent,
+        work: target.work,
+        aerobicDecoupling: target.aerobicDecoupling,
+        totalVolumeKg: target.strengthSummary?.totalVolumeKg,
+        totalSets: target.strengthSummary?.activeSets,
+        totalReps: target.strengthSummary?.totalReps,
+        avgSwolf: target.swimSummary?.avgSwolf,
+        cp: settings.cp,
+        powerCurve: target.powerCurve,
+        fullSummary: target,
+        fullData: undefined,
+        originalFile: undefined,
+        originalFileName: resolvedFileName,
+        garminActivityId: resolvedGarminId
+      };
+
+      batchEntries.push({
+        id,
+        sig: targetSig,
+        activity: newActivity,
+        storagePayload: {
           fullSummary: target,
-          duration: target.duration,
-          distance: target.distance,
-          avgPower: target.avgPower,
-          originalFileName: targetFile?.name,
-          garminActivityId: (targetFile as any)?.garminActivityId || (targetFile?.name?.match(/_(\d{8,15})\.fit$/i) ? Number(targetFile.name.match(/_(\d{8,15})\.fit$/i)![1]) : undefined)
-        });
-
-        const existingIdx = updated.findIndex(h => getActivitySignature(h) === targetSig);
-        const id = existingIdx >= 0 ? updated[existingIdx].id : `${dateStr}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        ids.push(id);
-
-        const newActivity: HistoricalActivity = {
-          id,
-          date: dateStr,
-          startTime: startDate.toISOString(),
-          name: target.name,
-          bikeId: settings.activeBikeId,
-          bikeScore: target.bikeScore || 0,
-          duration: target.duration,
-          distance: target.distance,
-          avgPower: target.avgPower,
-          maxPower: target.maxPower,
-          xPower: target.xPower,
-          relativeIntensity: target.relativeIntensity,
-          avgHeartRate: target.avgHeartRate,
-          maxHeartRate: target.maxHeartRate,
-          avgCadence: target.avgCadence,
-          maxCadence: target.maxCadence,
-          avgSpeed: target.avgSpeed,
-          totalAscent: target.totalAscent,
-          work: target.work,
-          aerobicDecoupling: target.aerobicDecoupling,
-          cp: settings.cp,
-          powerCurve: target.powerCurve,
-          fullSummary: target,
-          fullData: undefined,
-          originalFile: undefined,
-          originalFileName: targetFile?.name || undefined,
-          garminActivityId: (targetFile as any)?.garminActivityId || (targetFile?.name?.match(/_(\d{8,15})\.fit$/i) ? Number(targetFile.name.match(/_(\d{8,15})\.fit$/i)![1]) : undefined)
-        };
-
-        saveActivityData(id, { 
-          fullSummary: target, 
           fullData: targetData,
-          originalFile: targetFile || undefined,
-          originalFileName: targetFile?.name || undefined
-        }).catch(e => console.error('Failed to save batch activity data to IndexedDB:', e));
-
-        if (existingIdx >= 0) {
-          updated[existingIdx] = newActivity;
-        } else {
-          updated.push(newActivity);
+          ...filePayload,
         }
-      }
+      });
+    }
 
-      return updated;
-    });
+    await Promise.all(
+      batchEntries.map(entry =>
+        saveActivityData(entry.id, entry.storagePayload).catch(e =>
+          console.error('Failed to save batch activity data to IndexedDB:', e)
+        )
+      )
+    );
+
+    if (batchEntries.length > 0) {
+      setHistory(prev => {
+        const updated = [...prev];
+        for (const entry of batchEntries) {
+          const existingIdx = updated.findIndex(
+            h => h.id === entry.id || getActivitySignature(h) === entry.sig
+          );
+          if (existingIdx >= 0) {
+            updated[existingIdx] = entry.activity;
+          } else {
+            updated.push(entry.activity);
+          }
+        }
+        return updated;
+      });
+    }
 
     return ids;
   }, [settings.cp, settings.activeBikeId]);
@@ -581,6 +743,7 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     if (fullSummary && fullData) {
       const restoredSummary: ActivitySummary = {
         ...fullSummary!,
+        ...(fullSummary!.stressSource ? { stressSource: normalizeStressSource(fullSummary!.stressSource) } : {}),
         startTime: new Date(fullSummary!.startTime),
         laps: fullSummary!.laps?.map(l => ({ ...l, startTime: new Date(l.startTime) }))
       };
@@ -589,15 +752,21 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
       let cpWPrimeResult: { cp: number; wPrime: number } | null = null;
       let readySummary: ActivitySummary = restoredSummary;
 
-      // FAST PATH: If summary was already processed and has metrics/powerCurve,
+      // FAST PATH: If summary was already processed and has metrics/powerCurve or non-cycling stressSource,
       // hydrate immediately without re-running heavy power curve & W' simulations.
-      const hasPrecomputedMetrics = Array.isArray(readySummary.powerCurve) && readySummary.powerCurve.length > 0;
+      const hasPrecomputedMetrics =
+        (Array.isArray(readySummary.powerCurve) && readySummary.powerCurve.length > 0) ||
+        readySummary.stressSource !== undefined ||
+        (readySummary.sportCategory && readySummary.sportCategory !== 'cycling');
 
       if (!hasPrecomputedMetrics && restoredData.length > 0) {
         // Fallback only if activity was saved with incomplete summary data
         const ctx: ProcessingContext = {
           cp: settings.cp,
           maxHR: settings.maxHR,
+          restingHR: settings.multisportThresholds?.restingHR,
+          thresholdRunPaceSecPerKm: settings.multisportThresholds?.thresholdRunPaceSecPerKm,
+          criticalSwimSpeedSecPer100m: settings.multisportThresholds?.criticalSwimSpeedSecPer100m,
           manualCP: settings.manualCP,
           manualWPrime: settings.manualWPrime,
           cpMode: settings.cpMode,
@@ -609,6 +778,9 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
           surfaceType: settings.surfaceType,
           powerZoneDefinitions: settings.powerZoneDefinitions,
           hrZoneDefinitions: settings.hrZoneDefinitions,
+          sportCategory: readySummary.sportCategory,
+          subSport: readySummary.subSport,
+          source: readySummary.source,
           workerCalculatePowerCurve: workers.calculatePowerCurve,
           workerEstimateCPWPrime: workers.estimateCPWPrime,
           workerCalculateWPrimeBalance: workers.calculateWPrimeBalance
@@ -616,11 +788,11 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
         const processed = await processActivityData(restoredData, restoredSummary.name, ctx, restoredSummary.laps);
         cpWPrimeResult = processed.cpWPrimeResult;
         readySummary = processed.summary;
-      } else if (activity.cp) {
+      } else if (activity.cp && (readySummary.sportCategory || 'cycling') === 'cycling') {
         cpWPrimeResult = { cp: activity.cp, wPrime: settings.manualWPrime || 20000 };
       }
 
-      if (readySummary.aerobicDecoupling === undefined) {
+      if (readySummary.aerobicDecoupling === undefined && (readySummary.sportCategory || 'cycling') === 'cycling') {
         readySummary.aerobicDecoupling = calculateAerobicDecoupling(restoredData);
       }
 
@@ -630,16 +802,14 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
       setCpWPrime(cpWPrimeResult);
       setEstimatedCp(cpWPrimeResult?.cp ? Math.round(cpWPrimeResult.cp) : (activity.cp ? Math.round(activity.cp) : null));
       
-      if (originalFileBlob) {
-        if (originalFileBlob instanceof Blob && !(originalFileBlob instanceof File)) {
-          const fileName = originalFileName || restoredSummary.name || 'activity.fit';
-          setOriginalFile(new File([originalFileBlob], fileName, { type: originalFileBlob.type }));
-        } else {
-          setOriginalFile(originalFileBlob as File);
-        }
-      } else {
-        setOriginalFile(null);
-      }
+      const reconstructedFile = await reconstructStoredFile(
+        stored || {
+          originalFile: originalFileBlob,
+          originalFileName,
+        },
+        restoredSummary.name
+      );
+      setOriginalFile(reconstructedFile);
       return true;
     }
     return false;
@@ -688,6 +858,100 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     }));
   }, []);
 
+  const addManualActivity = useCallback(async (
+    activitySummary: ActivitySummary,
+    points: CyclingDataPoint[]
+  ): Promise<string> => {
+    const startDate = activitySummary.startTime instanceof Date
+      ? activitySummary.startTime
+      : new Date(activitySummary.startTime);
+    const dateStr = formatLocalDate(startDate);
+    const id = `manual-${dateStr}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+    const entry: HistoricalActivity = {
+      id,
+      date: dateStr,
+      startTime: startDate.toISOString(),
+      name: activitySummary.name,
+      sportCategory: activitySummary.sportCategory || 'strength',
+      subSport: activitySummary.subSport,
+      source: 'manual',
+      stressSource: activitySummary.stressSource ? normalizeStressSource(activitySummary.stressSource) : undefined,
+      rpe: activitySummary.rpe,
+      calories: activitySummary.calories,
+      bikeId: activitySummary.sportCategory === 'cycling' ? settings.activeBikeId : undefined,
+      bikeScore: activitySummary.bikeScore || 0,
+      duration: activitySummary.duration,
+      distance: activitySummary.distance,
+      avgHeartRate: activitySummary.avgHeartRate,
+      maxHeartRate: activitySummary.maxHeartRate,
+      avgPaceSecPerKm: activitySummary.avgPaceSecPerKm,
+      totalVolumeKg: activitySummary.strengthSummary?.totalVolumeKg,
+      totalSets: activitySummary.strengthSummary?.activeSets,
+      totalReps: activitySummary.strengthSummary?.totalReps,
+      avgSwolf: activitySummary.swimSummary?.avgSwolf,
+      fullSummary: activitySummary,
+      fullData: undefined,
+      originalFile: undefined,
+    };
+
+    try {
+      await saveActivityData(id, {
+        fullSummary: activitySummary,
+        fullData: points,
+      });
+    } catch (e) {
+      console.error('Failed to persist manual activity:', e);
+    }
+
+    setHistory(prev => [...prev, entry]);
+    setCurrentActivityId(id);
+    setSummary(activitySummary);
+    setData(points);
+    setCpWPrime(null);
+    setEstimatedCp(null);
+    setOriginalFile(null);
+
+    return id;
+  }, [settings.activeBikeId]);
+
+  const updateActivitySummary = useCallback(async (
+    id: string,
+    updatedSummary: ActivitySummary
+  ) => {
+    if (currentActivityId === id) {
+      setSummary(updatedSummary);
+    }
+
+    setHistory(prev => prev.map(h => {
+      if (h.id !== id) return h;
+      return {
+        ...h,
+        name: updatedSummary.name,
+        bikeScore: updatedSummary.bikeScore ?? h.bikeScore,
+        stressSource: updatedSummary.stressSource ? normalizeStressSource(updatedSummary.stressSource) : h.stressSource,
+        rpe: updatedSummary.rpe,
+        calories: updatedSummary.calories,
+        totalVolumeKg: updatedSummary.strengthSummary?.totalVolumeKg,
+        totalSets: updatedSummary.strengthSummary?.activeSets,
+        totalReps: updatedSummary.strengthSummary?.totalReps,
+        avgSwolf: updatedSummary.swimSummary?.avgSwolf,
+        fullSummary: updatedSummary,
+      };
+    }));
+
+    try {
+      const existing = await getActivityData(id);
+      await saveActivityData(id, {
+        ...(existing || {}),
+        fullSummary: updatedSummary,
+        fullData: existing?.fullData || data,
+      });
+    } catch (e) {
+      console.error('Failed to persist updated activity summary:', e);
+    }
+  }, [currentActivityId, data]);
+
   return {
     history, setHistory,
     data, setData,
@@ -701,6 +965,7 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     isCalculatingPmc,
     pmcDateRange, setPmcDateRange,
     pmcFocus, setPmcFocus,
+    pmcSportFilter, setPmcSportFilter,
     currentPMC,
     predictedPMC,
 
@@ -716,11 +981,13 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     
     addToHistory,
     addBatchToHistory,
+    addManualActivity,
     flushHistoryBuffer,
     loadFromHistory,
     removeFromHistory,
     removeMultipleFromHistory,
     updateActivityName,
-    updateActivityBike
+    updateActivityBike,
+    updateActivitySummary
   };
 }

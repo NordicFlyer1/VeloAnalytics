@@ -24,7 +24,7 @@ When you first launch VeloAnalytics on macOS, you may encounter this dialog:
 
 This dialog is macOS Gatekeeper's default security response. Whenever an application is downloaded via a web browser without an Apple Developer ID signature ($99/year), macOS attaches a temporary browser quarantine flag (`com.apple.quarantine`) to the application bundle.
 
-VeloAnalytics is an independent, source-available, non-commercial cycling analytics suite. All ride data, biometrics, and telemetry remain strictly on your local machine.
+VeloAnalytics is an independent, source-available, non-commercial multisport and cycling analytics suite. All workout data, biometrics, and telemetry remain strictly on your local machine.
 
 ---
 

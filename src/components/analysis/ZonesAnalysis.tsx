@@ -66,58 +66,85 @@ export const ZonesAnalysis: React.FC<ZonesAnalysisProps> = ({
             transition={{ duration: 0.3 }}
             className="overflow-hidden"
           >
-            <div ref={contentRef} className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-              <div className="space-y-6">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Power Zones</h4>
-                <div className="space-y-3">
-                  {summary?.powerZones?.map((z) => (
-                    <div key={z.name} className="space-y-1">
-                      <div className="flex justify-between text-[10px] uppercase font-bold tracking-widest">
-                        <span className="text-app-text/60">{z.name}</span>
-                        <span className="text-app-muted">{Math.floor(z.seconds / 60)}M {z.seconds % 60}S ({z.percentage.toFixed(1)}%)</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-app-card rounded-full overflow-hidden">
-                        <motion.div 
-                          initial={{ width: 0 }}
-                          animate={{ width: `${z.percentage}%` }}
-                          transition={{ duration: 0.8, ease: "easeOut" }}
-                          className="h-full rounded-full" 
-                          style={{ backgroundColor: z.color }} 
-                        />
+            {(() => {
+              const primaryZones = summary?.powerZones || summary?.paceZones;
+              const primaryTitle = summary?.powerZones ? 'Power Zones' : 'Pace Zones';
+              const hasPrimary = Boolean(primaryZones && primaryZones.length > 0);
+              const hasHR = Boolean(summary?.hrZones && summary.hrZones.length > 0);
+
+              if (!hasPrimary && !hasHR) {
+                return (
+                  <div ref={contentRef} className="py-10 flex items-center justify-center text-app-muted/60 text-xs uppercase tracking-widest border border-dashed border-app-border rounded-2xl">
+                    No Zone Telemetry Recorded For This Session
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  ref={contentRef}
+                  className={
+                    hasPrimary
+                      ? "grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12"
+                      : "grid grid-cols-1 gap-8"
+                  }
+                >
+                  {hasPrimary && (
+                    <div className="space-y-6">
+                      <h4 className="text-[10px] font-bold uppercase tracking-widest text-app-muted">{primaryTitle}</h4>
+                      <div className="space-y-3">
+                        {primaryZones!.map((z) => (
+                          <div key={z.name} className="space-y-1">
+                            <div className="flex justify-between text-[10px] uppercase font-bold tracking-widest">
+                              <span className="text-app-text/60">{z.name}</span>
+                              <span className="text-app-muted tabular-nums">{Math.floor(z.seconds / 60)}M {z.seconds % 60}S ({z.percentage.toFixed(1)}%)</span>
+                            </div>
+                            <div className="h-1.5 w-full bg-app-card rounded-full overflow-hidden">
+                              <motion.div 
+                                initial={{ width: 0 }}
+                                animate={{ width: `${z.percentage}%` }}
+                                transition={{ duration: 0.8, ease: "easeOut" }}
+                                className="h-full rounded-full" 
+                                style={{ backgroundColor: z.color }} 
+                              />
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-6">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Heart Rate Zones</h4>
-                {summary?.hrZones ? (
-                  <div className="space-y-3">
-                    {summary.hrZones.map((z) => (
-                      <div key={z.name} className="space-y-1">
-                        <div className="flex justify-between text-[10px] uppercase font-bold tracking-widest">
-                          <span className="text-app-text/60">{z.name}</span>
-                          <span className="text-app-muted">{Math.floor(z.seconds / 60)}M {z.seconds % 60}S ({z.percentage.toFixed(1)}%)</span>
-                        </div>
-                        <div className="h-1.5 w-full bg-app-card rounded-full overflow-hidden">
-                          <motion.div 
-                            initial={{ width: 0 }}
-                            animate={{ width: `${z.percentage}%` }}
-                            transition={{ duration: 0.8, ease: "easeOut" }}
-                            className="h-full rounded-full" 
-                            style={{ backgroundColor: z.color }} 
-                          />
-                        </div>
+                  )}
+
+                  <div className="space-y-6">
+                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Heart Rate Zones</h4>
+                    {hasHR ? (
+                      <div className="space-y-3">
+                        {summary!.hrZones!.map((z) => (
+                          <div key={z.name} className="space-y-1">
+                            <div className="flex justify-between text-[10px] uppercase font-bold tracking-widest">
+                              <span className="text-app-text/60">{z.name}</span>
+                              <span className="text-app-muted tabular-nums">{Math.floor(z.seconds / 60)}M {z.seconds % 60}S ({z.percentage.toFixed(1)}%)</span>
+                            </div>
+                            <div className="h-1.5 w-full bg-app-card rounded-full overflow-hidden">
+                              <motion.div 
+                                initial={{ width: 0 }}
+                                animate={{ width: `${z.percentage}%` }}
+                                transition={{ duration: 0.8, ease: "easeOut" }}
+                                className="h-full rounded-full" 
+                                style={{ backgroundColor: z.color }} 
+                              />
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    ) : (
+                      <div className="h-full min-h-[120px] flex items-center justify-center text-app-muted/50 text-xs uppercase tracking-widest border border-dashed border-app-border rounded-2xl">
+                        No HR Data
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-app-muted/50 text-xs uppercase tracking-widest border border-dashed border-app-border rounded-2xl">
-                    No HR Data
-                  </div>
-                )}
-              </div>
-            </div>
+                </div>
+              );
+            })()}
           </motion.div>
         )}
       </AnimatePresence>

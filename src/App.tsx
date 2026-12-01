@@ -23,9 +23,12 @@ import { RecoveryAnalysis } from './components/analysis/recovery/RecoveryAnalysi
 import { HealthAnalysis } from './components/analysis/recovery/HealthAnalysis';
 import { CyclingDynamicsSection } from './components/analysis/CyclingDynamicsSection';
 import { CyclingDynamicsCharts } from './components/analysis/CyclingDynamicsCharts';
+import { StrengthAnalysisSection } from './components/analysis/StrengthAnalysisSection';
+import { SwimAnalysisSection } from './components/analysis/SwimAnalysisSection';
 import { AboutModal } from './components/modals/AboutModal';
 import { SettingsModal } from './components/modals/SettingsModal';
 import { GarminSyncModal } from './components/modals/GarminSyncModal';
+import { QuickLogModal } from './components/modals/QuickLogModal';
 import { getGarminSettings, saveGarminSettings } from './services/garmin/garminAuth';
 import { syncGarminActivities } from './services/garmin/garminActivities';
 import { syncGarminHealth } from './services/garmin/garminHealth';
@@ -38,7 +41,7 @@ import { IntelligenceDrawer } from './components/analysis/IntelligenceDrawer';
 
 const ActivityMap = React.lazy(() => import('./components/map/ActivityMap').then(m => ({ default: m.ActivityMap })));
 
-import { CyclingDataPoint, WeatherData } from './types';
+import { CyclingDataPoint, WeatherData, StrengthTemplate } from './types';
 import { useMetricsWorker } from './hooks/useMetricsWorker';
 import { useSharedSettings } from './hooks/useSharedSettings';
 import { useActivityHistory } from './hooks/useActivityHistory';
@@ -58,6 +61,7 @@ import {
   calculateLapSummary, 
   getZonesFromDefinitions, 
 } from './services/metrics';
+import { ALL_SPORTS_ORDER } from './services/sportUtils';
 
 // Fix for Leaflet icons in React
 let DefaultIcon = L.icon({
@@ -83,6 +87,7 @@ export default function App() {
     pmcData,
     pmcDateRange, setPmcDateRange,
     pmcFocus, setPmcFocus,
+    pmcSportFilter, setPmcSportFilter,
     currentPMC,
     predictedPMC,
     trainingLoadRange, setTrainingLoadRange,
@@ -93,12 +98,14 @@ export default function App() {
     rolling90DayBestCurve,
     addToHistory,
     addBatchToHistory,
+    addManualActivity,
     flushHistoryBuffer,
     loadFromHistory,
     removeFromHistory: baseRemoveFromHistory,
     removeMultipleFromHistory: baseRemoveMultipleFromHistory,
     updateActivityName: baseUpdateActivityName,
-    updateActivityBike
+    updateActivityBike,
+    updateActivitySummary
   } = useActivityHistory({ workers, settings });
 
   const {
@@ -112,12 +119,17 @@ export default function App() {
     smoothingWindow, setSmoothingWindow,
     cpMode, setCpMode,
     powerZoneDefinitions,
-    hrZoneDefinitions
+    hrZoneDefinitions,
+    pmcIncludedSports, setPmcIncludedSports,
+    multisportThresholds, setMultisportThresholds,
+    strengthTemplates, setStrengthTemplates
   } = settings;
 
   const dashboardState = useDashboardState();
   const {
     isOverviewExpanded, setIsOverviewExpanded,
+    isStrengthExpanded, setIsStrengthExpanded,
+    isSwimExpanded, setIsSwimExpanded,
     isChartExpanded, setIsChartExpanded,
     isMapExpanded, setIsMapExpanded,
     isDetailsExpanded, setIsDetailsExpanded,
@@ -145,6 +157,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<'general' | 'zones' | 'equipment' | 'intelligence' | 'garmin' | 'maintenance' | 'experimental'>('general');
   const [showGarminSyncModal, setShowGarminSyncModal] = useState(false);
+  const [showQuickLogModal, setShowQuickLogModal] = useState(false);
   const [isGarminSyncing, setIsGarminSyncing] = useState(false);
   const [showAboutModal, setShowAboutModal] = useState(false);
   const [mapProvider, setMapProvider] = useState<'osm' | 'google'>('osm');
@@ -718,7 +731,8 @@ export default function App() {
       if (summary && summary.startTime) {
         latestRideInfo = {
           date: safeFormatDate(summary.startTime),
-          name: summary.name || 'Cycling Activity',
+          name: summary.name || 'Training Session',
+          sportCategory: summary.sportCategory || 'cycling',
           distanceKm: Number(((summary.distance || 0) / 1000).toFixed(1)),
           durationMinutes: Math.round((summary.duration || 0) / 60),
           xPower: summary.xPower,
@@ -732,7 +746,8 @@ export default function App() {
         const topHistory = history[0];
         latestRideInfo = {
           date: safeFormatDate(topHistory.date),
-          name: topHistory.name || 'Cycling Activity',
+          name: topHistory.name || 'Training Session',
+          sportCategory: topHistory.sportCategory || 'cycling',
           distanceKm: Number(((topHistory.distance || 0) / 1000).toFixed(1)),
           durationMinutes: Math.round((topHistory.duration || 0) / 60),
           xPower: topHistory.xPower,
@@ -821,18 +836,140 @@ export default function App() {
     }
   }, [settings.sleepHistory, settings.hrvHistory, pmcData, currentPMC, summary, history, settings.aiSettings?.useExperimentalReadiness]);
 
-  // Calculations
+  // Calculations: detect which telemetry channels actually exist in the active file's points
+  const activeSport = summary?.sportCategory || 'cycling';
+  const isCyclingActivity = activeSport === 'cycling';
+  const hasPowerTelemetry = React.useMemo(
+    () => data.some(p => typeof p.power === 'number' && Number.isFinite(p.power) && p.power > 0),
+    [data]
+  );
+  const hasWPrimeTelemetry = React.useMemo(
+    () =>
+      hasPowerTelemetry &&
+      (isCyclingActivity || data.some(p => typeof p.wPrimeBalance === 'number' && Number.isFinite(p.wPrimeBalance))),
+    [data, hasPowerTelemetry, isCyclingActivity]
+  );
+  const hasSpeedTelemetry = React.useMemo(
+    () => data.some(p => typeof p.speed === 'number' && Number.isFinite(p.speed) && p.speed > 0),
+    [data]
+  );
+  const hasPaceTelemetry = React.useMemo(
+    () =>
+      !isCyclingActivity &&
+      activeSport !== 'strength' &&
+      data.some(
+        p =>
+          (typeof p.pace === 'number' && Number.isFinite(p.pace) && p.pace > 0) ||
+          (typeof p.speed === 'number' && Number.isFinite(p.speed) && p.speed > 0)
+      ),
+    [data, isCyclingActivity, activeSport]
+  );
+  const hasHeartRateTelemetry = React.useMemo(
+    () => data.some(p => typeof p.heartRate === 'number' && Number.isFinite(p.heartRate) && p.heartRate > 0),
+    [data]
+  );
+  const hasCadenceTelemetry = React.useMemo(
+    () => data.some(p => typeof p.cadence === 'number' && Number.isFinite(p.cadence) && p.cadence > 0),
+    [data]
+  );
+  const hasAltitudeTelemetry = React.useMemo(
+    () => data.some(p => typeof p.altitude === 'number' && Number.isFinite(p.altitude)),
+    [data]
+  );
+  const hasSlopeTelemetry = React.useMemo(
+    () =>
+      hasAltitudeTelemetry &&
+      (hasSpeedTelemetry ||
+        data.some(p => typeof p.slope === 'number' && Number.isFinite(p.slope) && p.slope !== 0)),
+    [data, hasAltitudeTelemetry, hasSpeedTelemetry]
+  );
+
   const metricsConfig = React.useMemo(() => {
-    return {
-      power: { label: 'POWER', color: '#f97316', unit: 'W' },
-      wPrimeBalance: { label: "W' BALANCE", color: '#a855f7', unit: 'J' },
-      heartRate: { label: 'HEART RATE', color: '#ef4444', unit: 'BPM' },
-      cadence: { label: 'CADENCE', color: '#22c55e', unit: 'RPM' },
-      speed: { label: 'SPEED', color: '#06b6d4', unit: 'KM/H' },
-      altitude: { label: 'ALTITUDE', color: '#f59e0b', unit: 'M' },
-      slope: { label: 'SLOPE', color: '#64748b', unit: '%' },
-    };
-  }, []);
+    const cfg: Record<string, { label: string; color: string; unit: string }> = {};
+    if (hasPowerTelemetry) {
+      cfg.power = { label: 'POWER', color: '#f97316', unit: 'W' };
+      if (hasWPrimeTelemetry) {
+        cfg.wPrimeBalance = { label: "W' BALANCE", color: '#a855f7', unit: 'J' };
+      }
+    }
+    if (hasPaceTelemetry) {
+      cfg.pace = { label: 'PACE', color: '#06b6d4', unit: 'MIN/KM' };
+    }
+    if (hasHeartRateTelemetry) {
+      cfg.heartRate = { label: 'HEART RATE', color: '#ef4444', unit: 'BPM' };
+    }
+    if (hasCadenceTelemetry) {
+      cfg.cadence = {
+        label: isCyclingActivity ? 'CADENCE' : activeSport === 'swimming' ? 'STROKE RATE' : 'CADENCE',
+        color: '#22c55e',
+        unit: isCyclingActivity ? 'RPM' : 'SPM'
+      };
+    }
+    if (hasSpeedTelemetry && activeSport !== 'strength') {
+      cfg.speed = { label: 'SPEED', color: '#06b6d4', unit: 'KM/H' };
+    }
+    if (hasAltitudeTelemetry) {
+      cfg.altitude = { label: 'ALTITUDE', color: '#f59e0b', unit: 'M' };
+    }
+    if (hasSlopeTelemetry) {
+      cfg.slope = { label: 'SLOPE', color: '#64748b', unit: '%' };
+    }
+    return cfg;
+  }, [
+    activeSport,
+    hasAltitudeTelemetry,
+    hasCadenceTelemetry,
+    hasHeartRateTelemetry,
+    hasPaceTelemetry,
+    hasPowerTelemetry,
+    hasSlopeTelemetry,
+    hasSpeedTelemetry,
+    hasWPrimeTelemetry,
+    isCyclingActivity,
+  ]);
+
+  const validActiveMetrics = React.useMemo(() => {
+    const availableKeys = Object.keys(metricsConfig);
+    if (availableKeys.length === 0) return [];
+    const filtered = activeMetrics.filter(k => k in metricsConfig);
+    return filtered.length > 0 ? filtered : [availableKeys[0]];
+  }, [activeMetrics, metricsConfig]);
+
+  // Auto-select sensible telemetry lanes when switching sports or loading an activity
+  useEffect(() => {
+    if (!summary) return;
+    const availableKeys = Object.keys(metricsConfig);
+    if (availableKeys.length === 0) {
+      setActiveMetrics([]);
+      return;
+    }
+
+    const sport = summary.sportCategory || 'cycling';
+    let preferred: string[];
+    if (sport === 'strength') {
+      preferred = ['heartRate'];
+    } else if (sport === 'skiing') {
+      preferred = ['pace', 'heartRate', 'altitude'];
+    } else if (sport === 'running' || sport === 'hiking' || sport === 'swimming') {
+      preferred = ['pace', 'heartRate', 'cadence'];
+    } else if (sport === 'rowing') {
+      preferred = hasPowerTelemetry ? ['power', 'heartRate', 'cadence'] : ['pace', 'heartRate', 'cadence'];
+    } else if (hasPowerTelemetry) {
+      preferred = ['power', 'wPrimeBalance'];
+    } else {
+      preferred = ['heartRate', 'speed'];
+    }
+
+    const validDefaults = preferred.filter(k => k in metricsConfig);
+    setActiveMetrics(validDefaults.length > 0 ? validDefaults : availableKeys.slice(0, 2));
+  }, [currentActivityId, summary?.sportCategory, hasPowerTelemetry, metricsConfig]);
+
+  const availablePmcSports = React.useMemo(() => {
+    const present = ALL_SPORTS_ORDER.filter(
+      (s) => s === pmcSportFilter || history.some((h) => (h.sportCategory || 'cycling') === s)
+    );
+    return present.length > 0 ? present : ALL_SPORTS_ORDER;
+  }, [history, pmcSportFilter]);
 
   const dynamicsMetricsConfig = React.useMemo(() => {
     const base: Record<string, { label: string, color: string, unit: string }> = {};
@@ -978,6 +1115,7 @@ export default function App() {
         setShowIntelligence={setShowIntelligence}
         onSiriClick={() => setShowSiriModal(true)}
         onSyncGarminClick={() => setShowGarminSyncModal(true)}
+        onQuickLogClick={() => setShowQuickLogModal(true)}
         isGarminSyncing={isGarminSyncing}
       />
 
@@ -1013,6 +1151,7 @@ export default function App() {
           isBatchPaused={isBatchPaused}
           isProcessingBatch={isProcessingBatch}
           onOpenGarminSync={() => setShowGarminSyncModal(true)}
+          onOpenQuickLog={() => setShowQuickLogModal(true)}
         />
 
         {(summary || history.length > 0) && (
@@ -1023,6 +1162,7 @@ export default function App() {
               selectedHistoryIds={selectedHistoryIds}
               loadFromHistory={handleLoadFromHistory}
               onOpenHistory={handleActivityHistoryClick}
+              onOpenQuickLog={() => setShowQuickLogModal(true)}
             />
 
             {summary && (
@@ -1047,18 +1187,40 @@ export default function App() {
 
                 <div className="grid grid-cols-1 gap-4 sm:gap-8">
                   <div className="space-y-4 sm:space-y-8">
-                    <MetricAnalysis 
-                      isChartExpanded={isChartExpanded} setIsChartExpanded={setIsChartExpanded}
-                      metricsConfig={metricsConfig} activeMetrics={activeMetrics} setActiveMetrics={setActiveMetrics}
-                      smoothingWindow={smoothingWindow} setSmoothingWindow={setSmoothingWindow}
-                      smoothedData={smoothedData} activePoint={activePoint} setActivePoint={throttledSetActivePoint}
-                      isPointLocked={isPointLocked} setIsPointLocked={setIsPointLocked}
-                      estimatedCp={estimatedCp} cp={cp} manualCP={manualCP}
-                      powerZoneDefinitions={powerZoneDefinitions} hrZoneDefinitions={hrZoneDefinitions}
-                      maxHR={maxHR} cpMode={cpMode} setCpMode={setCpMode}
-                    />
+                    {summary.sportCategory === 'strength' && (
+                      <StrengthAnalysisSection
+                        isExpanded={isStrengthExpanded}
+                        setIsExpanded={setIsStrengthExpanded}
+                        summary={summary}
+                        weightUnit={weightUnit}
+                        currentActivityId={currentActivityId}
+                        onUpdateSummary={updateActivitySummary}
+                      />
+                    )}
 
-                    {summary && summary.cyclingDynamics && summary.cyclingDynamics.hasDynamics && (
+                    {summary.sportCategory === 'swimming' && summary.swimSummary && (
+                      <SwimAnalysisSection
+                        isExpanded={isSwimExpanded}
+                        setIsExpanded={setIsSwimExpanded}
+                        summary={summary}
+                      />
+                    )}
+
+                    {data.length > 2 && Object.keys(metricsConfig).length > 0 && (
+                      <MetricAnalysis 
+                        isChartExpanded={isChartExpanded} setIsChartExpanded={setIsChartExpanded}
+                        metricsConfig={metricsConfig} activeMetrics={validActiveMetrics} setActiveMetrics={setActiveMetrics}
+                        smoothingWindow={smoothingWindow} setSmoothingWindow={setSmoothingWindow}
+                        smoothedData={smoothedData} activePoint={activePoint} setActivePoint={throttledSetActivePoint}
+                        isPointLocked={isPointLocked} setIsPointLocked={setIsPointLocked}
+                        estimatedCp={estimatedCp} cp={cp} manualCP={manualCP}
+                        powerZoneDefinitions={powerZoneDefinitions} hrZoneDefinitions={hrZoneDefinitions}
+                        maxHR={maxHR} cpMode={cpMode} setCpMode={setCpMode}
+                        sportCategory={summary.sportCategory}
+                      />
+                    )}
+
+                    {isCyclingActivity && summary && summary.cyclingDynamics && summary.cyclingDynamics.hasDynamics && (
                       <>
                         <CyclingDynamicsCharts
                           summary={summary}
@@ -1083,20 +1245,22 @@ export default function App() {
                       </>
                     )}
 
-                    <Suspense fallback={<div className="bg-app-card border border-app-border rounded-3xl p-4 sm:p-8 h-[450px] sm:h-[600px] flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>}>
-                      <ActivityMap 
-                        isMapExpanded={isMapExpanded} setIsMapExpanded={setIsMapExpanded}
-                        mapContainerRef={mapContainerRef} isMapMaximized={isMapMaximized} setIsMapMaximized={setIsMapMaximized}
-                        isFullscreen={isFullscreen}
-                        toggleFullScreen={toggleFullScreen} setActivePoint={throttledSetActivePoint} setIsPointLocked={setIsPointLocked}
-                        mapProvider={mapProvider} setMapProvider={setMapProvider} weather={weather} isWeatherLoading={isWeatherLoading}
-                        gpsPoints={gpsPoints} activePoint={activePoint} isPointLocked={isPointLocked}
-                        mapType={mapType} setMapType={setMapType} theme={theme} data={data}
-                        showTraffic={showTraffic} setShowTraffic={setShowTraffic} showBicycling={showBicycling} setShowBicycling={setShowBicycling}
-                        showTransit={showTransit} setShowTransit={setShowTransit} googleMapRef={googleMapRef}
-                        aiSettings={settings.aiSettings}
-                      />
-                    </Suspense>
+                    {gpsPoints.length > 0 && (
+                      <Suspense fallback={<div className="bg-app-card border border-app-border rounded-3xl p-4 sm:p-8 h-[450px] sm:h-[600px] flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>}>
+                        <ActivityMap 
+                          isMapExpanded={isMapExpanded} setIsMapExpanded={setIsMapExpanded}
+                          mapContainerRef={mapContainerRef} isMapMaximized={isMapMaximized} setIsMapMaximized={setIsMapMaximized}
+                          isFullscreen={isFullscreen}
+                          toggleFullScreen={toggleFullScreen} setActivePoint={throttledSetActivePoint} setIsPointLocked={setIsPointLocked}
+                          mapProvider={mapProvider} setMapProvider={setMapProvider} weather={weather} isWeatherLoading={isWeatherLoading}
+                          gpsPoints={gpsPoints} activePoint={activePoint} isPointLocked={isPointLocked}
+                          mapType={mapType} setMapType={setMapType} theme={theme} data={data}
+                          showTraffic={showTraffic} setShowTraffic={setShowTraffic} showBicycling={showBicycling} setShowBicycling={setShowBicycling}
+                          showTransit={showTransit} setShowTransit={setShowTransit} googleMapRef={googleMapRef}
+                          aiSettings={settings.aiSettings}
+                        />
+                      </Suspense>
+                    )}
                     
                     <ActivityDetails 
                       isDetailsExpanded={isDetailsExpanded} setIsDetailsExpanded={setIsDetailsExpanded}
@@ -1106,43 +1270,56 @@ export default function App() {
                       exportOriginal={exportOriginal} exportGPX={exportGPX} exportFullCSV={exportFullCSV}
                     />
 
-                    <WPrimeAnalysis 
-                      isWPrimeExpanded={isWPrimeExpanded} setIsWPrimeExpanded={setIsWPrimeExpanded}
-                      cpWPrime={cpWPrime} manualCP={manualCP} manualWPrime={manualWPrime}
-                      smoothedData={smoothedData} activePoint={activePoint} setActivePoint={throttledSetActivePoint}
-                      isPointLocked={isPointLocked} setIsPointLocked={setIsPointLocked}
-                      cp={cp} cpMode={cpMode} setCpMode={setCpMode}
-                    />
+                    {(isCyclingActivity || (summary.avgPower || 0) > 0) && (
+                      <WPrimeAnalysis 
+                        isWPrimeExpanded={isWPrimeExpanded} setIsWPrimeExpanded={setIsWPrimeExpanded}
+                        cpWPrime={cpWPrime} manualCP={manualCP} manualWPrime={manualWPrime}
+                        smoothedData={smoothedData} activePoint={activePoint} setActivePoint={throttledSetActivePoint}
+                        isPointLocked={isPointLocked} setIsPointLocked={setIsPointLocked}
+                        cp={cp} cpMode={cpMode} setCpMode={setCpMode}
+                      />
+                    )}
 
-                    <PowerCurveAnalysis 
-                      isPowerCurveExpanded={isPowerCurveExpanded} setIsPowerCurveExpanded={setIsPowerCurveExpanded}
-                      selectedHistoryIds={selectedHistoryIds} setSelectedHistoryIds={setSelectedHistoryIds}
-                      summary={summary} allTimeBestCurve={allTimeBestCurve} rolling90DayBestCurve={rolling90DayBestCurve}
-                      getComparisonCurves={getComparisonCurves} mmpCurveRef={mmpCurveRef} theme={theme}
-                    />
+                    {(isCyclingActivity || (summary.avgPower || 0) > 0 || selectedHistoryIds.length >= 2) && (
+                      <PowerCurveAnalysis 
+                        isPowerCurveExpanded={isPowerCurveExpanded} setIsPowerCurveExpanded={setIsPowerCurveExpanded}
+                        selectedHistoryIds={selectedHistoryIds} setSelectedHistoryIds={setSelectedHistoryIds}
+                        summary={summary} allTimeBestCurve={allTimeBestCurve} rolling90DayBestCurve={rolling90DayBestCurve}
+                        getComparisonCurves={getComparisonCurves} mmpCurveRef={mmpCurveRef} theme={theme}
+                      />
+                    )}
 
                     <ZonesAnalysis isZonesExpanded={isZonesExpanded} setIsZonesExpanded={setIsZonesExpanded} summary={summary} />
 
-                    <LapBreakdown 
-                      isLapsExpanded={isLapsExpanded} setIsLapsExpanded={setIsLapsExpanded}
-                      currentLaps={currentLaps} lapMode={lapMode} setLapMode={setLapMode}
-                    />
+                    {currentLaps.length > 0 && summary.sportCategory !== 'strength' && (
+                      <LapBreakdown 
+                        isLapsExpanded={isLapsExpanded} setIsLapsExpanded={setIsLapsExpanded}
+                        currentLaps={currentLaps} lapMode={lapMode} setLapMode={setLapMode}
+                        sportCategory={summary.sportCategory}
+                      />
+                    )}
 
                     <PmcAnalysis 
                       isPmcExpanded={isPmcExpanded} setIsPmcExpanded={setIsPmcExpanded}
                       currentPMC={currentPMC} pmcData={pmcData} pmcFocus={pmcFocus} setPmcFocus={setPmcFocus}
                       pmcDateRange={pmcDateRange} setPmcDateRange={setPmcDateRange}
+                      pmcSportFilter={pmcSportFilter} setPmcSportFilter={setPmcSportFilter}
+                      availableSports={availablePmcSports}
                     />
 
                     <TrainingLoadAnalysis 
                       isTrainingLoadExpanded={isTrainingLoadExpanded} setIsTrainingLoadExpanded={setIsTrainingLoadExpanded}
                       trainingLoadRange={trainingLoadRange} setTrainingLoadRange={setTrainingLoadRange}
                       trainingLoadData={trainingLoadData} trainingLoadStats={trainingLoadStats}
+                      pmcSportFilter={pmcSportFilter} setPmcSportFilter={setPmcSportFilter}
+                      availableSports={availablePmcSports}
                     />
 
                     <VolumeTrendsAnalysis 
                       isExpanded={isVolumeTrendsExpanded} setIsExpanded={setIsVolumeTrendsExpanded}
                       range={volumeTrendsRange} setRange={setVolumeTrendsRange} data={volumeTrendsData}
+                      pmcSportFilter={pmcSportFilter} setPmcSportFilter={setPmcSportFilter}
+                      availableSports={availablePmcSports}
                     />
 
                     <SleepAnalysis 
@@ -1180,6 +1357,8 @@ export default function App() {
               handleCompare={handleCompare} loadFromHistory={handleLoadFromHistory}
               removeFromHistory={removeFromHistory} removeMultipleFromHistory={removeMultipleFromHistory}
               isOpen={isHistorySidebarOpen} onClose={() => setIsHistorySidebarOpen(false)}
+              onOpenQuickLog={() => setShowQuickLogModal(true)}
+              weightUnit={weightUnit}
             />
           </div>
         )}
@@ -1229,6 +1408,10 @@ export default function App() {
         exportFullArchive={() => settings.exportFullArchive(history)}
         importSettings={settings.importSettings}
         initialTab={settingsInitialTab}
+        pmcIncludedSports={pmcIncludedSports}
+        setPmcIncludedSports={setPmcIncludedSports}
+        multisportThresholds={multisportThresholds}
+        setMultisportThresholds={setMultisportThresholds}
       />
 
       <GarminSyncModal 
@@ -1252,6 +1435,28 @@ export default function App() {
         setIsSyncing={setIsGarminSyncing}
       />
 
+      <QuickLogModal
+        isOpen={showQuickLogModal}
+        onClose={() => setShowQuickLogModal(false)}
+        weightUnit={weightUnit}
+        maxHR={maxHR}
+        restingHR={multisportThresholds.restingHR}
+        pmcIncludedSports={pmcIncludedSports}
+        strengthTemplates={strengthTemplates}
+        onSaveTemplate={(tpl: StrengthTemplate) =>
+          setStrengthTemplates(prev => {
+            const idx = prev.findIndex(t => t.id === tpl.id);
+            return idx >= 0 ? prev.map(t => (t.id === tpl.id ? tpl : t)) : [...prev, tpl];
+          })
+        }
+        history={history}
+        onCreateActivity={async (newSummary, newPoints) => {
+          const id = await addManualActivity(newSummary, newPoints);
+          setShowUploadView(false);
+          return id;
+        }}
+      />
+
       <AboutModal showAboutModal={showAboutModal} setShowAboutModal={setShowAboutModal} />
 
       <IntelligenceDrawer 
@@ -1268,6 +1473,7 @@ export default function App() {
         hrvHistory={settings.hrvHistory}
         cp={cp || 250}
         wPrime={manualWPrime || 15000}
+        pmcIncludedSports={pmcIncludedSports}
       />
 
       <SiriModal 
@@ -1279,7 +1485,8 @@ export default function App() {
       <ExportProgress 
         active={exportStatus.active} 
         type={exportStatus.type} 
-        progress={exportStatus.progress} 
+        progress={exportStatus.progress}
+        error={exportStatus.error}
       />
 
       {/* Floating Garmin Auto-Sync Notification Pill */}

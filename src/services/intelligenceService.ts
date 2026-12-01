@@ -1,10 +1,16 @@
 import { GoogleGenAI } from '@google/genai';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
-import { AISettings, ActivitySummary, PMCDataPoint, ChatMessage, HistoricalActivity, SleepMetric, HRVMetric } from '../types';
+import { AISettings, ActivitySummary, PMCDataPoint, ChatMessage, HistoricalActivity, SleepMetric, HRVMetric, PmcIncludedSports, SportCategory, StrengthSummary } from '../types';
 import { calculateVeloReadiness, calculateStandardReadiness } from './wellnessService';
-import { getEffectiveSystemPrompt } from './promptPresets';
+import {
+  DEFAULT_MULTISPORT_COACHING_CONTEXT,
+  getEffectiveSystemPrompt,
+  getStrengthGoalMeta,
+  getTrainingPhaseMeta,
+} from './promptPresets';
 import { isTauriEnvironment } from './garmin/garminFetchWrapper';
+import { SPORT_CONFIG, normalizeStressSource } from './sportUtils';
 
 type RustLoopbackStreamEvent =
   | { event: 'meta'; data: { status: number; contentType: string } }
@@ -155,6 +161,129 @@ export function isCompactAppleFmSystem(aiSettings?: AISettings | null): boolean 
   return model === 'system';
 }
 
+type StrengthPatternKey = 'lowerCompound' | 'upperPull' | 'upperPush' | 'coreStability' | 'conditioning';
+
+function classifyStrengthPattern(category?: string, name?: string): StrengthPatternKey {
+  const txt = `${category || ''} ${name || ''}`.toLowerCase();
+  if (
+    txt.includes('squat') ||
+    txt.includes('deadlift') ||
+    txt.includes('lunge') ||
+    txt.includes('leg_') ||
+    txt.includes('leg ') ||
+    txt.includes('calf') ||
+    txt.includes('hip_') ||
+    txt.includes('glute') ||
+    txt.includes('hamstring') ||
+    txt.includes('quad') ||
+    txt.includes('split') ||
+    txt.includes('olympic') ||
+    txt.includes('clean') ||
+    txt.includes('snatch') ||
+    txt.includes('plyo')
+  ) {
+    return 'lowerCompound';
+  }
+  if (
+    txt.includes('row') ||
+    txt.includes('pull') ||
+    txt.includes('lat') ||
+    txt.includes('curl') ||
+    txt.includes('shrug') ||
+    txt.includes('face') ||
+    txt.includes('pole') ||
+    txt.includes('skierg') ||
+    txt.includes('ski_erg')
+  ) {
+    return 'upperPull';
+  }
+  if (
+    txt.includes('bench') ||
+    txt.includes('push') ||
+    txt.includes('press') ||
+    txt.includes('shoulder') ||
+    txt.includes('fly') ||
+    txt.includes('tricep') ||
+    txt.includes('dip')
+  ) {
+    return 'upperPush';
+  }
+  if (
+    txt.includes('core') ||
+    txt.includes('plank') ||
+    txt.includes('crunch') ||
+    txt.includes('sit_up') ||
+    txt.includes('hyperextension') ||
+    txt.includes('carry') ||
+    txt.includes('chop') ||
+    txt.includes('pallof') ||
+    txt.includes('bridge') ||
+    txt.includes('ab ')
+  ) {
+    return 'coreStability';
+  }
+  return 'conditioning';
+}
+
+function buildStrengthCoachAnalysis(strength: StrengthSummary) {
+  const activeSets = strength.sets.filter((s) => s.setType !== 'rest');
+  const patterns: Record<StrengthPatternKey, { sets: number; reps: number; volumeKg: number }> = {
+    lowerCompound: { sets: 0, reps: 0, volumeKg: 0 },
+    upperPull: { sets: 0, reps: 0, volumeKg: 0 },
+    upperPush: { sets: 0, reps: 0, volumeKg: 0 },
+    coreStability: { sets: 0, reps: 0, volumeKg: 0 },
+    conditioning: { sets: 0, reps: 0, volumeKg: 0 },
+  };
+
+  let topWeightKg = 0;
+  let activeTimeSec = 0;
+  let restSumSec = 0;
+  let restCount = 0;
+
+  for (const s of activeSets) {
+    const key = classifyStrengthPattern(s.exerciseCategory, s.exerciseName);
+    const reps = s.reps || 0;
+    const wt = s.weightKg || 0;
+    patterns[key].sets += 1;
+    patterns[key].reps += reps;
+    patterns[key].volumeKg += Math.round(reps * wt);
+    if (wt > topWeightKg) topWeightKg = wt;
+    if (s.durationSec && s.durationSec > 0) activeTimeSec += s.durationSec;
+    if (s.restSec && s.restSec > 0) {
+      restSumSec += s.restSec;
+      restCount += 1;
+    }
+  }
+
+  const nonZeroPatterns = Object.fromEntries(
+    Object.entries(patterns).filter(([, v]) => v.sets > 0)
+  );
+
+  const upperSets = patterns.upperPull.sets + patterns.upperPush.sets;
+  const lowerSets = patterns.lowerCompound.sets;
+  const coreSets = patterns.coreStability.sets;
+  let sessionFocus = 'Balanced Full-Body Strength';
+  if (lowerSets > 0 && upperSets === 0) {
+    sessionFocus = 'Lower-Body Force & Posterior Chain';
+  } else if (upperSets > 0 && lowerSets === 0) {
+    sessionFocus = coreSets > 0 ? 'Upper-Body Pull/Push & Core Stability' : 'Upper-Body Strength & Force';
+  } else if (lowerSets > upperSets * 1.5) {
+    sessionFocus = 'Lower-Dominant Compound Strength';
+  } else if (upperSets > lowerSets * 1.5) {
+    sessionFocus = 'Upper-Dominant Pull/Push & Core';
+  } else if (coreSets >= Math.max(lowerSets, upperSets)) {
+    sessionFocus = 'Core Stability, Posture & Mobility';
+  }
+
+  return {
+    sessionFocus,
+    topWeightKg: topWeightKg > 0 ? Math.round(topWeightKg * 10) / 10 : undefined,
+    activeTimeMin: activeTimeSec > 0 ? Number((activeTimeSec / 60).toFixed(1)) : undefined,
+    avgRestSec: restCount > 0 ? Math.round(restSumSec / restCount) : undefined,
+    patterns: nonZeroPatterns,
+  };
+}
+
 /**
  * Distills complex activity and performance data into a structured JSON format for the LLM.
  */
@@ -169,7 +298,8 @@ export function buildCoachContext(
   cp: number,
   wPrime: number,
   aiSettings: AISettings,
-  wellnessContextDays: number = 7
+  wellnessContextDays: number = 7,
+  pmcIncludedSports?: PmcIncludedSports
 ): string {
   const compactMode = isCompactAppleFmSystem(aiSettings);
   const effectiveLookbackDays = compactMode
@@ -314,6 +444,32 @@ export function buildCoachContext(
   let ascent28d = 0;
   let work28d = 0;
 
+  type SportBlockStats = { sessions: number; hours: number; stress: number; km?: number; volumeKg?: number };
+  const bySport7d: Partial<Record<SportCategory, SportBlockStats>> = {};
+  const bySport28d: Partial<Record<SportCategory, SportBlockStats>> = {};
+  let hasNonCycling = Boolean(summary?.sportCategory && summary.sportCategory !== 'cycling');
+
+  const accumulateSport = (
+    target: Partial<Record<SportCategory, SportBlockStats>>,
+    act: HistoricalActivity
+  ) => {
+    const sport: SportCategory = act.sportCategory || 'cycling';
+    if (sport !== 'cycling') hasNonCycling = true;
+    const prev = target[sport] || { sessions: 0, hours: 0, stress: 0 };
+    const next: SportBlockStats = {
+      sessions: prev.sessions + 1,
+      hours: Number((prev.hours + (act.duration || 0) / 3600).toFixed(1)),
+      stress: Math.round(prev.stress + (act.bikeScore || 0)),
+    };
+    if (act.distance) {
+      next.km = Number(((prev.km || 0) + act.distance / 1000).toFixed(1));
+    }
+    if (act.totalVolumeKg) {
+      next.volumeKg = Math.round((prev.volumeKg || 0) + act.totalVolumeKg);
+    }
+    target[sport] = next;
+  };
+
   for (const act of history) {
     if (!act?.date && !act?.startTime) continue;
     const actTime = act.startTime
@@ -321,21 +477,26 @@ export function buildCoachContext(
       : new Date(`${act.date}T12:00:00`).getTime();
     if (isNaN(actTime)) continue;
 
+    const sport: SportCategory = act.sportCategory || 'cycling';
+    const countsForPmc = !pmcIncludedSports || pmcIncludedSports[sport] !== false;
+
     if (actTime >= sevenDaysAgoMs) {
       rides7d++;
       dist7d += act.distance || 0;
       dur7d += act.duration || 0;
-      bikeScore7d += act.bikeScore || 0;
+      if (countsForPmc) bikeScore7d += act.bikeScore || 0;
       ascent7d += act.totalAscent || 0;
       work7d += act.work || 0;
+      accumulateSport(bySport7d, act);
     }
     if (actTime >= twentyEightDaysAgoMs) {
       rides28d++;
       dist28d += act.distance || 0;
       dur28d += act.duration || 0;
-      bikeScore28d += act.bikeScore || 0;
+      if (countsForPmc) bikeScore28d += act.bikeScore || 0;
       ascent28d += act.totalAscent || 0;
       work28d += act.work || 0;
+      accumulateSport(bySport28d, act);
     }
   }
 
@@ -360,6 +521,21 @@ export function buildCoachContext(
 
   const sortedHistory = [...history].sort((a, b) => b.date.localeCompare(a.date));
 
+  const coachingCfg = aiSettings.multisportCoaching || DEFAULT_MULTISPORT_COACHING_CONTEXT;
+  const strengthGoalMeta = getStrengthGoalMeta(coachingCfg.strengthGoal);
+  const trainingPhaseMeta = getTrainingPhaseMeta(coachingCfg.trainingPhase);
+  const primarySportLabels = (coachingCfg.primarySports && coachingCfg.primarySports.length > 0
+    ? coachingCfg.primarySports
+    : DEFAULT_MULTISPORT_COACHING_CONTEXT.primarySports
+  ).map((s) => SPORT_CONFIG[s]?.label || s);
+
+  const selectedSport: SportCategory = summary?.sportCategory || 'cycling';
+  const isSelectedCyclingOrPower = selectedSport === 'cycling' || ((summary?.avgPower || 0) > 0 && selectedSport !== 'strength');
+  const isSelectedStrength = selectedSport === 'strength';
+  const strengthCoachAnalysis = summary?.strengthSummary
+    ? buildStrengthCoachAnalysis(summary.strengthSummary)
+    : null;
+
   const contextData = {
     system: {
       date: new Date().toISOString().split('T')[0],
@@ -377,6 +553,16 @@ export function buildCoachContext(
           })
     },
     athleteCurrentState: {
+      coachingProfile: {
+        primarySports: primarySportLabels,
+        strengthGoal: coachingCfg.strengthGoal,
+        strengthRoleLabel: strengthGoalMeta.label,
+        strengthPurpose: compactMode ? strengthGoalMeta.compactHint : strengthGoalMeta.coachGuidance,
+        trainingPhase: coachingCfg.trainingPhase,
+        phaseLabel: trainingPhaseMeta.label,
+        ...(compactMode ? {} : { phaseDescription: trainingPhaseMeta.description }),
+        ...(coachingCfg.athleteNotes?.trim() ? { athleteNotes: coachingCfg.athleteNotes.trim() } : {})
+      },
       readiness: athleteGlobalReadiness, // The "remarkably higher" UI number
       performance: athleteCurrentPMC ? {
         fitness: Math.round(athleteCurrentPMC.lts),
@@ -411,38 +597,91 @@ export function buildCoachContext(
       }
     },
     trainingBlock7Days: {
-      totalRides: rides7d,
+      totalSessions: rides7d,
       totalKm: Number((dist7d / 1000).toFixed(1)),
       totalHours: Number((dur7d / 3600).toFixed(1)),
       totalBikeScore: Math.round(bikeScore7d),
       totalAscentMeters: Math.round(ascent7d),
-      totalWorkKJ: Math.round(work7d)
+      ...(work7d > 0 ? { totalWorkKJ: Math.round(work7d) } : {}),
+      ...(hasNonCycling ? { bySport: bySport7d } : {})
     },
     trainingBlock28Days: {
-      totalRides: rides28d,
+      totalSessions: rides28d,
       totalKm: Number((dist28d / 1000).toFixed(1)),
       totalHours: Number((dur28d / 3600).toFixed(1)),
       totalBikeScore: Math.round(bikeScore28d),
       totalAscentMeters: Math.round(ascent28d),
-      totalWorkKJ: Math.round(work28d),
+      ...(work28d > 0 ? { totalWorkKJ: Math.round(work28d) } : {}),
       weeklyAvgKm: Number(((dist28d / 1000) / 4).toFixed(1)),
       weeklyAvgHours: Number(((dur28d / 3600) / 4).toFixed(1)),
-      weeklyAvgBikeScore: Math.round(bikeScore28d / 4)
+      weeklyAvgBikeScore: Math.round(bikeScore28d / 4),
+      ...(hasNonCycling ? { bySport: bySport28d } : {})
     },
     activityContext: summary ? {
       name: summary.name,
       date: summary.startTime.toISOString().split('T')[0],
+      sportCategory: selectedSport,
+      sportLabel: SPORT_CONFIG[selectedSport]?.label || selectedSport,
+      ...(summary.subSport ? { subSport: summary.subSport } : {}),
+      stressSource: normalizeStressSource(summary.stressSource),
+      ...(summary.rpe !== undefined ? { rpe: summary.rpe } : {}),
+      ...(summary.calories !== undefined ? { calories: summary.calories } : {}),
+      ...(isSelectedStrength && !compactMode ? {
+        coachingFraming: "Resistance training: evaluate mechanical stimulus (tonnage, sets, reps, movement patterns, rest, RPE) in light of athleteCurrentState.coachingProfile.strengthGoal rather than aerobic HRSS."
+      } : {}),
       metrics: {
-        xPower: compactMode ? Math.round(summary.xPower || 0) : summary.xPower,
+        ...(isSelectedCyclingOrPower ? {
+          xPower: compactMode ? Math.round(summary.xPower || 0) : summary.xPower,
+          efficiencyFactor: efficiencyFactor,
+          aerobicDecoupling: compactMode ? Number((summary.aerobicDecoupling || 0).toFixed(1)) : summary.aerobicDecoupling,
+          workKJ: Math.round(summary.work || 0),
+        } : {}),
         relativeIntensity: Number((summary.relativeIntensity || 0).toFixed(2)),
         bikeScore: Math.round(summary.bikeScore || 0),
-        efficiencyFactor: efficiencyFactor,
-        aerobicDecoupling: compactMode ? Number((summary.aerobicDecoupling || 0).toFixed(1)) : summary.aerobicDecoupling,
-        workKJ: Math.round(summary.work || 0),
-        totalAscent: Math.round(summary.totalAscent || 0),
+        ...(!isSelectedStrength && (selectedSport === 'cycling' || (summary.totalAscent || 0) > 0)
+          ? { totalAscent: Math.round(summary.totalAscent || 0) }
+          : {}),
+        ...(summary.avgPaceSecPerKm ? { avgPaceSecPerKm: Math.round(summary.avgPaceSecPerKm) } : {}),
+        ...(summary.bestPaceSecPerKm ? { bestPaceSecPerKm: Math.round(summary.bestPaceSecPerKm) } : {}),
+        ...(summary.paceEF ? { paceEF: summary.paceEF } : {}),
+        ...(summary.paceDecoupling !== undefined ? { paceDecoupling: summary.paceDecoupling } : {}),
+        ...(summary.swimSummary ? {
+          swim: {
+            poolLengthM: summary.swimSummary.poolLengthM,
+            activeLengths: summary.swimSummary.activeLengths,
+            avgPaceSecPer100m: summary.swimSummary.avgPaceSecPer100m ? Math.round(summary.swimSummary.avgPaceSecPer100m) : undefined,
+            avgSwolf: summary.swimSummary.avgSwolf,
+            avgStrokeRate: summary.swimSummary.avgStrokeRate,
+            primaryStroke: summary.swimSummary.primaryStroke,
+          }
+        } : {}),
+        ...(summary.strengthSummary ? {
+          strength: {
+            sessionFocus: strengthCoachAnalysis?.sessionFocus,
+            activeSets: summary.strengthSummary.activeSets,
+            totalReps: summary.strengthSummary.totalReps,
+            totalVolumeKg: Math.round(summary.strengthSummary.totalVolumeKg),
+            ...(strengthCoachAnalysis?.topWeightKg ? { topWeightKg: strengthCoachAnalysis.topWeightKg } : {}),
+            ...(strengthCoachAnalysis?.avgRestSec ? { avgRestSec: strengthCoachAnalysis.avgRestSec } : {}),
+            patterns: strengthCoachAnalysis?.patterns,
+            exercises: compactMode
+              ? summary.strengthSummary.exercises.slice(0, 6)
+              : summary.strengthSummary.exercises,
+            ...(compactMode ? {} : {
+              sets: summary.strengthSummary.sets.slice(0, 30).map(s => ({
+                exercise: s.exerciseName,
+                reps: s.reps,
+                weightKg: s.weightKg,
+                ...(s.durationSec ? { durationSec: s.durationSec } : {}),
+                ...(s.restSec ? { restSec: s.restSec } : {}),
+                setType: s.setType,
+              }))
+            })
+          }
+        } : {}),
         readinessOnDay: compactMode && activityReadiness
           ? { score: activityReadiness.score }
-          : activityReadiness // How you felt GOING INTO this ride
+          : activityReadiness // How you felt GOING INTO this session
       },
       performanceAtTime: currentPMC ? {
         fitness: Math.round(currentPMC.lts),
@@ -451,13 +690,17 @@ export function buildCoachContext(
       } : null,
       stats: {
         durationSeconds: Math.round(summary.duration || 0),
-        distanceMeters: Math.round(summary.distance || 0),
-        avgPower: Math.round(summary.avgPower || 0),
-        maxPower: Math.round(summary.maxPower || 0),
+        ...(!isSelectedStrength ? { distanceMeters: Math.round(summary.distance || 0) } : {}),
+        ...(isSelectedCyclingOrPower ? {
+          avgPower: Math.round(summary.avgPower || 0),
+          maxPower: Math.round(summary.maxPower || 0),
+        } : {}),
         avgHR: Math.round(summary.avgHeartRate || 0),
         maxHR: Math.round(summary.maxHeartRate || 0),
-        avgCadence: Math.round(summary.avgCadence || 0),
-        avgSpeed: Number((summary.avgSpeed || 0).toFixed(1))
+        ...(!isSelectedStrength ? {
+          avgCadence: Math.round(summary.avgCadence || 0),
+          avgSpeed: Number((summary.avgSpeed || 0).toFixed(1))
+        } : {})
       }
     } : null,
     projections: predictedPMC ? {
@@ -471,13 +714,18 @@ export function buildCoachContext(
         ? {
             name: h.name,
             date: h.date,
-            bikeScore: Math.round(h.bikeScore || 0)
+            sport: h.sportCategory || 'cycling',
+            bikeScore: Math.round(h.bikeScore || 0),
+            ...(h.totalVolumeKg ? { volumeKg: Math.round(h.totalVolumeKg) } : {})
           }
         : {
             index: i + 1,
             name: h.name,
             date: h.date,
+            sport: h.sportCategory || 'cycling',
+            stressSource: normalizeStressSource(h.stressSource),
             bikeScore: Math.round(h.bikeScore || 0),
+            ...(h.totalVolumeKg ? { volumeKg: Math.round(h.totalVolumeKg) } : {}),
             fileName: h.originalFileName || 'N/A'
           }
     )

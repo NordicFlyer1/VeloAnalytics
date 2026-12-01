@@ -14,6 +14,8 @@ import {
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
 import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
+import { SportCategory } from '../../types';
+import { ALL_SPORTS_ORDER, SPORT_CONFIG } from '../../services/sportUtils';
 
 interface VolumeTrendsAnalysisProps {
   isExpanded: boolean;
@@ -21,6 +23,9 @@ interface VolumeTrendsAnalysisProps {
   range: 'weekly' | 'monthly' | 'yearly';
   setRange: (range: 'weekly' | 'monthly' | 'yearly') => void;
   data: any[];
+  pmcSportFilter?: 'included' | SportCategory;
+  setPmcSportFilter?: (filter: 'included' | SportCategory) => void;
+  availableSports?: SportCategory[];
 }
 
 type MetricType = 'distance' | 'duration' | 'elevation';
@@ -36,7 +41,10 @@ export const VolumeTrendsAnalysis: React.FC<VolumeTrendsAnalysisProps> = ({
   setIsExpanded,
   range,
   setRange,
-  data
+  data,
+  pmcSportFilter = 'included',
+  setPmcSportFilter,
+  availableSports = ALL_SPORTS_ORDER
 }) => {
   const [activeMetric, setActiveMetric] = React.useState<MetricType>('distance');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -139,6 +147,43 @@ export const VolumeTrendsAnalysis: React.FC<VolumeTrendsAnalysisProps> = ({
                   })}
                 </div>
               </div>
+
+              {setPmcSportFilter && (
+                <div className="flex items-center gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border overflow-x-auto no-scrollbar w-full sm:w-fit export-ignore">
+                  <button
+                    onClick={() => setPmcSportFilter('included')}
+                    className={cn(
+                      "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
+                      pmcSportFilter === 'included'
+                        ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                        : "text-app-muted hover:text-app-text"
+                    )}
+                  >
+                    INCLUDED
+                  </button>
+                  {availableSports.map((sport) => {
+                    const meta = SPORT_CONFIG[sport];
+                    const active = pmcSportFilter === sport;
+                    return (
+                      <button
+                        key={sport}
+                        onClick={() => setPmcSportFilter(sport)}
+                        className={cn(
+                          "flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
+                          active
+                            ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                            : "text-app-muted hover:text-app-text"
+                        )}
+                      >
+                        {!active && (
+                          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
+                        )}
+                        {meta.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Chart Container */}
               <div className="h-[350px] w-full min-w-0 min-h-[350px]">

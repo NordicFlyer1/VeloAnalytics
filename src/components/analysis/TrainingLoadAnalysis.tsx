@@ -8,11 +8,14 @@ import {
   YAxis, 
   CartesianGrid, 
   Tooltip, 
+  Legend,
   ResponsiveContainer 
 } from 'recharts';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
 import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
+import { SportCategory } from '../../types';
+import { ALL_SPORTS_ORDER, SPORT_CONFIG } from '../../services/sportUtils';
 
 interface TrainingLoadAnalysisProps {
   isTrainingLoadExpanded: boolean;
@@ -26,7 +29,21 @@ interface TrainingLoadAnalysisProps {
     totalWork: number;
     totalDuration: number;
   };
+  pmcSportFilter?: 'included' | SportCategory;
+  setPmcSportFilter?: (filter: 'included' | SportCategory) => void;
+  availableSports?: SportCategory[];
 }
+
+const SPORT_STACK_KEYS: Array<{ sport: SportCategory; dataKey: string }> = [
+  { sport: 'cycling', dataKey: 'cyclingStress' },
+  { sport: 'running', dataKey: 'runningStress' },
+  { sport: 'swimming', dataKey: 'swimmingStress' },
+  { sport: 'skiing', dataKey: 'skiingStress' },
+  { sport: 'strength', dataKey: 'strengthStress' },
+  { sport: 'rowing', dataKey: 'rowingStress' },
+  { sport: 'hiking', dataKey: 'hikingStress' },
+  { sport: 'other', dataKey: 'otherStress' },
+];
 
 export const TrainingLoadAnalysis: React.FC<TrainingLoadAnalysisProps> = ({
   isTrainingLoadExpanded,
@@ -34,9 +51,21 @@ export const TrainingLoadAnalysis: React.FC<TrainingLoadAnalysisProps> = ({
   trainingLoadRange,
   setTrainingLoadRange,
   trainingLoadData,
-  trainingLoadStats
+  trainingLoadStats,
+  pmcSportFilter = 'included',
+  setPmcSportFilter,
+  availableSports = ALL_SPORTS_ORDER
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const activeStackSports = React.useMemo(() => {
+    return SPORT_STACK_KEYS.filter(({ dataKey }) =>
+      trainingLoadData.some((row) => (row[dataKey] || 0) > 0)
+    );
+  }, [trainingLoadData]);
+
+  const isMultisportStacked = pmcSportFilter === 'included' && activeStackSports.length > 1;
+  const stressTitle = isMultisportStacked ? 'TRAINING LOAD' : 'BIKESCORE';
 
   const exportActions: ExportAction[] = [
     {
@@ -62,7 +91,7 @@ export const TrainingLoadAnalysis: React.FC<TrainingLoadAnalysisProps> = ({
         exportActions={exportActions}
         infoContent={{
           title: "Training Load",
-          description: "Quantifies the physiological cost of your workouts using BikeScore™. Monitors accumulated stress over different time windows to ensure balanced training."
+          description: "Quantifies the physiological cost of your workouts using BikeScore™, PaceLoad, Banister HRSS, and Foster sRPE across all included sports."
         }}
       />
 
@@ -93,6 +122,43 @@ export const TrainingLoadAnalysis: React.FC<TrainingLoadAnalysisProps> = ({
                     </button>
                   ))}
                 </div>
+
+                {setPmcSportFilter && (
+                  <div className="flex items-center gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border overflow-x-auto no-scrollbar max-w-full">
+                    <button
+                      onClick={() => setPmcSportFilter('included')}
+                      className={cn(
+                        "px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
+                        pmcSportFilter === 'included'
+                          ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                          : "text-app-muted hover:text-app-text"
+                      )}
+                    >
+                      INCLUDED
+                    </button>
+                    {availableSports.map((sport) => {
+                      const meta = SPORT_CONFIG[sport];
+                      const active = pmcSportFilter === sport;
+                      return (
+                        <button
+                          key={sport}
+                          onClick={() => setPmcSportFilter(sport)}
+                          className={cn(
+                            "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
+                            active
+                              ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                              : "text-app-muted hover:text-app-text"
+                          )}
+                        >
+                          {!active && (
+                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
+                          )}
+                          {meta.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="h-[400px] w-full min-w-0 min-h-[400px]">
@@ -112,7 +178,7 @@ export const TrainingLoadAnalysis: React.FC<TrainingLoadAnalysisProps> = ({
                       fontSize={10} 
                       axisLine={false} 
                       tickLine={false} 
-                      label={{ value: 'BIKESCORE', angle: -90, position: 'insideLeft', style: { fill: 'var(--app-muted)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '0.1em' } }} 
+                      label={{ value: stressTitle, angle: -90, position: 'insideLeft', style: { fill: 'var(--app-muted)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '0.1em' } }} 
                     />
                     <Tooltip 
                       cursor={false}
@@ -131,35 +197,64 @@ export const TrainingLoadAnalysis: React.FC<TrainingLoadAnalysisProps> = ({
                         if (name.toLowerCase() === 'work') return [`${Math.round(value)} KJ`, 'TOTAL WORK'];
                         if (name.toLowerCase() === 'bikescore') return [Math.round(value), 'BIKESCORE'];
                         if (name.toLowerCase() === 'duration') return [`${(value / 3600).toFixed(1)} H`, 'TOTAL TIME'];
-                        return [typeof value === 'number' ? Math.round(value) : value, name];
+                        return [`${Math.round(value)} PTS`, name.toUpperCase()];
                       }}
                     />
-                    <Bar 
-                      dataKey="bikeScore" 
-                      fill="#f97316" 
-                      radius={[6, 6, 0, 0]} 
-                      name="BIKESCORE"
-                      activeBar={{ fill: "#fb923c" }}
-                    />
+                    {isMultisportStacked ? (
+                      <>
+                        <Legend
+                          verticalAlign="top"
+                          height={32}
+                          wrapperStyle={{
+                            fontSize: '10px',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.1em',
+                            color: 'var(--app-text)'
+                          }}
+                        />
+                        {activeStackSports.map(({ sport, dataKey }, idx) => {
+                          const meta = SPORT_CONFIG[sport];
+                          const isTop = idx === activeStackSports.length - 1;
+                          return (
+                            <Bar
+                              key={dataKey}
+                              dataKey={dataKey}
+                              stackId="stress"
+                              fill={meta.color}
+                              name={meta.label}
+                              radius={isTop ? [6, 6, 0, 0] : [0, 0, 0, 0]}
+                            />
+                          );
+                        })}
+                      </>
+                    ) : (
+                      <Bar 
+                        dataKey="bikeScore" 
+                        fill={pmcSportFilter !== 'included' ? SPORT_CONFIG[pmcSportFilter].color : '#f97316'} 
+                        radius={[6, 6, 0, 0]} 
+                        name={pmcSportFilter !== 'included' ? `${SPORT_CONFIG[pmcSportFilter].label} LOAD` : 'BIKESCORE'}
+                        activeBar={{ fillOpacity: 0.85 }}
+                      />
+                    )}
                   </BarChart>
                 </ResponsiveContainer>
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 pt-6 sm:pt-8 border-t border-app-border/50">
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-orange-500">{Math.round(trainingLoadStats.totalBikeScore || 0)}</div>
-                  <div className="text-[9px] sm:text-[10px] text-app-muted uppercase tracking-widest font-bold">Total BIKESCORE</div>
+                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-orange-500 tabular-nums">{Math.round(trainingLoadStats.totalBikeScore || 0)}</div>
+                  <div className="text-[9px] sm:text-[10px] text-app-muted uppercase tracking-widest font-bold">Total {isMultisportStacked ? 'LOAD' : 'BIKESCORE'}</div>
                 </div>
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-app-text">{Math.round(trainingLoadStats.avgBikeScore || 0)}</div>
-                  <div className="text-[9px] sm:text-[10px] text-app-muted uppercase tracking-widest font-bold">Avg BIKESCORE</div>
+                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-app-text tabular-nums">{Math.round(trainingLoadStats.avgBikeScore || 0)}</div>
+                  <div className="text-[9px] sm:text-[10px] text-app-muted uppercase tracking-widest font-bold">Avg {isMultisportStacked ? 'LOAD' : 'BIKESCORE'}</div>
                 </div>
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-app-text">{Math.round(trainingLoadStats.totalWork || 0)} <span className="text-[9px] tracking-normal font-bold opacity-60">KJ</span></div>
+                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-app-text tabular-nums">{Math.round(trainingLoadStats.totalWork || 0)} <span className="text-[9px] tracking-normal font-bold opacity-60">KJ</span></div>
                   <div className="text-[9px] sm:text-[10px] text-app-muted uppercase tracking-widest font-bold">TOTAL WORK</div>
                 </div>
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-app-text">{Math.round((trainingLoadStats.totalDuration || 0) / 3600)} <span className="text-[9px] tracking-normal font-bold opacity-60">H</span></div>
+                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-app-text tabular-nums">{Math.round((trainingLoadStats.totalDuration || 0) / 3600)} <span className="text-[9px] tracking-normal font-bold opacity-60">H</span></div>
                   <div className="text-[9px] sm:text-[10px] text-app-muted uppercase tracking-widest font-bold">TOTAL TIME</div>
                 </div>
               </div>

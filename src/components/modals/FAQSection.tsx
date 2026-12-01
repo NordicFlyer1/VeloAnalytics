@@ -250,9 +250,9 @@ const FAQ_DATA: FAQCategory[] = [
       },
       {
         question: "What is the Velo Coach?",
-        beginnerAnswer: "The coach has a complete view of your fitness 'engine'. It sees your Critical Power, anaerobic battery (W'), and every major stat from your rides like power, heart rate, cadence, speed, and climbing—plus your 7-day and 28-day training volume, recent sleep, HRV trends, and 6-week fitness base.",
-        technicalAnswer: "The coach context (buildCoachContext) serializes a structured JSON schema containing: 1) System thresholds (CP/W'); 2) Selected ride metrics (xPower, RI, BikeScore, EF, Aerobic Decoupling, Work kJ); 3) Pre-computed rolling 7-day and 28-day block rollups including weekly averages (trainingBlock7Days & trainingBlock28Days); 4) Reverse-chronological Wellness timelines (Sleep stages/scores, HRV baselines); 5) Performance indices (LTS, STS, SB) with 14-day projections; and 6) Up to 40 recent activities.",
-        keywords: ["intelligence", "coach", "data", "access", "privacy", "metrics", "cp", "wprime", "xpower", "kj", "ascent", "json", "7 days", "28 days", "7d", "28d", "weeklyavg", "training block", "rollup", "history", "40"]
+        beginnerAnswer: "The coach has a complete view of your multisport fitness 'engine'. It sees your Critical Power, anaerobic battery (W'), and your Personal Coaching Profile ('Sport CV')—including your primary sports, strength training goal, training phase, and custom notes—plus session metrics across cycling, XC skiing, running, swimming, and strength (including movement patterns and tonnage), 7-day and 28-day volume rollups, sleep, HRV trends, and 6-week fitness base.",
+        technicalAnswer: "The coach context (buildCoachContext) serializes a structured JSON schema containing: 1) Multisport Coaching Profile ('Sport CV': primarySports, strengthGoal, trainingPhase, athleteNotes); 2) Thresholds (CP/W', threshold pace, CSS, max/resting HR); 3) Active session telemetry (cycling xPower/BikeScore/RI, XC ski or run Pace/Speed/HRSS/Pa:HR, or strength tonnage/sets/movement-pattern breakdown without cycling-zero clutter); 4) Pre-computed rolling 7-day and 28-day block rollups including sportBreakdown; 5) Wellness timelines (Sleep stages, HRV baselines); 6) Performance indices (LTS, STS, SB) with 14-day projections; and 7) Up to 40 recent activities.",
+        keywords: ["intelligence", "coach", "data", "access", "privacy", "metrics", "cp", "wprime", "xpower", "kj", "ascent", "json", "7 days", "28 days", "7d", "28d", "weeklyavg", "training block", "rollup", "history", "40", "sport cv", "multisport", "coaching context", "strength"]
       },
       {
         question: "Can I use different system prompts and editable presets for local vs. cloud AI models?",
@@ -367,10 +367,10 @@ const FAQ_DATA: FAQCategory[] = [
     name: "Garmin Connect Sync",
     items: [
       {
-        question: "How does Garmin Connect direct sync work?",
-        beginnerAnswer: "Instead of manually downloading and dragging .FIT files onto your screen, VeloAnalytics can connect directly to Garmin. With one click on 'Sync Garmin' in the top bar, it discovers your recent bike rides, downloads the full workout data, and pulls in your overnight sleep and HRV automatically.",
-        technicalAnswer: "VeloAnalytics connects directly to the Garmin Connect Personal API. On desktop (Tauri), requests execute through native Rust HTTP clients bypassing browser CORS restrictions. In the web application (both on Vercel via vercel.json rewrites and in local dev), requests proxy transparently to personal.connectapi.garmin.com. Activities are pulled in native binary .FIT format and processed directly by our local WebAssembly/JS parser.",
-        keywords: ["garmin", "sync", "connect", "direct", "automatic", "activities", "fit", "sleep", "hrv"]
+        question: "How does Garmin Connect direct sync work across sports?",
+        beginnerAnswer: "With one click on 'Sync Garmin' in the top bar, VeloAnalytics pulls your recent rides, XC ski workouts, runs, swims, strength sessions (including sets and reps), and overnight sleep and HRV automatically—no manual .FIT file exporting needed.",
+        technicalAnswer: "VeloAnalytics connects directly to the Garmin Connect Personal API (via Rust HTTP in Tauri Desktop or the /api/garmin proxy on Web). All multisport activities are downloaded in native binary .FIT format and classified by classifyFitSport() / classifyGarminActivityType() into Cycling, XC Skiing, Running, Swimming, Strength, Rowing, Hiking, or Cross-Train alongside dailySleepData and dailyHrvData health endpoints.",
+        keywords: ["garmin", "sync", "connect", "direct", "automatic", "activities", "fit", "sleep", "hrv", "multisport", "xc ski", "strength", "running", "swimming"]
       },
       {
         question: "How do I get a Garmin Personal API Key?",
@@ -474,9 +474,9 @@ const FAQ_DATA: FAQCategory[] = [
       },
       {
         question: "How do I backup my data and settings?",
-        beginnerAnswer: "Go to Settings > Maintenance. You have two dedicated export tools: click 'Download Config' to save all your preferences, secret API keys (AI, Garmin, Maps), per-provider Coach Personas and custom presets, and bike profiles as a JSON file. Click 'Export .FIT Archive (ZIP)' to batch-export all raw .FIT activity files stored in your browser database into a compressed ZIP folder.",
-        technicalAnswer: "VeloAnalytics separates configuration from binary ride data for maximal reliability: 'Download Config' serializes localStorage settings, providerPrompts, promptPresets, Garmin Connect credentials/sync rules, thresholds, and equipment profiles into veloanalytics_config_backup.json. 'Export .FIT Archive (ZIP)' retrieves every original .fit file from IndexedDB, compresses them in memory with fflate, and downloads veloanalytics_fit_archive.zip.",
-        keywords: ["backup", "export", "download", "save", "config", "zip", "fit archive", "json", "presets", "prompts"]
+        beginnerAnswer: "Go to Settings > Maintenance. You have two dedicated export tools: click 'Download Config' to save all your preferences, secret API keys (AI, Garmin, Maps), per-provider Coach Personas, your Multisport Coaching Context ('Sport CV'), strength templates, thresholds, and bike profiles as a JSON file. Click 'Export .FIT Archive (ZIP)' to batch-export all raw .FIT activity files stored in your local database into a compressed ZIP folder.",
+        technicalAnswer: "VeloAnalytics separates configuration from binary activity data for maximal reliability: 'Download Config' serializes localStorage settings, providerPrompts, promptPresets, multisportCoaching ('Sport CV'), pmcIncludedSports, multisportThresholds, strengthTemplates, Garmin Connect credentials/sync rules, CP/HR thresholds, and equipment profiles into veloanalytics_config_backup.json. 'Export .FIT Archive (ZIP)' retrieves every original .fit file from IndexedDB, compresses them in memory with fflate, and downloads veloanalytics_fit_archive.zip.",
+        keywords: ["backup", "export", "download", "save", "config", "zip", "fit archive", "json", "presets", "prompts", "sport cv", "strength templates"]
       },
       {
         question: "How do I restore a backup from another device?",
@@ -533,12 +533,83 @@ const FAQ_DATA: FAQCategory[] = [
       {
         question: "Is my voice data sent to external cloud speech servers?",
         beginnerAnswer: "No. VeloAnalytics uses the native speech engine already built into your browser and operating system (such as Apple Speech on macOS or Chrome Speech). Your voice audio is not recorded or stored on any VeloAnalytics server.",
-        technicalAnswer: "Speech transcription and synthesis are executed locally via standard W3C Web Speech API interfaces. In native macOS Tauri builds, audio is piped through macOS CoreAudio and Apple's native Speech framework with explicit `NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription` privacy protections.",
+        technicalAnswer: "Speech transcription and synthesis are executed locally via standard W3C Web Speech API interfaces. In native macOS Tauri builds, audio is piped through macOS CoreAudio and Apple's native Speech framework with explicit NSMicrophoneUsageDescription and NSSpeechRecognitionUsageDescription privacy protections.",
         keywords: ["privacy", "offline", "security", "cloud", "recording", "data", "mic permission"]
+      }
+    ]
+  },
+  {
+    name: "Multisport, XC Ski & Strength",
+    items: [
+      {
+        question: "How does VeloAnalytics calculate training load across cycling, XC skiing, running, swimming, and strength?",
+        beginnerAnswer: "VeloAnalytics uses transparent, open-science load models for every sport—never proprietary black-box scores—and puts everything onto the same 100-points-per-hour-at-threshold scale: BikeScore™ for power rides, PaceLoad for running and swimming, HRSS (heart-rate reserve) for XC skiing and HR-only cardio, and sRPE (1–10 effort rating) for gym strength or quick-logged sessions.",
+        technicalAnswer: "All sports normalize to a unified 100 pts/hr threshold dose: 1) Cycling uses BikeScore™ ((t × xPower × RI) ÷ (CP × 3600)) × 100; 2) Running uses PaceLoad via Minetti (2002) Grade-Adjusted Pace polynomial with 25s EWMA and 4th-power weighting; 3) Swimming uses PaceLoad via Critical Swim Speed (CSS) hydrodynamic cubic scaling (ActiveHours × IR³ × 100); 4) XC Skiing, hiking, rowing, and non-power cardio use Banister HR-Reserve TRIMP normalized at LTHR (~88% HRR) into HRSS; 5) Strength and heart-rate-free sessions use Foster CR-10 Session-RPE: sRPE = Hours × (RPE ÷ 10)² × 100. Implied RI derives as √(Load ÷ (Hours × 100)).",
+        keywords: ["open science", "paceload", "hrss", "srpe", "bikescore", "minetti", "gap", "css", "banister", "trimp", "foster", "rpe", "load", "multisport", "training load", "tss", "hrtss", "rpetss"]
+      },
+      {
+        question: "How does Cross-Country Skiing (XC Skiing / XC SKI) work in VeloAnalytics?",
+        beginnerAnswer: "Drop a .FIT file or sync from Garmin Connect and VeloAnalytics automatically detects classic, skate, or roller skiing as XC Skiing. Because snow speed changes with wax and snow conditions, VeloAnalytics shows both your speed (KM/H) and ski pace (MIN/KM), calculates your training stress from your heart rate (HRSS), and measures pace-to-heart-rate drift (Pa:HR) across the ski.",
+        technicalAnswer: "classifyFitSport() and classifyGarminActivityType() map Garmin FIT sport 12 and cross_country_ski / skate_ski / classic_ski / nordic / roller_ski tags to SportCategory 'skiing' ('XC Skiing' / 'XC SKI'). XC Skiing computes Banister HRSS (falling back to sRPE if HR is absent), dual KM/H speed + MIN/KM pace, Elevation Gain, Efficiency Factor (Speed ÷ Avg HR), and Pa:HR decoupling without forcing dry-land running PaceLoad onto variable snow glide speeds.",
+        keywords: ["xc", "xc ski", "xc skiing", "cross country", "nordic", "skate", "classic", "roller ski", "snow", "pa:hr", "hrss", "pace", "speed"]
+      },
+      {
+        question: "How does the Strength & Sets panel work with Garmin workouts, tonnage, and Session RPE?",
+        beginnerAnswer: "The Strength & Sets panel shows equal-width summary cards for Total Tonnage, Active Sets / Reps, and Exercises alongside a compact 1–10 Session RPE bar on the same row. Your exercise log mirrors Garmin's columns—numbering active sets chronologically from 1 to N, showing Weight, Reps, Volume, and (when present in the .FIT file) Time and Rest duration—and lets you edit weights or add sets right inside the table.",
+        technicalAnswer: "StrengthAnalysisSection renders a balanced desktop KPI strip (Total Tonnage, Active Sets / Reps, Exercises, and Foster CR-10 1–10 Session RPE selector), plus a Garmin-aligned table featuring chronological sequential active set indices (1..N; rest rows excluded from active count), Exercise, conditional Time and Rest columns when durationSec/restSec telemetry exists in FIT set messages, Reps, editable Weight (KG or LBS), Volume (Reps × Weight), and inline delete/add actions. Editing Session RPE updates sRPE load and implied RI live when HR/power telemetry is absent, with CSV and PNG exports.",
+        keywords: ["strength", "sets", "tonnage", "weight", "reps", "volume", "time", "rest", "rpe", "cr-10", "garmin", "gym", "lifting", "weights", "csv", "inline edit"]
+      },
+      {
+        question: "How do I log a strength or multisport workout without a .FIT file?",
+        beginnerAnswer: "Click the '+' (Quick-Log) button in the top bar or Activity History header. Pick any sport (including Strength, XC Skiing, Cycling, Running, Swimming, Rowing, Hiking, or Cross-Train), enter duration, optional distance/avg HR/RPE—or load a Strength template like Lower Body Strength—and save straight into your local calendar and PMC.",
+        technicalAnswer: "QuickLogModal creates a local ActivitySummary entry directly in IndexedDB without requiring binary FIT telemetry. It supports built-in StrengthTemplate presets (Lower Body Strength, Upper Push / Pull, Cyclist Core & Stability), automatic stressSource assignment (HRSS when Avg HR is provided vs. Foster CR-10 sRPE otherwise), and instant inclusion in PMC, Training Load, Volume Trends, and Velo Coach context.",
+        keywords: ["quick log", "quick-log", "manual", "log", "plus", "template", "no fit", "gym", "strength", "xc ski"]
+      },
+      {
+        question: "Why do the sport filter bars in PMC, Training Load, and Volume Trends only show certain sports?",
+        beginnerAnswer: "VeloAnalytics keeps your dashboard clean by automatically scanning your uploaded workouts and showing filter buttons only for the sports you actually log. If you ride and lift weights, you will see Bike and Strength; as soon as you add XC Skiing or Running, those filters appear automatically.",
+        technicalAnswer: "PmcAnalysis, TrainingLoadAnalysis, and VolumeTrendsAnalysis dynamically derive availableSports from the active activities collection ordered canonically via ALL_SPORTS_ORDER. Toggling individual sport capsules updates per-sport stacked load/volume bars and allows isolating single-sport or combined multisport PMC curves (LTS, STS, SB).",
+        keywords: ["filter", "sport filter", "adaptive", "pmc", "training load", "volume trends", "available sports", "multisport"]
+      },
+      {
+        question: "What is Multisport Coaching Context ('Sport CV') in Settings > Intelligence?",
+        beginnerAnswer: "Think of it as your athletic Sport CV that tells Velo Coach who you are as a multisport athlete. Under Settings > Intelligence, select your Primary Sports, why you lift weights (Strength Training Goal, such as Cyclist Injury Resilience or Hypertrophy), your current Training Phase (Base, Build, Peak, Recovery, Off-Season), and optional Athlete Notes. You do not need to write separate prompts per sport—Velo Coach automatically reads your Sport CV together with every workout.",
+        technicalAnswer: "Settings > Intelligence > Multisport Coaching Context persists multisportCoaching (primarySports, strengthGoal, trainingPhase, athleteNotes) inside AISettings and Config JSON backups. buildCoachContext() injects this structured coachingProfile into Velo Coach's system prompt, automatically summarizes strength movement patterns (lowerCompound, upperPull, upperPush, coreStability, conditioning), and omits irrelevant zero-valued cycling fields on non-cycling workouts—paired with upgraded factory presets tailored for multisport reasoning.",
+        keywords: ["sport cv", "coaching context", "multisport coaching", "athlete notes", "strength goal", "training phase", "primary sports", "prompts", "velo coach", "lifting"]
       }
     ]
   }
 ];
+
+const FAQ_SYNONYMS: Record<string, string[]> = {
+  xc: ['skiing', 'ski', 'cross', 'nordic'],
+  nordic: ['skiing', 'xc', 'cross'],
+  skate: ['skiing', 'xc'],
+  classic: ['skiing', 'xc'],
+  ski: ['skiing', 'xc'],
+  tss: ['bikescore', 'paceload', 'hrss', 'srpe', 'load', 'stress', 'open'],
+  hrtss: ['hrss', 'banister', 'trimp', 'load'],
+  rpetss: ['srpe', 'foster', 'rpe', 'load'],
+  ftp: ['cp', 'critical', 'threshold'],
+  np: ['xpower', 'isopower'],
+  if: ['ri', 'relative', 'intensity'],
+  weights: ['strength', 'tonnage', 'sets', 'lifting'],
+  lifting: ['strength', 'tonnage', 'sets', 'weights'],
+  gym: ['strength', 'sets', 'tonnage', 'quick'],
+  cv: ['coaching', 'multisport', 'profile', 'context'],
+  bio: ['coaching', 'multisport', 'notes'],
+  mac: ['macos', 'apple', 'dmg', 'desktop', 'tauri'],
+  win: ['windows', 'msi', 'exe', 'desktop'],
+  windows: ['desktop', 'tauri', 'msi', 'exe'],
+  linux: ['desktop', 'tauri', 'appimage', 'deb'],
+  apple: ['macos', 'siri', 'fm'],
+};
+
+const normalizeFaqText = (value: string): string =>
+  value
+    .toLowerCase()
+    .replace(/['’™®]/g, '')
+    .replace(/[-_/]+/g, ' ');
 
 export const FAQSection: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -553,7 +624,7 @@ export const FAQSection: React.FC = () => {
     );
   };
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedQuery = normalizeFaqText(searchQuery.trim());
   const queryTokens = normalizedQuery
     ? normalizedQuery
         .split(/\s+/)
@@ -566,32 +637,51 @@ export const FAQSection: React.FC = () => {
   const scoreFaqItem = (item: FAQItem, categoryName: string): number => {
     if (!hasActiveSearch) return 0;
 
-    const question = item.question.toLowerCase();
-    const categoryLower = categoryName.toLowerCase();
-    const keywords = (item.keywords || []).map(k => k.toLowerCase());
-    const beginner = item.beginnerAnswer.toLowerCase();
-    const technical = item.technicalAnswer.toLowerCase();
+    const question = normalizeFaqText(item.question);
+    const categoryLower = normalizeFaqText(categoryName);
+    const keywords = (item.keywords || []).map(k => normalizeFaqText(k));
+    const beginner = normalizeFaqText(item.beginnerAnswer);
+    const technical = normalizeFaqText(item.technicalAnswer);
 
     let totalScore = 0;
 
     for (const token of queryTokens) {
-      const inQuestion = question.includes(token);
-      const exactKeyword = keywords.some(k => k === token);
-      const inKeywords = exactKeyword || keywords.some(k => k.includes(token));
-      const inCategory = categoryLower.includes(token);
-      const inBeginner = beginner.includes(token);
-      const inTechnical = technical.includes(token);
+      const candidates = [token, ...(FAQ_SYNONYMS[token] || [])];
+      let bestTokenScore = -1;
 
-      if (!inQuestion && !inKeywords && !inCategory && !inBeginner && !inTechnical) {
+      for (const candidate of candidates) {
+        const isExactToken = candidate === token;
+        const penalty = isExactToken ? 1 : 0.65;
+        const inQuestion = question.includes(candidate);
+        const exactKeyword = keywords.some(k => k === candidate);
+        const inKeywords = exactKeyword || keywords.some(k => k.includes(candidate));
+        const inCategory = categoryLower.includes(candidate);
+        const inBeginner = beginner.includes(candidate);
+        const inTechnical = technical.includes(candidate);
+
+        if (!inQuestion && !inKeywords && !inCategory && !inBeginner && !inTechnical) {
+          continue;
+        }
+
+        let candidateScore = 0;
+        if (inQuestion) candidateScore += 10;
+        if (exactKeyword) candidateScore += 12;
+        else if (inKeywords) candidateScore += 6;
+        if (inCategory) candidateScore += 4;
+        if (inBeginner) candidateScore += 2;
+        if (inTechnical) candidateScore += 1;
+
+        candidateScore = Math.round(candidateScore * penalty);
+        if (candidateScore > bestTokenScore) {
+          bestTokenScore = candidateScore;
+        }
+      }
+
+      if (bestTokenScore < 0) {
         return -1;
       }
 
-      if (inQuestion) totalScore += 10;
-      if (exactKeyword) totalScore += 12;
-      else if (inKeywords) totalScore += 6;
-      if (inCategory) totalScore += 4;
-      if (inBeginner) totalScore += 2;
-      if (inTechnical) totalScore += 1;
+      totalScore += bestTokenScore;
     }
 
     if (queryTokens.length > 1) {
@@ -633,7 +723,7 @@ export const FAQSection: React.FC = () => {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-app-muted" />
           <input 
             type="text"
-            placeholder="Try 'apple fm', 'omlx cors', 'coach presets', 'garmin sleep', or 'readiness'..."
+            placeholder="Try 'xc ski', 'strength sets', 'sport cv', 'paceload', 'apple fm', or 'garmin sleep'..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-app-bg/50 border border-app-border rounded-2xl py-3 pl-12 pr-10 text-sm focus:outline-none focus:border-orange-500/50 transition-all"

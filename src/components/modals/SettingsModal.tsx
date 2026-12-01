@@ -10,12 +10,23 @@ import { cn } from '../../lib/utils';
 import { 
   RidingPosition, SurfaceType, Equipment, ZoneDefinition, 
   HistoricalActivity, AISettings, SleepMetric, HRVMetric,
-  AIProvider, SystemPromptPreset
+  AIProvider, SystemPromptPreset, PmcIncludedSports, MultisportThresholds, SportCategory
 } from '../../types';
 import {
+  ALL_SPORTS_ORDER,
+  SPORT_CONFIG,
+  DEFAULT_PMC_INCLUDED_SPORTS,
+  DEFAULT_MULTISPORT_THRESHOLDS
+} from '../../services/sportUtils';
+import {
+  DEFAULT_MULTISPORT_COACHING_CONTEXT,
   DEFAULT_PROMPT_PRESETS,
+  STRENGTH_GOAL_OPTIONS,
+  TRAINING_PHASE_OPTIONS,
   getDefaultPresetIdForProvider,
-  getDefaultPromptForProvider
+  getDefaultPromptForProvider,
+  getStrengthGoalMeta,
+  getTrainingPhaseMeta
 } from '../../services/promptPresets';
 import { parseSleepCSV, parseHRVCSV } from '../../services/wellnessService';
 import { 
@@ -75,9 +86,15 @@ interface SettingsModalProps {
   // Maintenance Props
   exportSettings: () => void;
   exportFullArchive: () => void;
-  exportFitArchiveZip?: () => Promise<{ count: number }>;
+  exportFitArchiveZip?: () => Promise<{ count: number; missingCount?: number; backfilledCount?: number }>;
   importSettings: (json: string) => boolean;
   initialTab?: Tab;
+
+  // Multisport & PMC Inclusion Props
+  pmcIncludedSports?: PmcIncludedSports;
+  setPmcIncludedSports?: React.Dispatch<React.SetStateAction<PmcIncludedSports>>;
+  multisportThresholds?: MultisportThresholds;
+  setMultisportThresholds?: React.Dispatch<React.SetStateAction<MultisportThresholds>>;
 }
 
 type Tab = 'general' | 'zones' | 'equipment' | 'intelligence' | 'garmin' | 'maintenance' | 'experimental';
@@ -125,7 +142,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   exportFullArchive,
   exportFitArchiveZip,
   importSettings,
-  initialTab
+  initialTab,
+  pmcIncludedSports = DEFAULT_PMC_INCLUDED_SPORTS,
+  setPmcIncludedSports,
+  multisportThresholds = DEFAULT_MULTISPORT_THRESHOLDS,
+  setMultisportThresholds
 }) => {
   const [activeTab, setActiveTab] = useState<Tab>(initialTab || 'general');
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle');
@@ -138,11 +159,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setZipExportNotice(null);
     try {
       const res = await exportFitArchiveZip();
-      setZipExportNotice(`Exported ${res.count} .FIT files!`);
-      setTimeout(() => setZipExportNotice(null), 4000);
+      const parts = [`Exported ${res.count} .FIT files`];
+      if (res.backfilledCount && res.backfilledCount > 0) {
+        parts.push(`${res.backfilledCount} synced from Garmin`);
+      }
+      if (res.missingCount && res.missingCount > 0) {
+        parts.push(`${res.missingCount} older without raw file`);
+      }
+      setZipExportNotice(parts.join(' • '));
+      setTimeout(() => setZipExportNotice(null), 5000);
     } catch (err: any) {
       setZipExportNotice(err.message || 'No .FIT files found');
-      setTimeout(() => setZipExportNotice(null), 4000);
+      setTimeout(() => setZipExportNotice(null), 5000);
     } finally {
       setIsExportingZip(false);
     }
@@ -594,6 +622,161 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <span className="w-8 text-[10px] font-bold text-app-text text-right">{smoothingWindow}s</span>
                     </div>
                   </div>
+
+                  {/* Multisport Thresholds */}
+                  {setMultisportThresholds && (
+                    <div className="space-y-3 sm:col-span-2 pt-2 border-t border-app-border">
+                      <div>
+                        <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">Multisport Physiological Thresholds</label>
+                        <p className="text-[10px] text-app-muted ml-1 mt-0.5">Used for Banister HRR stress (HRSS), PaceLoad, and run/swim pace zones.</p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">Resting HR</label>
+                          <div className="flex items-center gap-2 bg-app-bg/50 border border-app-border rounded-full px-4 py-2.5 focus-within:border-red-500/50 transition-colors">
+                            <input
+                              type="number"
+                              min={30}
+                              max={110}
+                              value={multisportThresholds.restingHR || ''}
+                              onChange={(e) => setMultisportThresholds(prev => ({ ...prev, restingHR: parseInt(e.target.value) || 55 }))}
+                              className="bg-transparent w-full text-sm font-bold tabular-nums focus:outline-none"
+                            />
+                            <span className="text-[10px] text-app-muted uppercase tracking-widest font-bold">BPM</span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">Threshold Run Pace</label>
+                          <div className="flex items-center gap-1.5 bg-app-bg/50 border border-app-border rounded-full px-4 py-2.5 focus-within:border-cyan-500/50 transition-colors">
+                            <input
+                              type="number"
+                              min={2}
+                              max={15}
+                              value={Math.floor((multisportThresholds.thresholdRunPaceSecPerKm || 270) / 60)}
+                              onChange={(e) => {
+                                const mins = Math.max(2, Math.min(15, parseInt(e.target.value) || 0));
+                                const secs = (multisportThresholds.thresholdRunPaceSecPerKm || 270) % 60;
+                                setMultisportThresholds(prev => ({ ...prev, thresholdRunPaceSecPerKm: mins * 60 + secs }));
+                              }}
+                              className="bg-transparent w-10 text-sm font-bold text-center tabular-nums focus:outline-none"
+                            />
+                            <span className="text-app-muted font-bold">:</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={59}
+                              value={String((multisportThresholds.thresholdRunPaceSecPerKm || 270) % 60).padStart(2, '0')}
+                              onChange={(e) => {
+                                const mins = Math.floor((multisportThresholds.thresholdRunPaceSecPerKm || 270) / 60);
+                                const secs = Math.max(0, Math.min(59, parseInt(e.target.value) || 0));
+                                setMultisportThresholds(prev => ({ ...prev, thresholdRunPaceSecPerKm: mins * 60 + secs }));
+                              }}
+                              className="bg-transparent w-10 text-sm font-bold text-center tabular-nums focus:outline-none"
+                            />
+                            <span className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-auto">MIN/KM</span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">Critical Swim Speed</label>
+                          <div className="flex items-center gap-1.5 bg-app-bg/50 border border-app-border rounded-full px-4 py-2.5 focus-within:border-sky-400/50 transition-colors">
+                            <input
+                              type="number"
+                              min={0}
+                              max={10}
+                              value={Math.floor((multisportThresholds.criticalSwimSpeedSecPer100m || 110) / 60)}
+                              onChange={(e) => {
+                                const mins = Math.max(0, Math.min(10, parseInt(e.target.value) || 0));
+                                const secs = (multisportThresholds.criticalSwimSpeedSecPer100m || 110) % 60;
+                                setMultisportThresholds(prev => ({ ...prev, criticalSwimSpeedSecPer100m: mins * 60 + secs }));
+                              }}
+                              className="bg-transparent w-10 text-sm font-bold text-center tabular-nums focus:outline-none"
+                            />
+                            <span className="text-app-muted font-bold">:</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={59}
+                              value={String((multisportThresholds.criticalSwimSpeedSecPer100m || 110) % 60).padStart(2, '0')}
+                              onChange={(e) => {
+                                const mins = Math.floor((multisportThresholds.criticalSwimSpeedSecPer100m || 110) / 60);
+                                const secs = Math.max(0, Math.min(59, parseInt(e.target.value) || 0));
+                                setMultisportThresholds(prev => ({ ...prev, criticalSwimSpeedSecPer100m: mins * 60 + secs }));
+                              }}
+                              className="bg-transparent w-10 text-sm font-bold text-center tabular-nums focus:outline-none"
+                            />
+                            <span className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-auto">MIN/100M</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Per-Sport PMC Inclusion */}
+                  {setPmcIncludedSports && (
+                    <div className="space-y-3 sm:col-span-2 pt-2 border-t border-app-border">
+                      <div>
+                        <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">Include in Combined PMC (LTS / STS / SB)</label>
+                        <p className="text-[10px] text-app-muted ml-1 mt-0.5">
+                          Choose which sports contribute training stress to combined Fitness, Fatigue &amp; Form. Excluded sports remain visible in History and per-sport filters.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {ALL_SPORTS_ORDER.map((sport: SportCategory) => {
+                          const meta = SPORT_CONFIG[sport];
+                          const isIncluded = pmcIncludedSports[sport] !== false;
+                          return (
+                            <div
+                              key={sport}
+                              onClick={() =>
+                                setPmcIncludedSports((prev) => ({
+                                  ...prev,
+                                  [sport]: !(prev[sport] !== false),
+                                }))
+                              }
+                              className={cn(
+                                "flex items-center justify-between px-4 py-3 rounded-2xl border cursor-pointer transition-all",
+                                isIncluded
+                                  ? "bg-app-bg/50 border-app-border hover:border-orange-500/40"
+                                  : "bg-app-bg/20 border-app-border/50 opacity-65 hover:opacity-90"
+                              )}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: meta.color }}
+                                />
+                                <span className="text-xs font-bold text-app-text">{meta.label}</span>
+                              </div>
+                              <button
+                                type="button"
+                                aria-label={`Toggle ${meta.label} in PMC`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPmcIncludedSports((prev) => ({
+                                    ...prev,
+                                    [sport]: !(prev[sport] !== false),
+                                  }));
+                                }}
+                                className={cn(
+                                  "w-9 h-5 rounded-full transition-all relative shrink-0",
+                                  isIncluded ? "bg-orange-500" : "bg-app-border"
+                                )}
+                              >
+                                <div
+                                  className={cn(
+                                    "absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all",
+                                    isIncluded ? "left-4.5" : "left-0.5"
+                                  )}
+                                />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -1186,6 +1369,157 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       )}
                     </div>
                   )}
+
+                  {/* Multisport Coaching Context */}
+                  {(() => {
+                    const coaching = aiSettings.multisportCoaching || DEFAULT_MULTISPORT_COACHING_CONTEXT;
+                    const activeSports = coaching.primarySports?.length
+                      ? coaching.primarySports
+                      : DEFAULT_MULTISPORT_COACHING_CONTEXT.primarySports;
+                    const activeStrengthMeta = getStrengthGoalMeta(coaching.strengthGoal);
+                    const activePhaseMeta = getTrainingPhaseMeta(coaching.trainingPhase);
+
+                    const updateCoaching = (patch: Partial<typeof coaching>) => {
+                      updateAiSettings({
+                        multisportCoaching: {
+                          ...coaching,
+                          primarySports: activeSports,
+                          ...patch,
+                        },
+                      });
+                    };
+
+                    const togglePrimarySport = (sport: SportCategory) => {
+                      const exists = activeSports.includes(sport);
+                      if (exists && activeSports.length <= 1) return;
+                      const nextSports = exists
+                        ? activeSports.filter((s) => s !== sport)
+                        : ALL_SPORTS_ORDER.filter((s) => s === sport || activeSports.includes(s));
+                      updateCoaching({ primarySports: nextSports });
+                    };
+
+                    return (
+                      <div className="p-5 sm:p-6 rounded-3xl bg-app-bg/40 border border-app-border space-y-5">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <h3 className="text-[10px] font-bold uppercase tracking-widest text-app-text">
+                              Multisport Coaching Context
+                            </h3>
+                            <p className="text-[10px] text-app-muted mt-0.5 leading-relaxed">
+                              Injected automatically into every local &amp; cloud Coach query so AI understands your sports, why you lift, and your current season phase.
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Active Disciplines */}
+                        <div className="space-y-2">
+                          <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold block">
+                            Primary Training Disciplines
+                          </label>
+                          <div className="flex overflow-x-auto no-scrollbar whitespace-nowrap gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border">
+                            {ALL_SPORTS_ORDER.map((sport) => {
+                              const meta = SPORT_CONFIG[sport];
+                              const isSelected = activeSports.includes(sport);
+                              return (
+                                <button
+                                  key={sport}
+                                  type="button"
+                                  onClick={() => togglePrimarySport(sport)}
+                                  className={cn(
+                                    "flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer",
+                                    isSelected
+                                      ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                                      : "text-app-muted hover:text-app-text"
+                                  )}
+                                >
+                                  {!isSelected && (
+                                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
+                                  )}
+                                  <span>{meta.shortLabel}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Strength Purpose */}
+                        <div className="space-y-2">
+                          <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold block">
+                            Purpose of Strength Training
+                          </label>
+                          <div className="flex overflow-x-auto no-scrollbar whitespace-nowrap gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border">
+                            {STRENGTH_GOAL_OPTIONS.map((opt) => {
+                              const active = coaching.strengthGoal === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => updateCoaching({ strengthGoal: opt.id })}
+                                  title={opt.label}
+                                  className={cn(
+                                    "px-3.5 py-2 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer",
+                                    active
+                                      ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                                      : "text-app-muted hover:text-app-text"
+                                  )}
+                                >
+                                  {opt.shortLabel}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-[10px] text-app-muted leading-relaxed pl-1">
+                            <span className="font-bold text-app-text">{activeStrengthMeta.label}:</span> {activeStrengthMeta.compactHint}
+                          </p>
+                        </div>
+
+                        {/* Training Phase */}
+                        <div className="space-y-2">
+                          <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold block">
+                            Current Training Phase
+                          </label>
+                          <div className="flex overflow-x-auto no-scrollbar whitespace-nowrap gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border">
+                            {TRAINING_PHASE_OPTIONS.map((opt) => {
+                              const active = coaching.trainingPhase === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => updateCoaching({ trainingPhase: opt.id })}
+                                  title={opt.label}
+                                  className={cn(
+                                    "px-3.5 py-2 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer",
+                                    active
+                                      ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                                      : "text-app-muted hover:text-app-text"
+                                  )}
+                                >
+                                  {opt.shortLabel}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-[10px] text-app-muted leading-relaxed pl-1">
+                            <span className="font-bold text-app-text">{activePhaseMeta.label}:</span> {activePhaseMeta.description}
+                          </p>
+                        </div>
+
+                        {/* Athlete Goals / Notes */}
+                        <div className="space-y-2">
+                          <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold block">
+                            Athlete Goals &amp; Sport Context Notes (Optional)
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={coaching.athleteNotes || ''}
+                            onChange={(e) => updateCoaching({ athleteNotes: e.target.value })}
+                            placeholder="e.g. Winter skate/classic XC skiing + summer gravel cycling; gym 2x/week for double-poling power, hip stability, and bone resilience without trashing key endurance intervals."
+                            className="w-full bg-app-bg/60 border border-app-border rounded-2xl px-4 py-3 text-xs text-app-text focus:outline-none focus:border-orange-500/50 resize-y min-h-[64px] leading-relaxed"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* System Prompt (Per-Provider + User-Editable Presets) */}
                   <div className="space-y-3">

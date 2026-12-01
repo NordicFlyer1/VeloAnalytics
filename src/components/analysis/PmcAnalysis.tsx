@@ -19,6 +19,8 @@ import { format } from 'date-fns';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
 import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
+import { SportCategory } from '../../types';
+import { ALL_SPORTS_ORDER, SPORT_CONFIG } from '../../services/sportUtils';
 
 interface PmcAnalysisProps {
   isPmcExpanded: boolean;
@@ -29,6 +31,9 @@ interface PmcAnalysisProps {
   setPmcFocus: (focus: string | null) => void;
   pmcDateRange: 'all' | '1year' | '6months' | '3months' | '6weeks';
   setPmcDateRange: (range: 'all' | '1year' | '6months' | '3months' | '6weeks') => void;
+  pmcSportFilter?: 'included' | SportCategory;
+  setPmcSportFilter?: (filter: 'included' | SportCategory) => void;
+  availableSports?: SportCategory[];
 }
 
 export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
@@ -39,7 +44,10 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
   pmcFocus,
   setPmcFocus,
   pmcDateRange,
-  setPmcDateRange
+  setPmcDateRange,
+  pmcSportFilter = 'included',
+  setPmcSportFilter,
+  availableSports = ALL_SPORTS_ORDER
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -67,7 +75,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
         exportActions={exportActions}
         infoContent={{
           title: "PMC Analysis & Training Impulse",
-          description: "Tracks continuous Long-Term Stress (Fitness), Short-Term Stress (Fatigue), and Stress Balance (Form) over time, driven by your daily training dose (BikeScore™) and Relative Intensity (RI) impulse history."
+          description: "Tracks continuous Long-Term Stress (Fitness), Short-Term Stress (Fatigue), and Stress Balance (Form) over time, driven by your daily training dose (BikeScore™ / PaceLoad / HRSS / sRPE) and Relative Intensity (RI) impulse history."
         }}
       />
 
@@ -105,6 +113,44 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                     </button>
                   ))}
                 </div>
+
+                {/* Sport Scope Filter */}
+                {setPmcSportFilter && (
+                  <div className="flex items-center gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border overflow-x-auto no-scrollbar max-w-full">
+                    <button
+                      onClick={() => setPmcSportFilter('included')}
+                      className={cn(
+                        "px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
+                        pmcSportFilter === 'included'
+                          ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                          : "text-app-muted hover:text-app-text"
+                      )}
+                    >
+                      INCLUDED
+                    </button>
+                    {availableSports.map((sport) => {
+                      const meta = SPORT_CONFIG[sport];
+                      const active = pmcSportFilter === sport;
+                      return (
+                        <button
+                          key={sport}
+                          onClick={() => setPmcSportFilter(sport)}
+                          className={cn(
+                            "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
+                            active
+                              ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                              : "text-app-muted hover:text-app-text"
+                          )}
+                        >
+                          {!active && (
+                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
+                          )}
+                          {meta.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Top Canvas: Pure Banister Impulse-Response Curves (Fitness, Fatigue, Form) */}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { History } from 'lucide-react';
+import { History, PlusCircle } from 'lucide-react';
 import { HistoricalActivity } from '../../types';
 
 interface EmptyHistoryViewProps {
@@ -8,6 +8,7 @@ interface EmptyHistoryViewProps {
   selectedHistoryIds: string[];
   loadFromHistory: (id: string) => void;
   onOpenHistory: () => void;
+  onOpenQuickLog?: () => void;
 }
 
 export const EmptyHistoryView: React.FC<EmptyHistoryViewProps> = ({
@@ -15,7 +16,8 @@ export const EmptyHistoryView: React.FC<EmptyHistoryViewProps> = ({
   history,
   selectedHistoryIds,
   loadFromHistory,
-  onOpenHistory
+  onOpenHistory,
+  onOpenQuickLog
 }) => {
   if (summary || history.length === 0 || selectedHistoryIds.length >= 2) return null;
 
@@ -28,9 +30,22 @@ export const EmptyHistoryView: React.FC<EmptyHistoryViewProps> = ({
         <History className="w-10 h-10 text-orange-500" />
       </div>
       <h2 className="text-3xl font-bold mb-4 tracking-tight group-hover:text-orange-500 transition-colors uppercase">SELECT AN ACTIVITY</h2>
-      <p className="text-app-muted mb-10 max-w-md leading-relaxed group-hover:text-app-text transition-colors text-[10px] uppercase font-bold tracking-widest">
-        Your history is ready. Click anywhere here to open your activity list and select a ride.
+      <p className="text-app-muted mb-8 max-w-md leading-relaxed group-hover:text-app-text transition-colors text-[10px] uppercase font-bold tracking-widest">
+        Your history is ready. Click anywhere here to open your activity list and select a workout.
       </p>
+      {onOpenQuickLog && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenQuickLog();
+          }}
+          className="px-6 py-2.5 rounded-full bg-orange-500 text-black text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-orange-500/20 hover:bg-orange-400 transition-all flex items-center gap-2 cursor-pointer"
+        >
+          <PlusCircle className="w-3.5 h-3.5" />
+          <span>Quick Log Workout</span>
+        </button>
+      )}
     </div>
   );
 };

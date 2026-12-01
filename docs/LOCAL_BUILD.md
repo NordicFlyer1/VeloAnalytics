@@ -47,7 +47,8 @@ Depending on your operating system, install the platform build tools:
 ## 3. Desktop Configuration (Tauri v2)
 
 ### Recommended: Pre-Configured Templates
-This repository includes ready-to-use Tauri v2 configuration templates under `native-macos/src-tauri-templates/`. Copy them into your `src-tauri` directory:
+
+This repository includes ready-to-use Tauri v2 configuration templates (`v2.0.0`, identical to those used by `.github/workflows/release.yml` for macOS Apple Silicon/Intel, Windows, and Linux builds) under `native-macos/src-tauri-templates/`. Copy them into your `src-tauri` directory:
 
 ```bash
 mkdir -p src-tauri/src src-tauri/capabilities
@@ -60,7 +61,7 @@ cp native-macos/src-tauri-templates/Info.plist src-tauri/Info.plist
 cp native-macos/src-tauri-templates/Entitlements.plist src-tauri/Entitlements.plist
 ```
 
-*(For a complete walkthrough including native macOS Siri AppIntents, see `native-macos/STEP-BY-STEP-GUIDE.md`.)*
+> **Note:** For a complete walkthrough including native macOS Siri `AppIntents`, see `native-macos/STEP-BY-STEP-GUIDE.md`.
 
 ### Alternative: Manual Initialization
 If initializing from scratch with `npx tauri init`:

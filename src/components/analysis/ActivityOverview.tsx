@@ -5,6 +5,7 @@ import { SectionHeader, ExportAction } from '../ui/SectionHeader';
 import { SummaryCards } from './SummaryCards';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { ActivitySummary, PMCDataPoint, HistoricalActivity, Equipment, SleepMetric, HRVMetric, AISettings } from '../../types';
+import { SPORT_CONFIG, normalizeStressSource } from '../../services/sportUtils';
 
 interface ActivityOverviewProps {
   summary: ActivitySummary;
@@ -44,6 +45,17 @@ export const ActivityOverview: React.FC<ActivityOverviewProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
 
+  const sportCategory = summary.sportCategory || 'cycling';
+  const sportMeta = SPORT_CONFIG[sportCategory] || SPORT_CONFIG.other;
+  const normalizedStressSource = normalizeStressSource(summary.stressSource);
+  const stressLabel = normalizedStressSource === 'srpe'
+    ? 'Session sRPE'
+    : normalizedStressSource === 'hrss'
+      ? 'Banister HRSS'
+      : normalizedStressSource === 'paceLoad'
+        ? 'PaceLoad'
+        : 'BikeScore™';
+
   const exportActions: ExportAction[] = [
     {
       label: 'Full Panel (PNG)',
@@ -72,13 +84,19 @@ export const ActivityOverview: React.FC<ActivityOverviewProps> = ({
       <SectionHeader 
         icon={LayoutList}
         title="Activity Overview"
-        description="High-level performance summary and key metrics"
+        description={
+          sportCategory === 'cycling'
+            ? "High-level performance summary and key metrics"
+            : `${sportMeta.label} session summary and physiological stress metrics`
+        }
         isExpanded={isExpanded}
         onToggle={onToggle}
         exportActions={exportActions}
         infoContent={{
           title: "Activity Overview",
-          description: "High-level performance summary and key metrics including xPower, Efficiency Factor (EF), BikeScore™, and relative intensity."
+          description: sportCategory === 'cycling'
+            ? "High-level performance summary and key metrics including xPower, Efficiency Factor (EF), BikeScore™, and relative intensity."
+            : `High-level ${sportMeta.label.toLowerCase()} summary including training load (${stressLabel}), pace/tonnage, heart rate, and recovery readiness.`
         }}
       />
       

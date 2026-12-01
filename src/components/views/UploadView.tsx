@@ -1,5 +1,5 @@
 import React from 'react';
-import { Upload, Loader2, CheckCircle2, XCircle, Activity, X, Pause, Play, RefreshCw } from 'lucide-react';
+import { Upload, Loader2, CheckCircle2, XCircle, Activity, X, Pause, Play, RefreshCw, PlusCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { FileStatus, ActivitySummary, CyclingDataPoint } from '../../types';
 import { estimateCPWPrime } from '../../services/metrics';
@@ -32,6 +32,7 @@ interface UploadViewProps {
   isBatchPaused?: boolean;
   isProcessingBatch?: boolean;
   onOpenGarminSync?: () => void;
+  onOpenQuickLog?: () => void;
 }
 
 export const UploadView: React.FC<UploadViewProps> = ({
@@ -61,7 +62,8 @@ export const UploadView: React.FC<UploadViewProps> = ({
   togglePauseResume,
   isBatchPaused,
   isProcessingBatch,
-  onOpenGarminSync
+  onOpenGarminSync,
+  onOpenQuickLog
 }) => {
   if (!showUploadView && (summary || history.length > 0)) return null;
 
@@ -143,6 +145,16 @@ export const UploadView: React.FC<UploadViewProps> = ({
           >
             <RefreshCw className="w-3.5 h-3.5 text-orange-500" />
             <span>Sync Garmin</span>
+          </button>
+        )}
+        {onOpenQuickLog && (
+          <button
+            type="button"
+            onClick={onOpenQuickLog}
+            className="px-6 py-3 rounded-full border border-amber-400/30 bg-amber-400/10 hover:bg-amber-400/20 text-amber-400 text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            <span>Quick Log Workout</span>
           </button>
         )}
       </div>

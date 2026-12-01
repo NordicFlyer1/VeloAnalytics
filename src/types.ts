@@ -1,9 +1,92 @@
+export type SportCategory =
+  | 'cycling'
+  | 'running'
+  | 'swimming'
+  | 'strength'
+  | 'rowing'
+  | 'hiking'
+  | 'skiing'
+  | 'other';
+
+export type ActivitySource = 'fit' | 'garmin' | 'manual';
+export type StressSource = 'bikeScore' | 'paceLoad' | 'hrss' | 'srpe';
+
+export interface StrengthSet {
+  id: string;
+  index: number;
+  exerciseCategory: string;
+  exerciseName: string;
+  setType: 'active' | 'rest' | 'warmup';
+  reps?: number;
+  weightKg?: number;
+  durationSec?: number;
+  restSec?: number;
+  startTime?: Date | string;
+}
+
+export interface StrengthSummary {
+  totalSets: number;
+  activeSets: number;
+  totalReps: number;
+  totalVolumeKg: number;
+  exercises: string[];
+  sets: StrengthSet[];
+}
+
+export interface SwimLength {
+  id: number;
+  startTime?: Date | string;
+  duration: number; // seconds
+  distance: number; // meters
+  strokes?: number;
+  strokeType?: string;
+  cadence?: number; // strokes per min
+  swolf?: number;
+  isActive: boolean;
+}
+
+export interface SwimSummary {
+  poolLengthM?: number;
+  activeLengths: number;
+  totalLengths: number;
+  totalStrokes?: number;
+  avgStrokeRate?: number;
+  avgSwolf?: number;
+  avgPaceSecPer100m?: number;
+  primaryStroke?: string;
+  lengths: SwimLength[];
+}
+
+export interface StrengthTemplateSet {
+  exerciseCategory: string;
+  exerciseName: string;
+  sets: number;
+  reps: number;
+  weightKg: number;
+  restSec?: number;
+}
+
+export interface StrengthTemplate {
+  id: string;
+  name: string;
+  items: StrengthTemplateSet[];
+}
+
+export interface MultisportThresholds {
+  restingHR: number; // BPM
+  thresholdRunPaceSecPerKm: number; // sec/km (e.g. 270 = 4:30 /km)
+  criticalSwimSpeedSecPer100m: number; // sec/100m (e.g. 110 = 1:50 /100m)
+}
+
+export type PmcIncludedSports = Record<SportCategory, boolean>;
+
 export interface CyclingDataPoint {
   timestamp: Date;
   power?: number;
   heartRate?: number;
   cadence?: number;
-  speed?: number;
+  speed?: number; // km/h
+  pace?: number; // min/km (computed for chart display when speed > 0)
   distance?: number;
   altitude?: number;
   latitude?: number;
@@ -102,17 +185,29 @@ export interface ActivitySummary {
   startTime: Date;
   duration: number; // seconds
   distance: number; // meters
+  sportCategory?: SportCategory;
+  subSport?: string;
+  source?: ActivitySource;
+  stressSource?: StressSource;
+  rpe?: number; // 1-10
+  calories?: number;
+  notes?: string;
   avgPower?: number;
   maxPower?: number;
   xPower?: number;
   relativeIntensity?: number;
-  bikeScore?: number;
+  bikeScore?: number; // Unified training load (BikeScore™ for cycling power, PaceLoad / HRSS / sRPE otherwise)
   avgHeartRate?: number;
   maxHeartRate?: number;
   avgCadence?: number;
   maxCadence?: number;
   avgSpeed?: number;
   maxSpeed?: number;
+  avgPaceSecPerKm?: number;
+  bestPaceSecPerKm?: number;
+  paceZones?: ZoneDistribution[];
+  paceEF?: number;
+  paceDecoupling?: number;
   totalAscent?: number;
   avgTemperature?: number;
   work?: number; // kJ
@@ -122,6 +217,8 @@ export interface ActivitySummary {
   powerCurve?: PowerCurvePoint[];
   aerobicDecoupling?: number;
   cyclingDynamics?: CyclingDynamicsSummary;
+  strengthSummary?: StrengthSummary;
+  swimSummary?: SwimSummary;
 }
 
 export interface PowerMetrics {
@@ -153,6 +250,12 @@ export interface HistoricalActivity {
   date: string;
   startTime?: string;
   name: string;
+  sportCategory?: SportCategory;
+  subSport?: string;
+  source?: ActivitySource;
+  stressSource?: StressSource;
+  rpe?: number;
+  calories?: number;
   bikeScore: number;
   duration: number;
   distance?: number;
@@ -165,9 +268,14 @@ export interface HistoricalActivity {
   avgCadence?: number;
   maxCadence?: number;
   avgSpeed?: number;
+  avgPaceSecPerKm?: number;
   totalAscent?: number;
   work?: number;
   aerobicDecoupling?: number;
+  totalVolumeKg?: number;
+  totalSets?: number;
+  totalReps?: number;
+  avgSwolf?: number;
   cp?: number;
   powerCurve?: PowerCurvePoint[];
   fullSummary?: ActivitySummary;
@@ -202,6 +310,27 @@ export interface SystemPromptPreset {
   prompt: string;
 }
 
+export type StrengthTrainingGoal =
+  | 'endurance_support'
+  | 'force_power'
+  | 'hypertrophy'
+  | 'maintenance'
+  | 'general_health';
+
+export type TrainingPhase =
+  | 'base_offseason'
+  | 'build'
+  | 'peak_race'
+  | 'recovery_taper'
+  | 'year_round';
+
+export interface MultisportCoachingContext {
+  primarySports: SportCategory[];
+  strengthGoal: StrengthTrainingGoal;
+  trainingPhase: TrainingPhase;
+  athleteNotes: string;
+}
+
 export interface AISettings {
   provider: AIProvider;
   geminiApiKey: string;
@@ -231,6 +360,7 @@ export interface AISettings {
   openWeatherMapApiKey?: string;
   autoSpeakResponses?: boolean;
   voiceRate?: number;
+  multisportCoaching?: MultisportCoachingContext;
 }
 
 export interface ChatMessage {

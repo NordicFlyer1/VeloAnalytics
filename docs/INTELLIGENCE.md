@@ -1,7 +1,8 @@
 # VeloAnalytics Intelligence & Infrastructure Documentation
 
 ## Overview
-VeloAnalytics integrates a sophisticated AI Coaching engine designed to act as a clinical-grade sports scientist. Unlike generic chat assistants, our coach is **context-aware**, meaning it has access to your real performance data, historical trends, and physiological thresholds.
+
+VeloAnalytics integrates a context-aware AI Coaching engine designed to act as a clinical-grade multisport and endurance sports scientist. Rather than offering generic chat replies, **Velo Coach** receives your real performance telemetry, rolling training blocks, physiological readiness, and your structured **Multisport Coaching Context ("Sport CV")**.
 
 ---
 
@@ -85,13 +86,19 @@ VeloAnalytics includes first-class support for Apple's Foundation Models CLI (`/
 
 ---
 
-### Per-Provider Coach Personas & User-Editable Presets
+### Per-Provider Coach Personas, User-Editable Presets & Multisport "Sport CV"
+
 - **Independent Prompts per Provider:** System prompts in **Settings > Intelligence > Coach Persona** are stored separately for each of the 8 providers (`providerPrompts`). Switching between a compact on-device model (`Apple FM system`, `oMLX`, `Ollama`, `LM Studio`) and a cloud API (`Gemini`, `OpenAI`, `Anthropic`, `Groq`) automatically switches to that provider's tailored prompt.
-- **Tailored Starter Defaults:**
-  - **Local Analyst (8GB)** (default for `Apple FM`, `oMLX`, `Ollama`, `LM Studio`): Strict zero-math narrative translator anchored on pre-computed JSON fields (`trainingBlock7Days`, `trainingBlock28Days`, `athleteCurrentState.readiness`, `athleteCurrentState.performance`, and `activityContext`) to eliminate arithmetic drift on compact on-device models.
-  - **Cloud Senior Coach** (default for `Google Gemini`, `OpenAI`, `Anthropic`, `Groq`, and recommended when switching `Apple FM` to `pcc`): Multi-week analytical synthesis across acute/chronic trajectories, block density, session execution, and 24–48h guidance.
+- **Multisport Coaching Context ("Sport CV"):** Configured directly under **Settings > Intelligence > Multisport Coaching Context**. Acts as a persistent athletic Sport CV injected into every coaching prompt—no manual prompt rewriting per sport needed:
+  - **Primary Sports:** Toggle which sports define your athletic focus (`Cycling`, `XC Skiing`, `Running`, `Swimming`, `Strength`, `Rowing`, `Hiking`, `Cross-Train`).
+  - **Strength Training Goal:** Specify *why* you lift weights (`Cyclist Injury Resilience & Durability`, `Maximal Force & Sprint Power`, `Hypertrophy & Muscle Mass`, `General Fitness & Longevity`, or `Rehab / Mobility`).
+  - **Current Training Phase:** Declare `Base / Aerobic Build`, `Build / Specific Intensity`, `Peak / Race Taper`, `Recovery / Deload`, or `Off-Season / Hypertrophy`.
+  - **Athlete Goals & Sport Context Notes:** Optional freeform notes (e.g., target races, knee history, winter XC ski transition goals) automatically included inside `coachingProfile`.
+- **Upgraded v2.0 Starter Defaults:**
+  - **Local Analyst (8GB)** (default for `Apple FM`, `oMLX`, `Ollama`, `LM Studio`): Strict zero-math multisport translator anchored on `coachingProfile` and pre-computed JSON fields (`trainingBlock7Days`, `trainingBlock28Days`, `athleteCurrentState.readiness`, `athleteCurrentState.performance`, and `activityContext`).
+  - **Cloud Senior Coach** (default for `Google Gemini`, `OpenAI`, `Anthropic`, `Groq`, and recommended when switching `Apple FM` to `pcc`): Multi-week multisport synthesis evaluating cross-sport endurance/strength balance, `coachingProfile` alignment, session execution, and 24–48h guidance.
   - **Classic Clinical:** Concise all-purpose VeloAnalytics coaching persona.
-- **Fully User-Editable:** Select any preset from the scrollable capsule strip, edit text directly in place, and click **Update Preset** to persist changes back to the preset—or **Rename**, **Save As** to create new custom presets, **Restore** built-in defaults, **Delete** custom presets, or **Reset Default** for the active provider. All per-provider prompts and custom presets export and import atomically in Config JSON backups.
+- **Fully User-Editable:** Select any preset from the scrollable capsule strip, edit text directly in place, and click **Update Preset** to persist changes back to the preset—or **Rename**, **Save As** to create new custom presets, **Restore** built-in defaults, **Delete** custom presets, or **Reset Default** for the active provider. All per-provider prompts, custom presets, and your Sport CV export and import atomically in Config JSON backups.
 
 ### Real-Time Token Streaming & KV Cache Alignment
 - **Universal Token Streaming:** Velo Coach streams responses live token-by-token across all 8 providers (`Apple FM`, `oMLX`, `Ollama`, `LM Studio`, `Google Gemini`, `OpenAI`, `Anthropic`, and `Groq`) via `streamCoachResponse()`.
@@ -108,20 +115,22 @@ VeloAnalytics includes first-class support for Apple's Foundation Models CLI (`/
 The Velo Coach is built on a **Zero-Storage** architecture.
 
 ### What the AI can see:
+
 When you send a message, the app bundle provides the AI with a dense, **structured JSON physiological context**:
-1. **Thresholds:** Your established **Critical Power (CP)** and **W' Balance (W'bal)** (anaerobic battery).
-2. **Activity Metrics:**
-  - **Intensity:** `xPower`, `Relative Intensity (RI)`, `BikeScore™`, and total `Work (KJ)`.
-  - **Sensors:** Average and Maximum values for `Power`, `Heart Rate`, `Cadence`, and `Speed`.
-  - **Efficiency:** `Efficiency Factor (EF)` (`EF = xPower ÷ Heart Rate`) and `Aerobic Decoupling (Pw:HR)`.
-  - **Geography:** Total `Distance` and `Total Ascent` (Climbing).
-3. **Wellness & Recovery Trends:**
-  - **Sleep Sequence:** Multi-day history of sleep scores, quality, duration, resting heart rate, pulse oximetry (SpO₂), and respiration rate derived from Garmin Connect Sleep exports (supports 1-Day, 7-Day, 4-Week, and 1-Year formats with automatic format detection and non-destructive merging).
-  - **HRV Sequence:** Multi-day history of overnight HRV vs. your personal baseline bounds from Garmin Connect HRV Status exports (supports 1-Day, 7-Day, 4-Week, and custom range formats).
-  - **Velo Readiness (VRS):** The complete breakdown of the 5-in-1 composite readiness score, including active penalties (Sleep Debt, ACWR spikes, autonomic saturation).
-4. **Fitness Trends (PMC):** Your current `LTS` (Fitness), `STS` (Fatigue), and `SB` (Form / Freshness, `SB = LTS - STS`), plus a 14-day projection.
-5. **Pre-Computed Training Blocks (`trainingBlock7Days` & `trainingBlock28Days`):** Rolling 7-day and 28-day summaries (`totalRides`, `totalKm`, `totalHours`, `totalBikeScore`, `totalAscentMeters`, `totalWorkKJ`) plus pre-computed 28-day weekly averages (`weeklyAvgKm`, `weeklyAvgHours`, `weeklyAvgBikeScore`) so local models require zero arithmetic.
-6. **Historical Library:** A reverse-chronological index of up to 40 recent activities (Name, Date, FileName, and BikeScore).
+
+1. **Multisport Coaching Profile (`coachingProfile` / "Sport CV"):** Your configured `primarySports`, `strengthGoal`, `trainingPhase`, and optional `athleteNotes`.
+2. **Thresholds:** Your established **Critical Power (`CP`)**, **W' Balance (`W'bal`)**, Threshold Run Pace, Critical Swim Speed (`CSS`), Max HR, and Resting HR.
+3. **Sport-Adaptive Activity Metrics:**
+  - **Cycling:** `xPower`, `Relative Intensity (RI)`, `BikeScore™`, `Work (KJ)`, `Efficiency Factor (EF)`, `Aerobic Decoupling (Pw:HR)`, Distance, Ascent, and Power/HR/Cadence/Speed averages.
+  - **XC Skiing, Running, Swimming & Cardio:** Open-science load (`HRSS`, `PaceLoad`, or `sRPE`), implied `RI`, Speed (`KM/H`), Pace (`MIN/KM` or `MIN/100M`), Heart Rate, Ascent, `EF`, and `Pa:HR` decoupling—with zero-valued cycling fields (`xPower: 0`, `workKJ: 0`) cleanly omitted.
+  - **Strength & Sets:** Total Tonnage (`KG` / `LBS`), active sets & reps, Session RPE (`1–10`), `sRPE` or `HRSS` load, top exercises, and movement-pattern balance (`lowerCompound`, `upperPull`, `upperPush`, `coreStability`, `conditioning`).
+4. **Wellness & Recovery Trends:**
+  - **Sleep Sequence:** Multi-day history of sleep scores, quality, duration, resting heart rate, pulse oximetry (SpO₂), and respiration rate from Garmin Connect sync or CSV exports.
+  - **HRV Sequence:** Multi-day history of overnight HRV vs. your personal baseline bounds.
+  - **Velo Readiness (`VRS`):** The complete breakdown of the 5-in-1 composite readiness score, including active penalties (Sleep Debt, ACWR spikes, autonomic saturation).
+5. **Fitness Trends (PMC):** Your current `LTS` (Fitness), `STS` (Fatigue), and `SB` (Form / Freshness, `SB = LTS - STS`), plus a 14-day projection.
+6. **Pre-Computed Training Blocks (`trainingBlock7Days` & `trainingBlock28Days`):** Rolling 7-day and 28-day multisport summaries (`totalActivities`, `totalKm`, `totalHours`, `totalTrainingLoad`, `totalAscentMeters`, `totalWorkKJ`, `sportBreakdown`) plus pre-computed 28-day weekly averages (`weeklyAvgKm`, `weeklyAvgHours`, `weeklyAvgLoad`) so local models require zero arithmetic.
+7. **Historical Library:** A reverse-chronological index of up to 40 recent multisport sessions (Name, Sport, Date, FileName, Load, and Source).
 
 ### Security Model:
 - **Local Processing:** All data parsing happens in your browser/app. No VeloAnalytics server ever sees your files.
@@ -160,7 +169,7 @@ The coach understands your naming conventions and historical data.
 
 - **Functionality:** Found in Settings > Maintenance under "Data Portability".
 - **Two-Tier Portability Architecture:**
-  - **Config Bundle (`Download Config`):** Captures application configuration, secret API keys (AI, Garmin, Maps, Weather), per-provider Coach Personas and editable prompt presets, Garmin sync rules, physiological thresholds, and equipment profiles into `veloanalytics_config_backup_YYYY-MM-DD.json`.
+  - **Config Bundle (`Download Config`):** Captures application configuration, secret API keys (AI, Garmin, Maps, Weather), per-provider Coach Personas, editable prompt presets, Multisport Coaching Context (`multisportCoaching`), `pmcIncludedSports`, `multisportThresholds`, `strengthTemplates`, Garmin sync rules, physiological thresholds, and equipment profiles into `veloanalytics_config_backup_YYYY-MM-DD.json` (`v2.0.0`).
   - **FIT Files Archive (`Export .FIT Archive (ZIP)`):** Extracts all raw `.FIT` files directly from IndexedDB, compresses them in memory via `fflate`, and downloads `veloanalytics_fit_archive_YYYY-MM-DD.zip`.
   - **Content & Signature Deduplication:** Uses byte content fingerprinting and session timestamps (`startTime`, duration, distance) during export to eliminate duplicate files and prevent spurious `_2.fit` suffixes.
 - **Clean Migration Flow:**
@@ -253,3 +262,6 @@ A: It is an opt-in algorithm that calculates physiological readiness using a mul
 
 **Q: How do I customize or switch Coach Personas between local and cloud AI models?**  
 A: Open **Settings > Intelligence > Coach Persona**. System prompts are stored **independently per AI provider** (`Apple FM`, `oMLX`, `Ollama`, `LM Studio`, `Gemini`, `OpenAI`, `Anthropic`, `Groq`), defaulting to **Local Analyst (8GB)** for local servers and **Cloud Senior Coach** for cloud APIs. Every preset is fully user-editable: tweak text directly, click **Update Preset** to save edits back to a preset, **Rename**, or **Save As** to create custom presets for specific models—all included in your Config JSON backup.
+
+**Q: Do I need separate prompts for XC skiing or strength training?**  
+A: No. Configure your **Multisport Coaching Context ("Sport CV")** once under **Settings > Intelligence** (Primary Sports, Strength Training Goal, Training Phase, and optional Athlete Notes). Velo Coach automatically includes your Sport CV alongside sport-specific telemetry (`BikeScore™`, `HRSS`, `Pa:HR`, strength tonnage & movement-pattern distribution) and adapts its reasoning automatically across cycling, XC skiing, running, swimming, and strength.

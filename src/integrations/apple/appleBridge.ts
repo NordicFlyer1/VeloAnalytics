@@ -35,6 +35,7 @@ export interface AppleSiriSnapshot {
   latestRide?: {
     date: string;
     name: string;
+    sportCategory?: string;
     distanceKm: number;
     durationMinutes: number;
     xPower?: number;

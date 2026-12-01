@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { cn } from '../../lib/utils';
 import { getZonesFromDefinitions, DEFAULT_FALLBACK_CP } from '../../services/metrics';
+import { formatPace } from '../../services/sportUtils';
 
 const ReferenceAreaAny = ReferenceArea as any;
 const ReferenceLineAny = ReferenceLine as any;
@@ -65,6 +66,9 @@ export const MetricLane = React.memo(({
       return val === 'standing' || val === 1 ? 'STANDING' : 'SEATED';
     }
     if (config.unit === 'KJ') return Number(val / 1000).toFixed(1);
+    if (metric === 'pace') {
+      return formatPace(Number(val) * 60);
+    }
     if (metric === 'speed' || metric === 'slope' || metric === 'leftPco' || metric === 'rightPco') {
       return Number(val).toFixed(1);
     }
@@ -174,13 +178,14 @@ export const MetricLane = React.memo(({
     if (count === 0) return null;
     const avg = sum / count;
 
+    if (metric === 'pace') return `${formatPace(avg * 60)} /km`;
     if (metric === 'speed') return `${avg.toFixed(1)} kph`;
-    if (metric === 'cadence') return `${Math.round(avg)} rpm`;
+    if (metric === 'cadence') return `${Math.round(avg)} ${config.unit ? config.unit.toLowerCase() : 'rpm'}`;
     if (metric === 'heartRate') return `${Math.round(avg)} bpm`;
     if (metric === 'power') return `${Math.round(avg)} W`;
     if (metric === 'altitude') return `${Math.round(avg)} m`;
     return null;
-  }, [data, metric]);
+  }, [data, metric, config.unit]);
 
   return (
     <div className={cn(
@@ -332,7 +337,7 @@ export const MetricLane = React.memo(({
                 fontSize={9}
                 tickLine={false}
                 axisLine={false}
-                reversed={metric === 'rightPco'}
+                reversed={metric === 'rightPco' || metric === 'pace'}
                 domain={
                   metric === 'slope' 
                     ? [
@@ -378,6 +383,7 @@ export const MetricLane = React.memo(({
                 orientation="right"
                 tickFormatter={(val) => {
                   if (config.unit === 'KJ') return (val / 1000).toFixed(1);
+                  if (metric === 'pace') return formatPace(Number(val) * 60);
                   if (metric === 'leftPco' || metric === 'rightPco') {
                     return `${val > 0 ? '+' : ''}${Math.round(val)}`;
                   }

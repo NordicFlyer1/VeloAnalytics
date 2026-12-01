@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { ActivitySummary, CyclingDataPoint } from '../types';
-import { getActivityData } from '../services/storage';
+import {
+  getActivityData,
+  saveActivityData,
+  ensureActivityFilename,
+  reconstructStoredFile,
+} from '../services/storage';
+import { downloadActivityFit } from '../services/garmin/garminActivities';
+import { getGarminApiKey } from '../services/garmin/garminAuth';
 import { exportToCSV } from '../lib/csvExport';
 import { saveAs } from '../lib/fileSystem';
 
@@ -9,6 +16,44 @@ export interface ExportStatus {
   active: boolean;
   type: string;
   progress: number;
+  error?: string | null;
+}
+
+function parseGarminActivityId(
+  stored: any,
+  currentActivityId: string | null,
+  originalFileName?: string
+): number | null {
+  if (typeof stored?.garminActivityId === 'number' && Number.isFinite(stored.garminActivityId)) {
+    return stored.garminActivityId;
+  }
+
+  const fromStoredName = stored?.originalFileName?.match(/_(\d{8,15})\.fit$/i)?.[1];
+  if (fromStoredName) return Number(fromStoredName);
+
+  const fromArgName = originalFileName?.match(/_(\d{8,15})\.fit$/i)?.[1];
+  if (fromArgName) return Number(fromArgName);
+
+  if (currentActivityId) {
+    try {
+      const raw = localStorage.getItem('veloanalytics_history');
+      if (raw) {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list)) {
+          const match = list.find((h: any) => h?.id === currentActivityId);
+          if (typeof match?.garminActivityId === 'number' && Number.isFinite(match.garminActivityId)) {
+            return match.garminActivityId;
+          }
+          const fromHistName = match?.originalFileName?.match(/_(\d{8,15})\.fit$/i)?.[1];
+          if (fromHistName) return Number(fromHistName);
+        }
+      }
+    } catch {
+      // Ignore localStorage parse failures
+    }
+  }
+
+  return null;
 }
 
 export const useExportActions = (
@@ -21,55 +66,139 @@ export const useExportActions = (
   const [exportStatus, setExportStatus] = useState<ExportStatus>({
     active: false,
     type: '',
-    progress: 0
+    progress: 0,
+    error: null
   });
 
   const exportOriginal = async () => {
-    let fileToExport = originalFile;
-    
-    if (!fileToExport && currentActivityId) {
-      try {
-        const stored = await getActivityData(currentActivityId);
-        if (stored && stored.originalFile) {
-          const fileName = stored.originalFileName || summary?.name || 'activity.fit';
-          const blob = stored.originalFile instanceof Blob ? stored.originalFile : new Blob([stored.originalFile]);
-          fileToExport = new File([blob], fileName, { type: blob.type || 'application/octet-stream' });
-          setOriginalFile(fileToExport);
-        }
-      } catch (e) {
-        console.error('Failed to fetch original file from IndexedDB for export:', e);
-      }
-    }
-
-    if (!fileToExport) {
-      console.error('No original file available for export');
+    if (summary?.source === 'manual') {
+      setExportStatus({
+        active: true,
+        type: 'Original',
+        progress: 100,
+        error: 'Manual quick-log activities do not have a source .FIT file.'
+      });
+      setTimeout(() => setExportStatus({ active: false, type: '', progress: 0, error: null }), 3500);
       return;
     }
 
-    setExportStatus({ active: true, type: 'Original', progress: 0 });
-    
+    setExportStatus({ active: true, type: 'Original', progress: 10, error: null });
+
     try {
-      await new Promise(resolve => setTimeout(resolve, 500));
-      setExportStatus(prev => ({ ...prev, progress: 50 }));
-      
-      await saveAs(fileToExport, fileToExport.name, {
-        description: 'Activity File',
-        accept: { [fileToExport.type || 'application/octet-stream']: [`.${fileToExport.name.split('.').pop()}`] }
+      let fileToExport: File | null = null;
+      let exportBuffer: ArrayBuffer | null = null;
+
+      // 1. Try current in-memory File first and verify its bytes are still readable
+      if (originalFile && originalFile.size > 0) {
+        try {
+          const buf =
+            typeof originalFile.arrayBuffer === 'function'
+              ? await originalFile.arrayBuffer()
+              : await new Response(originalFile).arrayBuffer();
+          if (buf && buf.byteLength > 0) {
+            fileToExport = originalFile;
+            exportBuffer = buf;
+          }
+        } catch (readErr) {
+          console.warn('[Export] In-memory file handle unreadable, falling back to IndexedDB:', readErr);
+        }
+      }
+
+      // 2. Fallback to IndexedDB (prefers originalFileBytes ArrayBuffer, falls back to Blob)
+      let stored: any = null;
+      if (!exportBuffer && currentActivityId) {
+        try {
+          stored = await getActivityData(currentActivityId);
+          const reconstructed = await reconstructStoredFile(stored, summary?.name);
+          if (reconstructed && reconstructed.size > 0) {
+            exportBuffer = await reconstructed.arrayBuffer();
+            fileToExport = reconstructed;
+            setOriginalFile(reconstructed);
+          }
+        } catch (dbErr) {
+          console.error('Failed to fetch original file from IndexedDB for export:', dbErr);
+        }
+      }
+
+      // 3. Fallback: Backfill from Garmin Connect if synced activity lacks stored raw bytes
+      if (!exportBuffer) {
+        const garminId = parseGarminActivityId(stored, currentActivityId, originalFile?.name);
+        if (garminId && getGarminApiKey()) {
+          setExportStatus({ active: true, type: 'Original', progress: 30, error: null });
+          const { buffer } = await downloadActivityFit(garminId);
+          const rawName =
+            stored?.originalFileName ||
+            (summary?.name ? `${summary.name}_${garminId}.fit` : `Garmin_Activity_${garminId}.fit`);
+          const safeFileName = ensureActivityFilename(rawName, '.fit');
+          const backfilledFile = new File([buffer], safeFileName, {
+            type: 'application/octet-stream'
+          });
+          fileToExport = backfilledFile;
+          exportBuffer = buffer;
+          setOriginalFile(backfilledFile);
+
+          if (currentActivityId) {
+            await saveActivityData(currentActivityId, {
+              ...(stored || {}),
+              fullSummary: stored?.fullSummary || summary,
+              fullData: stored?.fullData || data,
+              originalFileBytes: buffer,
+              originalFile: new Blob([buffer], { type: 'application/octet-stream' }),
+              originalFileName: safeFileName,
+              originalFileType: 'application/octet-stream',
+              garminActivityId: garminId,
+            });
+          }
+        }
+      }
+
+      if (!fileToExport || !exportBuffer || exportBuffer.byteLength === 0) {
+        setExportStatus({
+          active: true,
+          type: 'Original',
+          progress: 100,
+          error: 'Original file not available for this activity.'
+        });
+        setTimeout(() => setExportStatus({ active: false, type: '', progress: 0, error: null }), 3500);
+        return;
+      }
+
+      setExportStatus({ active: true, type: 'Original', progress: 65, error: null });
+
+      const safeName = ensureActivityFilename(
+        fileToExport.name || stored?.originalFileName || summary?.name,
+        '.fit'
+      );
+      const isCsv = safeName.toLowerCase().endsWith('.csv');
+      const ext = isCsv ? '.csv' : '.fit';
+      const mime = isCsv ? 'text/csv' : 'application/octet-stream';
+      const cleanBlob = new Blob([exportBuffer], { type: mime });
+
+      await saveAs(cleanBlob, safeName, {
+        description: isCsv ? 'Activity CSV File' : 'FIT Activity File',
+        accept: { [mime]: [ext] }
       });
-      
-      setExportStatus(prev => ({ ...prev, progress: 100 }));
-    } catch (err) {
+
+      setExportStatus({ active: true, type: 'Original', progress: 100, error: null });
+      setTimeout(() => setExportStatus({ active: false, type: '', progress: 0, error: null }), 1000);
+    } catch (err: any) {
       console.error('Export failed:', err);
-    } finally {
-      setTimeout(() => setExportStatus({ active: false, type: '', progress: 0 }), 1000);
+      setExportStatus({
+        active: true,
+        type: 'Original',
+        progress: 100,
+        error: err?.message || 'Failed to export original file.'
+      });
+      setTimeout(() => setExportStatus({ active: false, type: '', progress: 0, error: null }), 3500);
     }
   };
 
   const exportGPX = async () => {
     if (data.length === 0) return;
-    setExportStatus({ active: true, type: 'GPX', progress: 0 });
-    
-    let gpx = `<?xml version="1.0" encoding="UTF-8"?>
+    setExportStatus({ active: true, type: 'GPX', progress: 0, error: null });
+
+    try {
+      let gpx = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="VeloAnalytics Pro" 
   xmlns="http://www.topografix.com/GPX/1/1" 
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
@@ -83,12 +212,12 @@ export const useExportActions = (
     <name>${summary?.name || 'Activity'}</name>
     <trkseg>`;
 
-    const chunkSize = 500;
-    for (let i = 0; i < data.length; i += chunkSize) {
-      const chunk = data.slice(i, i + chunkSize);
-      chunk.forEach(p => {
-        if (p.latitude && p.longitude && p.timestamp && !isNaN(p.timestamp.getTime())) {
-          gpx += `
+      const chunkSize = 500;
+      for (let i = 0; i < data.length; i += chunkSize) {
+        const chunk = data.slice(i, i + chunkSize);
+        chunk.forEach(p => {
+          if (p.latitude && p.longitude && p.timestamp && !isNaN(p.timestamp.getTime())) {
+            gpx += `
       <trkpt lat="${p.latitude}" lon="${p.longitude}">
         ${p.altitude !== undefined ? `<ele>${p.altitude}</ele>` : ''}
         <time>${p.timestamp.toISOString()}</time>
@@ -101,35 +230,45 @@ export const useExportActions = (
           </gpxtpx:TrackPointExtension>
         </extensions>
       </trkpt>`;
-        }
-      });
-      
-      setExportStatus(prev => ({ ...prev, progress: Math.round((i / data.length) * 90) }));
-      await new Promise(resolve => setTimeout(resolve, 0));
-    }
+          }
+        });
 
-    gpx += `
+        setExportStatus(prev => ({ ...prev, progress: Math.round((i / data.length) * 90) }));
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+
+      gpx += `
     </trkseg>
   </trk>
 </gpx>`;
 
-    setExportStatus(prev => ({ ...prev, progress: 95 }));
+      setExportStatus(prev => ({ ...prev, progress: 95 }));
 
-    const filename = `${summary?.name || 'activity'}.gpx`;
+      const filename = `${summary?.name || 'activity'}.gpx`;
 
-    await saveAs(gpx, filename, {
-      description: 'GPX File',
-      accept: { 'application/gpx+xml': ['.gpx'] }
-    });
-    
-    setExportStatus(prev => ({ ...prev, progress: 100 }));
-    setTimeout(() => setExportStatus({ active: false, type: '', progress: 0 }), 1000);
+      await saveAs(gpx, filename, {
+        description: 'GPX File',
+        accept: { 'application/gpx+xml': ['.gpx'] }
+      });
+
+      setExportStatus({ active: true, type: 'GPX', progress: 100, error: null });
+      setTimeout(() => setExportStatus({ active: false, type: '', progress: 0, error: null }), 1000);
+    } catch (err: any) {
+      console.error('GPX export failed:', err);
+      setExportStatus({
+        active: true,
+        type: 'GPX',
+        progress: 100,
+        error: err?.message || 'Failed to export GPX file.'
+      });
+      setTimeout(() => setExportStatus({ active: false, type: '', progress: 0, error: null }), 3500);
+    }
   };
 
   const exportFullCSV = async () => {
     if (data.length === 0) return;
-    setExportStatus({ active: true, type: 'CSV', progress: 0 });
-    
+    setExportStatus({ active: true, type: 'CSV', progress: 0, error: null });
+
     try {
       const exportData = data.map(p => ({
         Timestamp: p.timestamp ? format(p.timestamp, 'yyyy-MM-dd HH:mm:ss') : '',
@@ -147,14 +286,20 @@ export const useExportActions = (
       }));
 
       const fileName = `Velo_FullData_${summary?.name || 'Activity'}_${new Date().getTime()}.csv`;
-      
+
       setExportStatus(prev => ({ ...prev, progress: 50 }));
       await exportToCSV(exportData, fileName);
-      setExportStatus(prev => ({ ...prev, progress: 100 }));
-    } catch (err) {
+      setExportStatus({ active: true, type: 'CSV', progress: 100, error: null });
+      setTimeout(() => setExportStatus({ active: false, type: '', progress: 0, error: null }), 1000);
+    } catch (err: any) {
       console.error('Export failed:', err);
-    } finally {
-      setTimeout(() => setExportStatus({ active: false, type: '', progress: 0 }), 1000);
+      setExportStatus({
+        active: true,
+        type: 'CSV',
+        progress: 100,
+        error: err?.message || 'Failed to export CSV file.'
+      });
+      setTimeout(() => setExportStatus({ active: false, type: '', progress: 0, error: null }), 3500);
     }
   };
 

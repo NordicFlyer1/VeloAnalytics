@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 export const useDashboardState = () => {
   const [isOverviewExpanded, setIsOverviewExpanded] = useState(true);
+  const [isStrengthExpanded, setIsStrengthExpanded] = useState(true);
+  const [isSwimExpanded, setIsSwimExpanded] = useState(true);
   const [isChartExpanded, setIsChartExpanded] = useState(true);
   const [isMapExpanded, setIsMapExpanded] = useState(true);
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(true);
@@ -21,6 +23,8 @@ export const useDashboardState = () => {
 
   const toggleAllPanels = (expand: boolean) => {
     setIsOverviewExpanded(expand);
+    setIsStrengthExpanded(expand);
+    setIsSwimExpanded(expand);
     setIsChartExpanded(expand);
     setIsMapExpanded(expand);
     setIsDetailsExpanded(expand);
@@ -41,6 +45,8 @@ export const useDashboardState = () => {
 
   const areAllPanelsCollapsed = 
     !isOverviewExpanded && 
+    !isStrengthExpanded &&
+    !isSwimExpanded &&
     !isChartExpanded && 
     !isMapExpanded && 
     !isDetailsExpanded && 
@@ -60,6 +66,8 @@ export const useDashboardState = () => {
 
   return {
     isOverviewExpanded, setIsOverviewExpanded,
+    isStrengthExpanded, setIsStrengthExpanded,
+    isSwimExpanded, setIsSwimExpanded,
     isChartExpanded, setIsChartExpanded,
     isMapExpanded, setIsMapExpanded,
     isDetailsExpanded, setIsDetailsExpanded,

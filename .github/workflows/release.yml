@@ -90,14 +90,14 @@ jobs:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}-manual-{1}', steps.app_version.outputs.version, github.run_number) }}
           releaseName: ${{ github.ref_type == 'tag' && format('VeloAnalytics {0}', github.ref_name) || format('VeloAnalytics v{0} (Build {1})', steps.app_version.outputs.version, github.run_number) }}
           releaseBody: |
-            ### 🚴 VeloAnalytics Multi-Platform Desktop Release
+            ### VeloAnalytics Multi-Platform Desktop Release
             
-            Welcome to the official desktop release of VeloAnalytics for macOS, Windows, and Linux!
+            Welcome to the official desktop release of VeloAnalytics for macOS (Apple Silicon & Intel), Windows, and Linux!
             
             ---
             
-            #### 🍏 macOS (.dmg)
-            Because VeloAnalytics is an open-source build without an Apple Developer ID signature, macOS Gatekeeper may display:  
+            #### macOS (.dmg)
+            Because VeloAnalytics is a source-available build without an Apple Developer ID signature, macOS Gatekeeper may display:  
             > *"VeloAnalytics.app is damaged and can't be opened."*
             
             **Quick 3-Second Fix:**

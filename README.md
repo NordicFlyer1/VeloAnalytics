@@ -1,7 +1,7 @@
 # VeloAnalytics
 
-> **High-Performance Cycling Analytics & Physiological Modeling**  
-> A standalone, local-first engine for high-resolution .FIT file analysis, W' Balance (W'bal) modeling, and training load analytics.
+> **High-Performance Multisport & Cycling Analytics & Physiological Modeling**  
+> A standalone, local-first engine for high-resolution `.FIT` file analysis, W' Balance (W'bal) modeling, open-science multisport training load, XC skiing, strength & sets tracking, and AI coaching.
 
 [Visit Landing Page](https://NordicFlyer1.github.io/VeloAnalytics/) • [Releases & Downloads](https://github.com/NordicFlyer1/VeloAnalytics/releases) • [Source-Available License](LICENSE)
 
@@ -9,15 +9,17 @@
 
 ## Overview
 
-VeloAnalytics is a high-precision, local-first cycling analysis suite built for cyclists and performance practitioners who demand mathematical transparency and complete data sovereignty.
+VeloAnalytics is a high-precision, local-first multisport and cycling analysis suite built for athletes and performance practitioners who demand mathematical transparency and complete data sovereignty.
 
-- **100% Local & Private:** All .FIT file parsing, mathematical recalculations, and database records remain exclusively on your device. Telemetry is processed locally and never transmitted to external servers.
-- **W' Balance & Anaerobic Battery:** Dynamic recovery and expenditure tracking modeled on Critical Power (CP) and Skiba mathematical equations with fatigue non-stationarity adjustments.
+- **100% Local & Private:** All `.FIT` file parsing, mathematical recalculations, and database records remain exclusively on your device. Telemetry is processed locally and never transmitted to external servers.
+- **Open-Science Multisport Training Load:** Unified 100 pts/hr threshold scaling across every sport—**BikeScore™** (cycling power), **PaceLoad** (running Minetti GAP & swimming CSS³), **HRSS** (Banister HR-Reserve TRIMP for XC skiing & cardio), and **sRPE** (Foster CR-10 for strength & Quick-Log)—with adaptive per-sport filtering across PMC, Training Load, and Volume Trends.
+- **XC Skiing & Strength & Sets:** Native Garmin/FIT cross-country ski detection (`XC SKI` speed + pace, `HRSS`, `Pa:HR` decoupling), plus a Garmin-aligned Strength & Sets editor with sequential active set numbering, conditional `Time` & `Rest` telemetry, total tonnage, `1–10` CR-10 Session RPE, and `+` Quick-Log templates.
+- **W' Balance & Anaerobic Battery:** Dynamic recovery and expenditure tracking modeled on Critical Power (`CP`) and Skiba mathematical equations with fatigue non-stationarity adjustments.
 - **Power Duration Curve:** High-resolution Mean Maximal Power (MMP) analysis from 1-second sprints to multi-hour endurance efforts, featuring multi-ride comparative overlays.
-- **Cycling Dynamics & Biomechanical Modeling:** Dedicated multi-channel telemetry timelines and polar vector crank dials for Left/Right Balance, Platform Center Offset (PCO), Power Phase (PP), Peak Power Phase (PPP), seated vs. standing transitions, and torque effectiveness.
-- **Interactive Route Telemetry:** Synchronized cross-scrubbing between power output, altitude, cadence, and GPS tracks with full-screen expansion.
-- **Holistic Metric Integration:** Native correlation of power data with heart rate variability (HRV), respiration rate, blood oxygen (SpO₂), ambient temperature, and aerodynamic drag estimates.
-- **Native Desktop & Web:** Available as a standalone native desktop application for macOS (Apple Silicon & Intel), Windows, and Linux via Tauri, as well as a client-side web application.
+- **Cycling Dynamics & Biomechanical Modeling:** Dedicated multi-channel telemetry timelines and polar vector crank dials for Left/Right Balance, Platform Center Offset (`PCO`), Power Phase (`PP`), Peak Power Phase (`PPP`), seated vs. standing transitions, and torque effectiveness.
+- **Velo Coach & Multisport Coaching Context ("Sport CV"):** Context-aware coaching across local (`Apple FM`, `oMLX`, `Ollama`, `LM Studio`) and cloud (`Gemini`, `OpenAI`, `Anthropic`, `Groq`) providers, enriched with your primary sports, strength training goal, training phase, movement-pattern summaries, and custom athlete notes.
+- **Interactive Route Telemetry & Wellness:** Synchronized cross-scrubbing between power/pace, altitude, cadence, and GPS tracks alongside Garmin Connect sync for multisport `.FIT` files, overnight HRV, sleep stages, SpO₂, and respiration rate.
+- **Native Desktop & Web:** Available as a standalone native desktop application for macOS (Apple Silicon & Intel), Windows, and Linux via Tauri v2, as well as a client-side web application.
 
 ---
 
@@ -46,6 +48,20 @@ Native desktop packages and installers are available directly from the repositor
 ## What's New
 
 <details open>
+<summary><strong>v2.0.0</strong> — Open-Science Multisport Load, XC Skiing, Strength &amp; Sets &amp; Sport CV Coaching Context</summary>
+
+<br>
+
+- **Open-Science Training Load Architecture:** Replaced proprietary third-party load names across the entire engine with transparent, peer-reviewed open-science models normalized to 100 pts/hr at threshold: **BikeScore™** (cycling power), **PaceLoad** (Minetti Grade-Adjusted Pace for running; CSS³ hydrodynamic scaling for swimming), **HRSS** (Banister HR-Reserve TRIMP for XC skiing and HR cardio), and **sRPE** (Foster CR-10 subjective effort), alongside implied `RI` (`√(Load ÷ (Hours × 100))`).
+- **Cross-Country Skiing (`XC Skiing` / `XC SKI`):** Added native `.FIT` and Garmin Connect classification for classic, skate, and roller skiing, Quick-Log support, dual speed (`KM/H`) and pace (`MIN/KM`) telemetry, `HRSS` stress calculation, and `Pa:HR` aerobic decoupling.
+- **Garmin-Aligned Strength &amp; Sets Panel:** Upgraded the Strength &amp; Sets panel with a balanced equal-width KPI strip (`Total Tonnage`, `Active Sets / Reps`, `Exercises`) paired inline with a `1–10` CR-10 `Session RPE` bar, chronological sequential active `Sets` numbering (`1..N`), conditional `.FIT` `Time` &amp; `Rest` columns, inline load editing, workout templates, and CSV/PNG exports.
+- **Adaptive Multisport Filters &amp; Quick-Log:** **PMC**, **Training Load**, and **Volume Trends** now dynamically generate sport filter bars exclusively for sports present in your library, while Garmin Connect syncs multisport `.FIT` workouts and the `+` Quick-Log modal logs gym/cardio sessions without `.FIT` files.
+- **Multisport Coaching Context ("Sport CV"):** Added **Settings &gt; Intelligence &gt; Multisport Coaching Context** (`primarySports`, `strengthGoal`, `trainingPhase`, `athleteNotes`), automatic strength movement-pattern analysis (`lowerCompound`, `upperPull`, `upperPush`, `coreStability`, `conditioning`), clean non-cycling JSON payloads, upgraded factory coaching presets, and **Analyze XC Ski Session** / **Analyze Strength Session** drawer quick actions.
+- **v2.0 Help, Search &amp; Cross-Platform Releases:** Updated the in-app FAQ (with synonym-aware multi-word search), Methodology, About modal, repository docs, and Tauri v2 configuration templates across macOS (Apple Silicon &amp; Intel), Windows, and Linux builds.
+
+</details>
+
+<details>
 <summary><strong>v1.9.0</strong> — Apple Foundation Models (Mac-Only) &amp; Native Tauri Loopback Transport</summary>
 
 <br>

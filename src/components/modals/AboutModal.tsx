@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Zap, TrendingUp, Activity, BookOpen, BatteryCharging, HelpCircle, RefreshCw } from 'lucide-react';
+import { Zap, TrendingUp, Activity, BookOpen, BatteryCharging, HelpCircle, RefreshCw, Gauge, Dumbbell } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import methodologyContent from '../../content/inAppMethodology.md?raw';
 import licenseContent from '../../../LICENSE?raw';
@@ -42,7 +42,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2 sm:gap-3">
                   <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-orange-500" />
                   <span>Performance Insights</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v1.9.0</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v2.0.0</span>
                 </h2>
                 <button 
                   onClick={() => setShowAboutModal(false)}
@@ -115,8 +115,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                     <section className="space-y-3 sm:space-y-4">
                       <h3 className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-orange-500">Mission</h3>
                       <p className="text-xs sm:text-sm text-app-text/80 leading-relaxed">
-                        VeloAnalytics is built on the principle of <span className="text-app-text font-semibold">algorithmic transparency</span>. 
-                        We believe that athletes should own their data and understand the math that defines their fitness.
+                        VeloAnalytics is built on the principle of <span className="text-app-text font-semibold">algorithmic transparency</span> across cycling, XC skiing, running, swimming, and strength training. 
+                        We believe athletes should own their data and understand the open-science math that defines their fitness.
                       </p>
                     </section>
 
@@ -177,6 +177,24 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                             Anaerobic work capacity (in KJ) expendable above Critical Power. Dynamic balance tracks depletion and recovery during high-intensity intervals.
                           </p>
                         </div>
+                        <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
+                          <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
+                            <Gauge className="w-3 h-3 text-emerald-500" />
+                            Open-Science Load
+                          </h4>
+                          <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
+                            Unified 100 pts/hr scaling via PaceLoad (Minetti GAP &amp; CSS³), Banister HRSS, and Foster CR-10 sRPE for non-power sessions.
+                          </p>
+                        </div>
+                        <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
+                          <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
+                            <Dumbbell className="w-3 h-3 text-amber-400" />
+                            Multisport &amp; Strength
+                          </h4>
+                          <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
+                            XC Skiing (Pa:HR), Running, Swimming, Garmin-aligned Strength &amp; Sets tonnage, Quick-Log, and Sport CV coaching context.
+                          </p>
+                        </div>
                       </div>
                     </section>
                     
@@ -188,7 +206,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                             ⚡ Garmin Connect Sync
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed mb-3">
-                            Direct 1-click sync for FIT activities, sleep stages, and overnight HRV via Personal API.
+                            Direct 1-click sync for multisport .FIT activities, strength sets, sleep stages, and overnight HRV via Personal API.
                           </p>
                           <p className="text-[9px] font-bold uppercase tracking-widest text-orange-500">
                             See docs/GARMIN_CONNECT_SETUP.md
@@ -210,10 +228,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                             💻 Native Desktop App
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed mb-3">
-                            Build a native .exe or .app file for your computer using the Tauri framework.
+                            Native Tauri v2 builds for macOS (.dmg), Windows (.msi / .exe), and Linux (.AppImage / .deb).
                           </p>
                           <p className="text-[9px] font-bold uppercase tracking-widest text-orange-500">
-                            See docs/LOCAL_BUILD.md
+                            See docs/DESKTOP_INSTALL.md
                           </p>
                         </div>
                       </div>

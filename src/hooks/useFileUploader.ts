@@ -5,7 +5,7 @@ import FitParser from 'fit-file-parser';
 import { ActivitySummary, CyclingDataPoint, FileStatus } from '../types';
 import { processActivityData, ProcessingContext } from '../services/activityProcessor';
 import { parseCyclingCsv } from '../lib/csvParser';
-import { normalizeFitData } from '../lib/fitParserUtils';
+import { normalizeFitData, FitSportMeta } from '../lib/fitParserUtils';
 import { unzipSync } from 'fflate';
 import { getBufferFingerprint } from '../lib/utils';
 
@@ -134,7 +134,7 @@ export const useFileUploader = (
   const parseFitFileMainThread = useCallback(async (
     buffer: ArrayBuffer,
     fileName: string
-  ): Promise<{ points: CyclingDataPoint[]; laps: any[] }> => {
+  ): Promise<{ points: CyclingDataPoint[]; laps: any[]; sportMeta?: FitSportMeta }> => {
     // Yield frame so the browser can paint progress bars and keep window responsive
     await new Promise(r => setTimeout(r, 0));
 
@@ -151,7 +151,7 @@ export const useFileUploader = (
             return reject(err instanceof Error ? err : new Error(String(err)));
           }
           try {
-            const res = normalizeFitData(fitData);
+            const res = normalizeFitData(fitData, buffer);
             resolve(res);
           } catch (normErr) {
             reject(normErr instanceof Error ? normErr : new Error(String(normErr)));
@@ -172,7 +172,7 @@ export const useFileUploader = (
     buffer: ArrayBuffer,
     fileName: string,
     fileId: string
-  ): Promise<{ points: CyclingDataPoint[]; laps: any[] }> => {
+  ): Promise<{ points: CyclingDataPoint[]; laps: any[]; sportMeta?: FitSportMeta }> => {
     // Retain an untouched clone of the ArrayBuffer so that if worker transfer detaches
     // the worker's copy, the fallback copy remains 100% valid for main-thread parsing.
     const fallbackBuffer = buffer.slice(0);
@@ -183,7 +183,7 @@ export const useFileUploader = (
       return await parseFitFileMainThread(fallbackBuffer, fileName);
     }
 
-    const runWorkerParse = (): Promise<{ points: CyclingDataPoint[]; laps: any[] }> => {
+    const runWorkerParse = (): Promise<{ points: CyclingDataPoint[]; laps: any[]; sportMeta?: FitSportMeta }> => {
       return new Promise((resolve, reject) => {
         const worker = getWorker();
         if (!worker) {
@@ -231,7 +231,7 @@ export const useFileUploader = (
               ...l,
               start_time: l.start_time instanceof Date && !isNaN(l.start_time.getTime()) ? l.start_time : new Date(l.start_time)
             }));
-            resolve({ points, laps });
+            resolve({ points, laps, sportMeta: data.sportMeta });
           } else if (data.type === 'PARSE_FIT_ERROR') {
             reject(new Error(data.error || 'Failed to parse .fit file in background worker.'));
           }
@@ -279,7 +279,9 @@ export const useFileUploader = (
     points: CyclingDataPoint[], 
     fileName: string, 
     lapData?: any[],
-    isBatchTask: boolean = false
+    isBatchTask: boolean = false,
+    sportMeta?: FitSportMeta,
+    sourceFile?: File
   ) => {
     if (points.length === 0) return null;
 
@@ -295,9 +297,20 @@ export const useFileUploader = (
       ? batchWorkers.batchCalculateWPrimeBalance
       : workerCalculateWPrimeBalance;
 
+    const latestRestingHR =
+      Array.isArray(settings.sleepHistory) && settings.sleepHistory.length > 0
+        ? [...settings.sleepHistory]
+            .sort((a: any, b: any) => String(b.date).localeCompare(String(a.date)))
+            .find((s: any) => s.restingHeartRate > 30)?.restingHeartRate
+        : undefined;
+
+    const fileMeta = sourceFile as any;
     const ctx: ProcessingContext = {
       cp: settings.cp,
       maxHR: settings.maxHR,
+      restingHR: latestRestingHR ?? settings.multisportThresholds?.restingHR ?? 55,
+      thresholdRunPaceSecPerKm: settings.multisportThresholds?.thresholdRunPaceSecPerKm,
+      criticalSwimSpeedSecPer100m: settings.multisportThresholds?.criticalSwimSpeedSecPer100m,
       manualCP: settings.manualCP,
       manualWPrime: settings.manualWPrime,
       cpMode: settings.cpMode,
@@ -309,13 +322,21 @@ export const useFileUploader = (
       surfaceType: settings.surfaceType,
       powerZoneDefinitions: settings.powerZoneDefinitions,
       hrZoneDefinitions: settings.hrZoneDefinitions,
+      sportCategory: fileMeta?.garminSportCategory || sportMeta?.sportCategory,
+      subSport: fileMeta?.garminSubSport || sportMeta?.subSport,
+      source: fileMeta?.garminActivityId ? 'garmin' : 'fit',
+      sportMeta,
+      calories: fileMeta?.garminCalories,
+      garminAvgHR: fileMeta?.garminAvgHR,
+      garminMaxHR: fileMeta?.garminMaxHR,
       workerCalculatePowerCurve: calcPowerCurve,
       workerEstimateCPWPrime: calcCPWPrime,
       workerCalculateWPrimeBalance: calcWPrimeBalance
     };
 
     try {
-      const { summary: newSummary, cpWPrimeResult } = await processActivityData(points, fileName, ctx, lapData);
+      const displayName = fileMeta?.garminName ? `${fileMeta.garminName}.fit` : fileName;
+      const { summary: newSummary, cpWPrimeResult } = await processActivityData(points, displayName, ctx, lapData);
       return { summary: newSummary, cpWPrimeResult };
     } catch (error) {
       console.error('Error calculating activity metrics:', error);
@@ -408,6 +429,7 @@ export const useFileUploader = (
         const isCsv = file.name.toLowerCase().endsWith('.csv');
         let points: CyclingDataPoint[];
         let laps: any[] | undefined;
+        let sportMeta: FitSportMeta | undefined;
 
         if (isCsv) {
           const text = await readFileAsText(file);
@@ -423,6 +445,7 @@ export const useFileUploader = (
           const parsed = await parseFitFile(buffer, file.name, id);
           points = parsed.points;
           laps = parsed.laps;
+          sportMeta = parsed.sportMeta;
         }
 
         // Check pause again before heavy computation
@@ -432,7 +455,7 @@ export const useFileUploader = (
 
         if (!isBatch) setUploadQueue(prev => prev.map(item => item.id === id ? { ...item, progress: 70 } : item));
 
-        const computed = await computeActivityMetrics(points, file.name, laps, isBatch);
+        const computed = await computeActivityMetrics(points, file.name, laps, isBatch, sportMeta, file);
         if (!computed || !computed.summary) {
           throw new Error("Failed to generate activity summary.");
         }

@@ -14,7 +14,13 @@ import {
   ChevronDown,
   Moon,
   RefreshCw,
-  AlertTriangle
+  AlertTriangle,
+  Dumbbell,
+  Waves,
+  Footprints,
+  Flame,
+  Gauge,
+  Snowflake
 } from 'lucide-react';
 import { cn, formatDuration, formatLocalDate } from '../../lib/utils';
 import { 
@@ -27,6 +33,7 @@ import {
   AISettings
 } from '../../types';
 import { calculateVeloReadiness, calculateStandardReadiness } from '../../services/wellnessService';
+import { SPORT_CONFIG, formatPace, normalizeStressSource } from '../../services/sportUtils';
 
 interface SummaryCardsProps {
   summary: ActivitySummary;
@@ -63,17 +70,30 @@ export const SummaryCards = React.memo(({
   const activityBikeId = currentActivityInHistory?.bikeId || (history.length > 0 ? history[0].bikeId : null);
   const activeBike = equipment.find(b => b.id === activityBikeId) || equipment[0];
 
-  const activityDate = React.useMemo(() => {
-    // If we have a specific activity from history, use its pre-formatted date string
-    if (currentActivityInHistory?.date) return currentActivityInHistory.date;
-    
-    try {
-      // Fallback to formatting the summary start time
-      return formatLocalDate(new Date(summary.startTime));
-    } catch {
-      return null;
-    }
-  }, [currentActivityInHistory?.date, summary.startTime]);
+  const sportCategory = summary.sportCategory || 'cycling';
+  const sportMeta = SPORT_CONFIG[sportCategory] || SPORT_CONFIG.other;
+  const isCycling = sportCategory === 'cycling';
+  const isStrength = sportCategory === 'strength';
+  const isSwimming = sportCategory === 'swimming';
+  const isRunningOrHiking = sportCategory === 'running' || sportCategory === 'hiking';
+  const isSkiing = sportCategory === 'skiing';
+  const isRowing = sportCategory === 'rowing';
+  const hasPower = isCycling || ((summary.avgPower || 0) > 0 && !isStrength);
+
+  const normalizedStressSource = normalizeStressSource(summary.stressSource);
+  const stressUnitLabel = normalizedStressSource === 'hrss'
+    ? 'HRSS'
+    : normalizedStressSource === 'srpe'
+      ? 'SRPE'
+      : normalizedStressSource === 'paceLoad'
+        ? 'PACELOAD'
+        : 'BIKESCORE';
+
+  const stressFooterLabel = normalizedStressSource === 'hrss'
+    ? 'BANISTER HRR TRIMP'
+    : normalizedStressSource === 'srpe'
+      ? (summary.rpe ? `FOSTER RPE ${summary.rpe}/10` : 'FOSTER SESSION RPE')
+      : `RI: ${(summary.relativeIntensity || 0).toFixed(2)}`;
 
   const latestSleep = React.useMemo(() => {
     if (sleepData.length === 0) return null;
@@ -132,116 +152,203 @@ export const SummaryCards = React.memo(({
   }, [aiSettings?.useExperimentalReadiness, latestSleep, latestHRV, latestPMC]);
 
   const ef = React.useMemo(() => {
-    if (!summary.xPower || !summary.avgHeartRate || summary.avgHeartRate === 0) return null;
+    if (!hasPower || !summary.xPower || !summary.avgHeartRate || summary.avgHeartRate === 0) return null;
     return (summary.xPower / summary.avgHeartRate).toFixed(2);
-  }, [summary.xPower, summary.avgHeartRate]);
+  }, [hasPower, summary.xPower, summary.avgHeartRate]);
+
+  const displayTonnage = React.useMemo(() => {
+    const kg = summary.strengthSummary?.totalVolumeKg || 0;
+    return weightUnit === 'lbs' ? Math.round(kg * 2.20462) : Math.round(kg);
+  }, [summary.strengthSummary?.totalVolumeKg, weightUnit]);
+
+  const swimPace100m = summary.swimSummary?.avgPaceSecPer100m
+    || (summary.avgPaceSecPerKm ? summary.avgPaceSecPerKm / 10 : undefined);
 
   return (
     <div className="relative -mx-4 px-4 overflow-x-auto hide-scrollbar sm:mx-0 sm:px-0 sm:overflow-visible">
       <div className="flex flex-nowrap sm:grid gap-3 sm:gap-4 pb-4 sm:pb-0 grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         
-        {/* Bike Profile Card */}
-        <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[200px] sm:min-w-0">
-          <div className="flex justify-between items-start mb-2 sm:mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Equipment used</span>
-            <Bike className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: activeBike?.color || '#f97316' }} />
-          </div>
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="relative group">
-              <select 
-                value={activeBike?.id || ''}
-                onChange={(e) => currentActivityId && updateActivityBike(currentActivityId, e.target.value)}
-                className="w-full bg-transparent text-base sm:text-lg md:text-xl font-bold tracking-tight appearance-none cursor-pointer focus:outline-none pr-8 truncate"
-              >
-                {equipment.map(bike => (
-                  <option key={bike.id} value={bike.id} className="bg-app-card text-app-text text-sm">{bike.name}</option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 text-app-muted pointer-events-none group-hover:text-app-text transition-colors" />
+        {/* Equipment Profile Card (Cycling only) */}
+        {isCycling && (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[200px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Equipment used</span>
+              <Bike className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: activeBike?.color || '#f97316' }} />
             </div>
-          </div>
-          <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
-            {activeBike?.bikeWeight} KG • {activeBike?.ridingPosition} • {activeBike?.surfaceType}
-          </div>
-        </div>
-        <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
-          <div className="flex justify-between items-start mb-2 sm:mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Duration & Work</span>
-            <Timer className="w-3 h-3 sm:w-4 sm:h-4 text-orange-500" />
-          </div>
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="flex items-baseline gap-1 sm:gap-2">
-              <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{formatDuration(summary.duration)}</span>
-            </div>
-          </div>
-          <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
-            Work: {Math.round((summary.avgPower || 0) * summary.duration / 1000)} KJ
-          </div>
-        </div>
-
-        <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[200px] sm:min-w-0">
-          <div className="flex justify-between items-start mb-2 sm:mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Power Metrics</span>
-            <Zap className="w-3 h-3 sm:w-4 sm:h-4 text-orange-500" />
-          </div>
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="flex items-baseline gap-1 sm:gap-2">
-              <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{Math.round(summary.xPower || 0)}</span>
-              <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest whitespace-nowrap">W xPower</span>
-            </div>
-          </div>
-          <div className="mt-2 sm:mt-4 flex flex-wrap items-start sm:items-center gap-x-2 sm:gap-x-6 gap-y-1 text-[10px] text-app-muted font-bold uppercase tracking-widest justify-start">
-            <div className="flex flex-col sm:flex-row gap-0.5 sm:gap-3">
-              <span>AVG: {Math.round(summary.avgPower || 0)}W</span>
-              <span>MAX: {Math.round(summary.maxPower || 0)}W</span>
-            </div>
-            {data.some(p => p.leftRightBalance !== undefined) && (
-              <div>
-                <span>L/R: {(() => {
-                  if (summary.cyclingDynamics?.avgLeftBalance !== undefined && summary.cyclingDynamics?.avgRightBalance !== undefined) {
-                    return `${summary.cyclingDynamics.avgLeftBalance.toFixed(0)}/${summary.cyclingDynamics.avgRightBalance.toFixed(0)}`;
-                  }
-                  const balances = data.filter(p => p.leftRightBalance !== undefined).map(p => p.leftRightBalance!);
-                  if (balances.length === 0) return '50/50';
-                  const avgRight = balances.reduce((a, b) => a + b, 0) / balances.length;
-                  return `${Math.round(100 - avgRight)}/${Math.round(avgRight)}`;
-                })()}</span>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="relative group">
+                <select 
+                  value={activeBike?.id || ''}
+                  onChange={(e) => currentActivityId && updateActivityBike(currentActivityId, e.target.value)}
+                  className="w-full bg-transparent text-base sm:text-lg md:text-xl font-bold tracking-tight appearance-none cursor-pointer focus:outline-none pr-8 truncate"
+                >
+                  {equipment.map(bike => (
+                    <option key={bike.id} value={bike.id} className="bg-app-card text-app-text text-sm">{bike.name}</option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 text-app-muted pointer-events-none group-hover:text-app-text transition-colors" />
               </div>
-            )}
+            </div>
+            <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+              {activeBike?.bikeWeight} KG • {activeBike?.ridingPosition} • {activeBike?.surfaceType}
+            </div>
+          </div>
+        )}
+
+        {/* Duration Card */}
+        <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+          <div className="flex justify-between items-start mb-2 sm:mb-4">
+            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">
+              {isCycling ? 'Duration & Work' : isStrength ? 'Duration & Effort' : 'Duration'}
+            </span>
+            <Timer className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: sportMeta.color }} />
+          </div>
+          <div className="flex-1 flex flex-col justify-center">
+            <div className="flex items-baseline gap-1 sm:gap-2">
+              <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{formatDuration(summary.duration)}</span>
+            </div>
+          </div>
+          <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+            {isCycling
+              ? `Work: ${Math.round((summary.avgPower || 0) * summary.duration / 1000)} KJ`
+              : isStrength
+                ? `${summary.rpe ? `RPE: ${summary.rpe}/10 • ` : ''}${sportMeta.shortLabel}`
+                : `${sportMeta.shortLabel}${summary.calories ? ` • ${Math.round(summary.calories)} KCAL` : ''}`}
           </div>
         </div>
 
+        {/* Strength Specific KPI Cards */}
+        {isStrength && (
+          <>
+            <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[180px] sm:min-w-0">
+              <div className="flex justify-between items-start mb-2 sm:mb-4">
+                <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Total Tonnage</span>
+                <Dumbbell className="w-3 h-3 sm:w-4 sm:h-4 text-amber-400" />
+              </div>
+              <div className="flex-1 flex flex-col justify-center">
+                <div className="flex items-baseline gap-1 sm:gap-2">
+                  <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">
+                    {displayTonnage.toLocaleString()}
+                  </span>
+                  <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">
+                    {weightUnit === 'lbs' ? 'LBS' : 'KG'}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+                {summary.strengthSummary?.exercises?.length || 0} EXERCISES
+              </div>
+            </div>
+
+            <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+              <div className="flex justify-between items-start mb-2 sm:mb-4">
+                <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Sets & Reps</span>
+                <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 text-amber-400" />
+              </div>
+              <div className="flex-1 flex flex-col justify-center">
+                <div className="flex items-baseline gap-1 sm:gap-2">
+                  <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">
+                    {summary.strengthSummary?.activeSets || 0}
+                  </span>
+                  <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">SETS</span>
+                </div>
+              </div>
+              <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+                TOTAL REPS: {summary.strengthSummary?.totalReps || 0}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Power Card (Cycling or sports with native power) */}
+        {hasPower && (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[200px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Power Metrics</span>
+              <Zap className="w-3 h-3 sm:w-4 sm:h-4 text-orange-500" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex items-baseline gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{Math.round(summary.xPower || 0)}</span>
+                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest whitespace-nowrap">W xPower</span>
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-4 flex flex-wrap items-start sm:items-center gap-x-2 sm:gap-x-6 gap-y-1 text-[10px] text-app-muted font-bold uppercase tracking-widest justify-start">
+              <div className="flex flex-col sm:flex-row gap-0.5 sm:gap-3">
+                <span>AVG: {Math.round(summary.avgPower || 0)}W</span>
+                <span>MAX: {Math.round(summary.maxPower || 0)}W</span>
+              </div>
+              {isCycling && data.some(p => p.leftRightBalance !== undefined) && (
+                <div>
+                  <span>L/R: {(() => {
+                    if (summary.cyclingDynamics?.avgLeftBalance !== undefined && summary.cyclingDynamics?.avgRightBalance !== undefined) {
+                      return `${summary.cyclingDynamics.avgLeftBalance.toFixed(0)}/${summary.cyclingDynamics.avgRightBalance.toFixed(0)}`;
+                    }
+                    const balances = data.filter(p => p.leftRightBalance !== undefined).map(p => p.leftRightBalance!);
+                    if (balances.length === 0) return '50/50';
+                    const avgRight = balances.reduce((a, b) => a + b, 0) / balances.length;
+                    return `${Math.round(100 - avgRight)}/${Math.round(avgRight)}`;
+                  })()}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Training Stress Card (Universal) */}
         <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
           <div className="flex justify-between items-start mb-2 sm:mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Training Stress</span>
+            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Training Load</span>
             <Activity className="w-3 h-3 sm:w-4 sm:h-4 text-blue-400" />
           </div>
           <div className="flex-1 flex flex-col justify-center">
             <div className="flex items-baseline gap-1 sm:gap-2">
-              <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{Math.round(summary.bikeScore || 0)}</span>
-              <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">BIKESCORE</span>
+              <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{Math.round(summary.bikeScore || 0)}</span>
+              <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">{stressUnitLabel}</span>
             </div>
           </div>
           <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
-            RI: {(summary.relativeIntensity || 0).toFixed(2)}
+            {stressFooterLabel}
           </div>
         </div>
 
-        <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
-          <div className="flex justify-between items-start mb-2 sm:mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Heart Rate</span>
-            <Heart className="w-3 h-3 sm:w-4 sm:h-4 text-red-400" />
-          </div>
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="flex items-baseline gap-1 sm:gap-2">
-              <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{Math.round(summary.avgHeartRate || 0)}</span>
-              <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">BPM</span>
+        {/* Heart Rate Card */}
+        {(isCycling || (summary.avgHeartRate || 0) > 0) && (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Heart Rate</span>
+              <Heart className="w-3 h-3 sm:w-4 sm:h-4 text-red-400" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex items-baseline gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{Math.round(summary.avgHeartRate || 0)}</span>
+                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">BPM</span>
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+              MAX: {Math.round(summary.maxHeartRate || 0)} BPM
             </div>
           </div>
-          <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
-            MAX: {Math.round(summary.maxHeartRate || 0)} BPM
+        )}
+
+        {/* Calories Card (Strength or non-cycling when calories present) */}
+        {isStrength && (summary.calories || 0) > 0 && (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Calories</span>
+              <Flame className="w-3 h-3 sm:w-4 sm:h-4 text-orange-400" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex items-baseline gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{Math.round(summary.calories || 0)}</span>
+                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">KCAL</span>
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+              ACTIVE METABOLIC
+            </div>
           </div>
-        </div>
+        )}
 
         {ef && (
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
@@ -251,7 +358,7 @@ export const SummaryCards = React.memo(({
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
-                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{ef}</span>
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{ef}</span>
                 <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">EF</span>
               </div>
             </div>
@@ -261,81 +368,196 @@ export const SummaryCards = React.memo(({
           </div>
         )}
 
-        <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
-          <div className="flex justify-between items-start mb-2 sm:mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Distance & Elevation</span>
-            <Navigation className="w-3 h-3 sm:w-4 sm:h-4 text-green-400 rotate-45" />
-          </div>
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="flex items-baseline gap-1 sm:gap-2">
-              <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{(summary.distance / 1000).toFixed(1)}</span>
-              <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">KM</span>
-            </div>
-          </div>
-          <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
-            ASCENT: {Math.round(summary.totalAscent || 0)} M
-          </div>
-        </div>
-
-        <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
-          <div className="flex justify-between items-start mb-2 sm:mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Speed</span>
-            <Clock className="w-3 h-3 sm:w-4 sm:h-4 text-cyan-500" />
-          </div>
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="flex items-baseline gap-1 sm:gap-2">
-              <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{(summary.avgSpeed || 0).toFixed(1)}</span>
-              <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">KM/H</span>
-            </div>
-          </div>
-          <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
-            MAX: {(summary.maxSpeed || 0).toFixed(1)} KM/H
-          </div>
-        </div>
-
-        <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
-          <div className="flex justify-between items-start mb-2 sm:mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Cadence</span>
-            <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 text-green-500" />
-          </div>
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="flex items-baseline gap-1 sm:gap-2">
-              <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{Math.round(summary.avgCadence || 0)}</span>
-              <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">RPM</span>
-            </div>
-          </div>
-          <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
-            MAX: {Math.round(summary.maxCadence || 0)} RPM
-          </div>
-        </div>
-
-        {summary.aerobicDecoupling !== undefined && (
+        {/* Distance & Elevation Card */}
+        {!isStrength && (isCycling || summary.distance > 0) && (
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
-              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Aerobic Decoupling</span>
-              <TrendingUp className={cn(
-                "w-3 h-3 sm:w-4 sm:h-4",
-                summary.aerobicDecoupling < 5 ? "text-green-500" :
-                summary.aerobicDecoupling < 10 ? "text-orange-500" : "text-red-500"
-              )} />
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">
+                {isSwimming ? 'Swim Distance' : 'Distance & Elevation'}
+              </span>
+              {isSwimming ? (
+                <Waves className="w-3 h-3 sm:w-4 sm:h-4 text-sky-400" />
+              ) : isSkiing ? (
+                <Snowflake className="w-3 h-3 sm:w-4 sm:h-4 text-teal-500" />
+              ) : isRunningOrHiking ? (
+                <Footprints className="w-3 h-3 sm:w-4 sm:h-4 text-cyan-400" />
+              ) : (
+                <Navigation className="w-3 h-3 sm:w-4 sm:h-4 text-green-400 rotate-45" />
+              )}
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
-                <span className={cn(
-                  "text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter",
-                  summary.aerobicDecoupling < 5 ? "text-green-500" :
-                  summary.aerobicDecoupling < 10 ? "text-orange-500" : "text-app-text"
-                )}>
-                  {(summary.aerobicDecoupling || 0).toFixed(1)}
-                </span>
-                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">%</span>
+                {isSwimming && summary.distance < 2000 ? (
+                  <>
+                    <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{Math.round(summary.distance)}</span>
+                    <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">M</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{(summary.distance / 1000).toFixed(isRunningOrHiking || isSwimming || isSkiing ? 2 : 1)}</span>
+                    <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">KM</span>
+                  </>
+                )}
               </div>
             </div>
             <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
-              PW:HR • {summary.aerobicDecoupling < 5 ? "GOOD" : 
-               summary.aerobicDecoupling < 10 ? "MODERATE" : "HIGH"}
+              {isSwimming
+                ? (summary.swimSummary?.activeLengths
+                    ? `${summary.swimSummary.activeLengths} LENGTHS${summary.swimSummary.poolLengthM ? ` • ${summary.swimSummary.poolLengthM}M POOL` : ''}`
+                    : 'OPEN WATER / SWIM')
+                : `ASCENT: ${Math.round(summary.totalAscent || 0)} M`}
             </div>
           </div>
+        )}
+
+        {/* Pace or Speed Card */}
+        {isSwimming && swimPace100m ? (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Avg Swim Pace</span>
+              <Gauge className="w-3 h-3 sm:w-4 sm:h-4 text-sky-400" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex items-baseline gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{formatPace(swimPace100m)}</span>
+                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">MIN/100M</span>
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+              {summary.swimSummary?.avgSwolf ? `SWOLF: ${summary.swimSummary.avgSwolf}` : `AVG: ${(summary.avgSpeed || 0).toFixed(1)} KM/H`}
+            </div>
+          </div>
+        ) : (isRunningOrHiking || isSkiing) && summary.avgPaceSecPerKm ? (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Avg Pace</span>
+              <Gauge className={cn("w-3 h-3 sm:w-4 sm:h-4", isSkiing ? "text-teal-500" : "text-cyan-500")} />
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex items-baseline gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{formatPace(summary.avgPaceSecPerKm)}</span>
+                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">MIN/KM</span>
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+              {isSkiing
+                ? `SPEED: ${(summary.avgSpeed || 0).toFixed(1)} KM/H${summary.bestPaceSecPerKm ? ` • BEST: ${formatPace(summary.bestPaceSecPerKm)}` : ''}`
+                : summary.bestPaceSecPerKm
+                  ? `BEST: ${formatPace(summary.bestPaceSecPerKm)} MIN/KM`
+                  : `SPEED: ${(summary.avgSpeed || 0).toFixed(1)} KM/H`}
+            </div>
+          </div>
+        ) : isRowing && summary.avgPaceSecPerKm ? (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Avg 500M Split</span>
+              <Gauge className="w-3 h-3 sm:w-4 sm:h-4 text-emerald-500" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex items-baseline gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{formatPace(summary.avgPaceSecPerKm / 2)}</span>
+                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">MIN/500M</span>
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+              MAX: {(summary.maxSpeed || 0).toFixed(1)} KM/H
+            </div>
+          </div>
+        ) : !isStrength && (isCycling || (summary.avgSpeed || 0) > 0) ? (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Speed</span>
+              <Clock className="w-3 h-3 sm:w-4 sm:h-4 text-cyan-500" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex items-baseline gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{(summary.avgSpeed || 0).toFixed(1)}</span>
+                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">KM/H</span>
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+              MAX: {(summary.maxSpeed || 0).toFixed(1)} KM/H
+            </div>
+          </div>
+        ) : null}
+
+        {/* Cadence / Stroke Rate Card */}
+        {!isStrength && (isCycling || (summary.avgCadence || 0) > 0) && (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">
+                {isSwimming || isRowing ? 'Stroke Rate' : 'Cadence'}
+              </span>
+              <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 text-green-500" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex items-baseline gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{Math.round(summary.avgCadence || 0)}</span>
+                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">
+                  {isCycling ? 'RPM' : 'SPM'}
+                </span>
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+              MAX: {Math.round(summary.maxCadence || 0)} {isCycling ? 'RPM' : 'SPM'}
+            </div>
+          </div>
+        )}
+
+        {/* Pace EF for Running/Rowing/Hiking */}
+        {!hasPower && summary.paceEF !== undefined && summary.paceEF > 0 && (
+          <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+            <div className="flex justify-between items-start mb-2 sm:mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Pace Efficiency</span>
+              <Activity className="w-3 h-3 sm:w-4 sm:h-4 text-cyan-500" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="flex items-baseline gap-1 sm:gap-2">
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{summary.paceEF.toFixed(2)}</span>
+                <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">EF</span>
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+              SPEED BY HEART RATE
+            </div>
+          </div>
+        )}
+
+        {/* Aerobic / Pace Decoupling */}
+        {(summary.aerobicDecoupling !== undefined || summary.paceDecoupling !== undefined) && !isStrength && (
+          (() => {
+            const dec = summary.aerobicDecoupling !== undefined ? summary.aerobicDecoupling : (summary.paceDecoupling || 0);
+            const isPaceDec = summary.aerobicDecoupling === undefined && summary.paceDecoupling !== undefined;
+            return (
+              <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
+                <div className="flex justify-between items-start mb-2 sm:mb-4">
+                  <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">
+                    {isPaceDec ? 'Pace Decoupling' : 'Aerobic Decoupling'}
+                  </span>
+                  <TrendingUp className={cn(
+                    "w-3 h-3 sm:w-4 sm:h-4",
+                    dec < 5 ? "text-green-500" :
+                    dec < 10 ? "text-orange-500" : "text-red-500"
+                  )} />
+                </div>
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="flex items-baseline gap-1 sm:gap-2">
+                    <span className={cn(
+                      "text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums",
+                      dec < 5 ? "text-green-500" :
+                      dec < 10 ? "text-orange-500" : "text-app-text"
+                    )}>
+                      {dec.toFixed(1)}
+                    </span>
+                    <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">%</span>
+                  </div>
+                </div>
+                <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
+                  {isPaceDec ? 'PA:HR' : 'PW:HR'} • {dec < 5 ? "GOOD" : dec < 10 ? "MODERATE" : "HIGH"}
+                </div>
+              </div>
+            );
+          })()
         )}
 
         {summary.avgTemperature !== undefined && (
@@ -346,7 +568,7 @@ export const SummaryCards = React.memo(({
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
-                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{Math.round(summary.avgTemperature || 0)}</span>
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums">{Math.round(summary.avgTemperature || 0)}</span>
                 <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">°C</span>
               </div>
             </div>

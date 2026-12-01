@@ -2,32 +2,25 @@ import { unzipSync } from 'fflate';
 import { garminGet, garminDownloadBinary, GarminApiError } from './garminClient';
 import { getGarminSettings, saveGarminSettings } from './garminAuth';
 import { GarminActivitySummary, GarminSyncProgress, GarminSyncResult } from './types';
-import { HistoricalActivity } from '../../types';
+import { HistoricalActivity, SportCategory } from '../../types';
+import { classifyGarminActivityType } from '../sportUtils';
 
 /**
  * Checks whether an activity from Garmin Connect is a cycling activity.
  */
 export function isCyclingActivity(activity: GarminActivitySummary): boolean {
   if (!activity || !activity.activityType) return false;
-  const key = (activity.activityType.typeKey || '').toLowerCase();
-  
-  const cyclingTypeKeys = [
-    'cycling',
-    'road_biking',
-    'gravel_cycling',
-    'mountain_biking',
-    'virtual_ride',
-    'indoor_cycling',
-    'cyclocross',
-    'track_cycling',
-    'bmx',
-    'recumbent_cycling',
-    'e_biking',
-    'e_mountain_biking'
-  ];
+  return classifyGarminActivityType(activity.activityType.typeKey, activity.activityName).sportCategory === 'cycling';
+}
 
-  if (cyclingTypeKeys.includes(key)) return true;
-  return key.includes('cycl') || key.includes('bike') || key.includes('biking');
+export function isActivityAllowedBySettings(
+  activity: GarminActivitySummary,
+  syncedSports?: Partial<Record<SportCategory, boolean>>
+): boolean {
+  if (!activity) return false;
+  const { sportCategory } = classifyGarminActivityType(activity.activityType?.typeKey, activity.activityName);
+  if (!syncedSports) return true;
+  return syncedSports[sportCategory] !== false;
 }
 
 /**
@@ -123,11 +116,12 @@ export function isActivityAlreadyImported(
 }
 
 /**
- * Queries Garmin Connect for recent activities and filters for cycling disciplines.
+ * Queries Garmin Connect for recent activities filtered by configured sport preferences.
  */
-export async function fetchRecentCyclingActivities(
+export async function fetchRecentActivities(
   limit: number = 20,
-  start: number = 0
+  start: number = 0,
+  syncedSports?: Partial<Record<SportCategory, boolean>>
 ): Promise<GarminActivitySummary[]> {
   const data = await garminGet<any>(
     `/activitylist-service/activities/search/activities?limit=${limit}&start=${start}`
@@ -142,7 +136,15 @@ export async function fetchRecentCyclingActivities(
     rawList = data.activityList;
   }
 
-  return rawList.filter(isCyclingActivity);
+  return rawList.filter((act) => isActivityAllowedBySettings(act, syncedSports));
+}
+
+export async function fetchRecentCyclingActivities(
+  limit: number = 20,
+  start: number = 0
+): Promise<GarminActivitySummary[]> {
+  const list = await fetchRecentActivities(limit, start);
+  return list.filter(isCyclingActivity);
 }
 
 /**
@@ -165,19 +167,27 @@ export function createFitFileFromGarmin(
   activity: GarminActivitySummary,
   buffer: ArrayBuffer
 ): File {
-  const cleanName = (activity.activityName || 'Garmin_Ride')
+  const cleanName = (activity.activityName || 'Garmin_Activity')
     .trim()
-    .replace(/[/\\?%*:|"<>]/g, '_')
-    .replace(/\s+/g, '_');
+    .replace(/[\x00-\x1f/\\?%*:|"<>]/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/^[._]+|[._]+$/g, '') || 'Garmin_Activity';
   
   const fileName = `${cleanName}_${activity.activityId}.fit`;
   const timeMs = new Date(activity.startTimeLocal || activity.startTimeGMT).getTime();
+  const classified = classifyGarminActivityType(activity.activityType?.typeKey, activity.activityName);
 
   const file = new File([buffer], fileName, {
     type: 'application/octet-stream',
     lastModified: Number.isFinite(timeMs) ? timeMs : Date.now()
   });
   (file as any).garminActivityId = activity.activityId;
+  (file as any).garminName = activity.activityName;
+  (file as any).garminSportCategory = classified.sportCategory;
+  (file as any).garminSubSport = classified.subSport;
+  (file as any).garminAvgHR = activity.averageHR;
+  (file as any).garminMaxHR = activity.maxHR;
+  (file as any).garminCalories = activity.calories;
   return file;
 }
 
@@ -189,8 +199,8 @@ export interface SyncActivitiesOptions {
 }
 
 /**
- * High-level cycling activity sync orchestrator.
- * 1. Fetches recent cycling activities from Garmin Connect
+ * High-level multisport activity sync orchestrator.
+ * 1. Fetches recent activities from Garmin Connect filtered by enabled sports
  * 2. Compares against existing local history to deduplicate
  * 3. Downloads missing .FIT files
  * 4. Passes standard File objects to the application's processing queue
@@ -207,23 +217,24 @@ export async function syncGarminActivities(
   };
 
   try {
+    const currentSettings = getGarminSettings();
+
     onProgress?.({
       phase: 'discovering',
-      message: 'Checking Garmin Connect for recent cycling activities...'
+      message: 'Checking Garmin Connect for recent activities...'
     });
 
-    const cyclingActivities = await fetchRecentCyclingActivities(limit);
+    const activities = await fetchRecentActivities(limit, 0, currentSettings.syncedSports);
     
-    if (cyclingActivities.length === 0) {
+    if (activities.length === 0) {
       onProgress?.({
         phase: 'done',
-        message: 'No recent cycling activities found in Garmin Connect.'
+        message: 'No matching activities found in Garmin Connect.'
       });
       return result;
     }
 
-    // Filter out rides that already exist locally
-    const toDownload = cyclingActivities.filter(act => {
+    const toDownload = activities.filter(act => {
       const exists = isActivityAlreadyImported(act, existingHistory);
       if (exists) {
         result.activitiesSkipped++;
@@ -234,7 +245,7 @@ export async function syncGarminActivities(
     if (toDownload.length === 0) {
       onProgress?.({
         phase: 'done',
-        message: `All ${cyclingActivities.length} recent activities are already synchronized.`
+        message: `All ${activities.length} recent activities are already synchronized.`
       });
       return result;
     }
@@ -278,8 +289,6 @@ export async function syncGarminActivities(
       await onFilesReady(downloadedFiles);
     }
 
-    // Update settings with lastSyncTimestamp
-    const currentSettings = getGarminSettings();
     saveGarminSettings({
       ...currentSettings,
       lastSyncTimestamp: Date.now()
@@ -287,7 +296,7 @@ export async function syncGarminActivities(
 
     onProgress?.({
       phase: 'done',
-      message: `Sync complete! Synced ${result.activitiesSynced} new ${result.activitiesSynced === 1 ? 'ride' : 'rides'} (${result.activitiesSkipped} already up to date).`
+      message: `Sync complete! Synced ${result.activitiesSynced} new ${result.activitiesSynced === 1 ? 'activity' : 'activities'} (${result.activitiesSkipped} already up to date).`
     });
 
     return result;

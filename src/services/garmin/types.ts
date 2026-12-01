@@ -1,3 +1,5 @@
+import { SportCategory } from '../../types';
+
 export interface GarminTokenResponse {
   accessToken: string;
   tokenType: string;
@@ -16,6 +18,7 @@ export interface GarminSettings {
   syncSleep: boolean;
   syncHrv: boolean;
   syncHealth?: boolean;
+  syncedSports?: Partial<Record<SportCategory, boolean>>;
   activityLimit?: number;
   healthDaysBack?: number;
   lastSyncTimestamp?: number;
@@ -40,6 +43,7 @@ export interface GarminActivitySummary {
   maxHR?: number;
   averagePower?: number;
   maxPower?: number;
+  calories?: number;
 }
 
 export interface GarminUserProfile {

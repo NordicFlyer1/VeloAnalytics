@@ -5,6 +5,6 @@
     <key>NSMicrophoneUsageDescription</key>
     <string>VeloAnalytics needs microphone access to ask voice questions in Velo Coach.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>VeloAnalytics uses speech recognition to transcribe your cycling questions.</string>
+    <string>VeloAnalytics uses speech recognition to transcribe your training and performance questions.</string>
 </dict>
 </plist>

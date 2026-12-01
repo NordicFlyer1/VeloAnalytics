@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "VeloAnalytics",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "identifier": "com.bruce.veloanalytics",
   "build": {
     "frontendDist": "../dist",
@@ -31,8 +31,8 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "shortDescription": "Privacy-first cycling analytics & telemetry platform",
-    "longDescription": "High-resolution cycling analytics platform featuring power curve modeling, W' balance analysis, HRV dynamics, and workout performance metrics.",
+    "shortDescription": "Privacy-first multisport & cycling telemetry analytics platform",
+    "longDescription": "High-resolution multisport performance analytics platform featuring cycling power modeling, W' balance, XC skiing, running pace load, strength sets & tonnage, HRV readiness, and AI coaching.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

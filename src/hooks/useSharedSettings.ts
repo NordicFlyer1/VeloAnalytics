@@ -1,10 +1,33 @@
 import { useState, useEffect } from 'react';
-import { ZoneDefinition, RidingPosition, SurfaceType, Equipment, AISettings, SleepMetric, HRVMetric } from '../types';
+import {
+  ZoneDefinition,
+  RidingPosition,
+  SurfaceType,
+  Equipment,
+  AISettings,
+  SleepMetric,
+  HRVMetric,
+  PmcIncludedSports,
+  MultisportThresholds,
+  StrengthTemplate,
+} from '../types';
+import {
+  DEFAULT_PMC_INCLUDED_SPORTS,
+  DEFAULT_MULTISPORT_THRESHOLDS,
+  DEFAULT_STRENGTH_TEMPLATES,
+} from '../services/sportUtils';
 import { DEFAULT_POWER_ZONES, DEFAULT_HR_ZONES } from '../services/metrics';
-import { formatLocalDate, getBufferFingerprint } from '../lib/utils';
+import { formatLocalDate, getBufferFingerprint, getActivitySignature } from '../lib/utils';
 import { saveAs } from '../lib/fileSystem';
 import { zipSync } from 'fflate';
-import { getAllStoredFitFiles } from '../services/storage';
+import {
+  getAllStoredFitFiles,
+  getAllIndexedDbRows,
+  extractStoredFileBytes,
+  saveActivityData,
+  ensureActivityFilename,
+} from '../services/storage';
+import { downloadActivityFit } from '../services/garmin/garminActivities';
 import { 
   getGarminApiKey, 
   setGarminApiKey, 
@@ -13,12 +36,13 @@ import {
 } from '../services/garmin/garminAuth';
 import {
   CLOUD_SENIOR_COACH_PROMPT,
+  DEFAULT_MULTISPORT_COACHING_CONTEXT,
   DEFAULT_PROMPT_PRESETS,
-  LEGACY_DEFAULT_SYSTEM_PROMPT,
   buildDefaultActivePresets,
   buildDefaultProviderPrompts,
   getDefaultPresetIdForProvider,
-  getDefaultPromptForProvider
+  getDefaultPromptForProvider,
+  isUnmodifiedLegacyFactoryPrompt
 } from '../services/promptPresets';
 
 const DEFAULT_AI_SETTINGS: AISettings = {
@@ -49,7 +73,8 @@ const DEFAULT_AI_SETTINGS: AISettings = {
   googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
   openWeatherMapApiKey: import.meta.env.VITE_OPENWEATHERMAP_API_KEY || '',
   autoSpeakResponses: false,
-  voiceRate: 1.05
+  voiceRate: 1.05,
+  multisportCoaching: DEFAULT_MULTISPORT_COACHING_CONTEXT
 };
 
 function normalizeAiSettings(parsed: any): AISettings {
@@ -86,10 +111,17 @@ function normalizeAiSettings(parsed: any): AISettings {
   const defaultProviderPrompts = buildDefaultProviderPrompts();
   const defaultActivePresets = buildDefaultActivePresets();
 
-  const nextProviderPrompts = {
+  const nextProviderPrompts: Record<string, string> = {
     ...defaultProviderPrompts,
     ...(parsed.providerPrompts && typeof parsed.providerPrompts === 'object' ? parsed.providerPrompts : {})
   };
+
+  // Upgrade unmodified earlier factory provider prompts to Step 4 multisport/strength prompts
+  for (const [prov, text] of Object.entries(nextProviderPrompts)) {
+    if (isUnmodifiedLegacyFactoryPrompt(text)) {
+      nextProviderPrompts[prov] = (defaultProviderPrompts as Record<string, string>)[prov] || getDefaultPromptForProvider(prov as any);
+    }
+  }
 
   const nextActivePresets = {
     ...defaultActivePresets,
@@ -99,17 +131,23 @@ function normalizeAiSettings(parsed: any): AISettings {
   // Preserve custom legacy systemPrompt on initial migration to per-provider prompts
   if (!parsed.providerPrompts && typeof parsed.systemPrompt === 'string') {
     const trimmedSaved = parsed.systemPrompt.trim();
-    if (trimmedSaved.length > 0 && trimmedSaved !== LEGACY_DEFAULT_SYSTEM_PROMPT.trim()) {
+    if (trimmedSaved.length > 0 && !isUnmodifiedLegacyFactoryPrompt(trimmedSaved)) {
       nextProviderPrompts[merged.provider] = parsed.systemPrompt;
       nextActivePresets[merged.provider] = 'custom';
     }
   }
 
-  merged.providerPrompts = nextProviderPrompts;
+  merged.providerPrompts = nextProviderPrompts as AISettings['providerPrompts'];
   merged.activePresetByProvider = nextActivePresets;
   merged.promptPresets =
     Array.isArray(parsed.promptPresets) && parsed.promptPresets.length > 0
-      ? parsed.promptPresets
+      ? parsed.promptPresets.map((preset: any) => {
+          const factoryMatch = DEFAULT_PROMPT_PRESETS.find((f) => f.id === preset?.id);
+          if (factoryMatch && isUnmodifiedLegacyFactoryPrompt(preset?.prompt)) {
+            return { ...factoryMatch };
+          }
+          return preset;
+        })
       : DEFAULT_PROMPT_PRESETS;
   merged.systemPrompt =
     nextProviderPrompts[merged.provider] || getDefaultPromptForProvider(merged.provider);
@@ -117,6 +155,17 @@ function normalizeAiSettings(parsed: any): AISettings {
   if (!merged.activePresetByProvider[merged.provider]) {
     merged.activePresetByProvider[merged.provider] = getDefaultPresetIdForProvider(merged.provider);
   }
+
+  const rawCoaching = parsed.multisportCoaching;
+  merged.multisportCoaching = {
+    primarySports:
+      Array.isArray(rawCoaching?.primarySports) && rawCoaching.primarySports.length > 0
+        ? rawCoaching.primarySports
+        : DEFAULT_MULTISPORT_COACHING_CONTEXT.primarySports,
+    strengthGoal: rawCoaching?.strengthGoal || DEFAULT_MULTISPORT_COACHING_CONTEXT.strengthGoal,
+    trainingPhase: rawCoaching?.trainingPhase || DEFAULT_MULTISPORT_COACHING_CONTEXT.trainingPhase,
+    athleteNotes: typeof rawCoaching?.athleteNotes === 'string' ? rawCoaching.athleteNotes : '',
+  };
 
   return merged;
 }
@@ -257,13 +306,47 @@ export function useSharedSettings() {
     }
   });
 
+  const [pmcIncludedSports, setPmcIncludedSports] = useState<PmcIncludedSports>(() => {
+    const saved = localStorage.getItem('veloanalytics_pmc_included_sports');
+    try {
+      const parsed = saved ? JSON.parse(saved) : null;
+      return parsed && typeof parsed === 'object'
+        ? { ...DEFAULT_PMC_INCLUDED_SPORTS, ...parsed }
+        : DEFAULT_PMC_INCLUDED_SPORTS;
+    } catch {
+      return DEFAULT_PMC_INCLUDED_SPORTS;
+    }
+  });
+
+  const [multisportThresholds, setMultisportThresholds] = useState<MultisportThresholds>(() => {
+    const saved = localStorage.getItem('veloanalytics_multisport_thresholds');
+    try {
+      const parsed = saved ? JSON.parse(saved) : null;
+      return parsed && typeof parsed === 'object'
+        ? { ...DEFAULT_MULTISPORT_THRESHOLDS, ...parsed }
+        : DEFAULT_MULTISPORT_THRESHOLDS;
+    } catch {
+      return DEFAULT_MULTISPORT_THRESHOLDS;
+    }
+  });
+
+  const [strengthTemplates, setStrengthTemplates] = useState<StrengthTemplate[]>(() => {
+    const saved = localStorage.getItem('veloanalytics_strength_templates');
+    try {
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_STRENGTH_TEMPLATES;
+    } catch {
+      return DEFAULT_STRENGTH_TEMPLATES;
+    }
+  });
+
   /**
    * Builds the core configuration payload containing all settings, thresholds,
    * equipment profiles, AI keys, and Garmin Connect secrets.
    */
   const buildConfigPayload = () => ({
     application: 'VeloAnalytics',
-    version: '1.9.0',
+    version: '2.0.0',
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     cp,
@@ -284,6 +367,9 @@ export function useSharedSettings() {
     aiSettings,
     sleepHistory,
     hrvHistory,
+    pmcIncludedSports,
+    multisportThresholds,
+    strengthTemplates,
     garminApiKey: getGarminApiKey(),
     garminSettings: getGarminSettings()
   });
@@ -309,33 +395,37 @@ export function useSharedSettings() {
 
   /**
    * Export All .FIT Files as a ZIP Archive
-   * Extracts every original .FIT file stored in IndexedDB, compresses them in memory with fflate,
-   * and triggers a download of veloanalytics_fit_archive_YYYY-MM-DD.zip.
+   * Extracts every original .FIT/.CSV file stored in IndexedDB (and backfills any
+   * missing Garmin-synced activities when credentials are present), compresses them
+   * in memory with fflate, and triggers a download of veloanalytics_fit_archive_YYYY-MM-DD.zip.
    */
-  const exportFitArchiveZip = async (): Promise<{ count: number }> => {
+  const exportFitArchiveZip = async (): Promise<{
+    count: number;
+    missingCount?: number;
+    backfilledCount?: number;
+  }> => {
     const storedFiles = await getAllStoredFitFiles();
-    if (!storedFiles || storedFiles.length === 0) {
-      throw new Error('No .FIT files found in storage to export.');
-    }
+    const allRows = await getAllIndexedDbRows();
 
     const zipFiles: Record<string, Uint8Array> = {};
     const usedNames = new Set<string>();
     const seenContentHashes = new Set<string>();
+    const coveredSignatures = new Set<string>();
+    const seenGarminIds = new Set<number>();
 
-    for (const item of storedFiles) {
-      const arrayBuffer = await item.blob.arrayBuffer();
-      const bytes = new Uint8Array(arrayBuffer);
+    const rowMap = new Map<string, any>();
+    for (const row of allRows) {
+      rowMap.set(row.id, row.data);
+    }
 
-      // Verify content uniqueness via byte fingerprint
+    const addFileToZip = (rawName: string, bytes: Uint8Array) => {
       const hash = getBufferFingerprint(bytes);
       if (seenContentHashes.has(hash)) {
-        // Skip duplicate binary content
-        continue;
+        return false;
       }
       seenContentHashes.add(hash);
 
-      let name = item.fileName;
-      // If two genuinely different rides share the same generic filename (e.g. activity.fit)
+      let name = ensureActivityFilename(rawName, '.fit');
       if (usedNames.has(name)) {
         const extIndex = name.lastIndexOf('.');
         const base = extIndex !== -1 ? name.substring(0, extIndex) : name;
@@ -347,13 +437,110 @@ export function useSharedSettings() {
         name = `${base}_${counter}${ext}`;
       }
       usedNames.add(name);
-
       zipFiles[name] = bytes;
+      return true;
+    };
+
+    for (const item of storedFiles) {
+      const bytes = item.bytes;
+      if (!bytes || bytes.byteLength === 0) continue;
+
+      addFileToZip(item.fileName, bytes);
+
+      const rowData = rowMap.get(item.id);
+      const rowSig = getActivitySignature({
+        fullSummary: rowData?.fullSummary,
+        duration: rowData?.fullSummary?.duration,
+        distance: rowData?.fullSummary?.distance,
+        originalFileName: item.fileName,
+        garminActivityId: rowData?.garminActivityId,
+      });
+      coveredSignatures.add(rowSig);
+
+      if (typeof rowData?.garminActivityId === 'number') {
+        seenGarminIds.add(rowData.garminActivityId);
+      }
+      const nameGarminMatch = item.fileName.match(/_(\d{8,15})\.fit$/i);
+      if (nameGarminMatch) {
+        seenGarminIds.add(Number(nameGarminMatch[1]));
+      }
+    }
+
+    let localHistory: any[] = [];
+    try {
+      const raw = localStorage.getItem('veloanalytics_history');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) localHistory = parsed;
+      }
+    } catch {
+      localHistory = [];
+    }
+
+    const garminKey = getGarminApiKey();
+    let backfilledCount = 0;
+    let missingCount = 0;
+
+    for (const h of localHistory) {
+      if (!h || h.source === 'manual') continue;
+
+      const rowData = rowMap.get(h.id);
+      const existingBytes = rowData ? await extractStoredFileBytes(rowData) : null;
+      if (existingBytes && existingBytes.byteLength > 0) continue;
+
+      const sig = getActivitySignature(h);
+      if (coveredSignatures.has(sig)) continue;
+
+      const nameMatch = (h.originalFileName || rowData?.originalFileName || '').match(/_(\d{8,15})\.fit$/i);
+      const gId: number | undefined =
+        (typeof h.garminActivityId === 'number' && Number.isFinite(h.garminActivityId) ? h.garminActivityId : undefined) ??
+        (typeof rowData?.garminActivityId === 'number' && Number.isFinite(rowData.garminActivityId) ? rowData.garminActivityId : undefined) ??
+        (nameMatch ? Number(nameMatch[1]) : undefined);
+
+      if (gId && seenGarminIds.has(gId)) continue;
+
+      if (gId && garminKey) {
+        try {
+          const { buffer } = await downloadActivityFit(gId);
+          const bytes = new Uint8Array(buffer);
+          if (bytes.byteLength > 0) {
+            const rawFileName =
+              h.originalFileName ||
+              rowData?.originalFileName ||
+              (h.name ? `${h.name}_${gId}.fit` : `Garmin_Activity_${gId}.fit`);
+            const safeName = ensureActivityFilename(rawFileName, '.fit');
+
+            await saveActivityData(h.id, {
+              ...(rowData || {}),
+              fullSummary: rowData?.fullSummary || h.fullSummary,
+              originalFileBytes: buffer,
+              originalFile: new Blob([buffer], { type: 'application/octet-stream' }),
+              originalFileName: safeName,
+              originalFileType: 'application/octet-stream',
+              garminActivityId: gId,
+            });
+
+            addFileToZip(safeName, bytes);
+            coveredSignatures.add(sig);
+            seenGarminIds.add(gId);
+            backfilledCount++;
+            continue;
+          }
+        } catch (err) {
+          console.warn(`[Archive] Could not backfill Garmin activity ${gId}:`, err);
+        }
+      }
+
+      missingCount++;
     }
 
     const uniqueCount = Object.keys(zipFiles).length;
     if (uniqueCount === 0) {
-      throw new Error('No unique .FIT files found in storage to export.');
+      throw new Error(
+        missingCount > 0
+          ? `No .FIT files stored locally (${missingCount} historical activities have no raw file cached).`
+          : 'No .FIT files found in storage to export.'
+      );
     }
 
     const zippedUint8 = zipSync(zipFiles, { level: 6 });
@@ -365,7 +552,7 @@ export function useSharedSettings() {
       accept: { 'application/zip': ['.zip'] }
     });
 
-    return { count: uniqueCount };
+    return { count: uniqueCount, missingCount, backfilledCount };
   };
 
   /**
@@ -425,6 +612,9 @@ export function useSharedSettings() {
       if (config.aiSettings !== undefined) setAiSettings(normalizeAiSettings(config.aiSettings));
       if (config.sleepHistory !== undefined) setSleepHistory(config.sleepHistory);
       if (config.hrvHistory !== undefined) setHrvHistory(config.hrvHistory);
+      if (config.pmcIncludedSports !== undefined) setPmcIncludedSports({ ...DEFAULT_PMC_INCLUDED_SPORTS, ...config.pmcIncludedSports });
+      if (config.multisportThresholds !== undefined) setMultisportThresholds({ ...DEFAULT_MULTISPORT_THRESHOLDS, ...config.multisportThresholds });
+      if (config.strengthTemplates !== undefined) setStrengthTemplates(config.strengthTemplates);
       
       // Restore Garmin Connect API Key and sync preferences
       if (config.garminApiKey !== undefined) {
@@ -474,6 +664,9 @@ export function useSharedSettings() {
   useEffect(() => { localStorage.setItem('veloanalytics_ai_settings', JSON.stringify(aiSettings)); }, [aiSettings]);
   useEffect(() => { localStorage.setItem('veloanalytics_sleep_history', JSON.stringify(sleepHistory)); }, [sleepHistory]);
   useEffect(() => { localStorage.setItem('veloanalytics_hrv_history', JSON.stringify(hrvHistory)); }, [hrvHistory]);
+  useEffect(() => { localStorage.setItem('veloanalytics_pmc_included_sports', JSON.stringify(pmcIncludedSports)); }, [pmcIncludedSports]);
+  useEffect(() => { localStorage.setItem('veloanalytics_multisport_thresholds', JSON.stringify(multisportThresholds)); }, [multisportThresholds]);
+  useEffect(() => { localStorage.setItem('veloanalytics_strength_templates', JSON.stringify(strengthTemplates)); }, [strengthTemplates]);
   
   useEffect(() => {
     localStorage.setItem('veloanalytics_theme', theme);
@@ -552,6 +745,9 @@ export function useSharedSettings() {
     hrZoneDefinitions, setHrZoneDefinitions,
     sleepHistory, setSleepHistory,
     hrvHistory, setHrvHistory,
+    pmcIncludedSports, setPmcIncludedSports,
+    multisportThresholds, setMultisportThresholds,
+    strengthTemplates, setStrengthTemplates,
     aiSettings, updateAiSettings,
     exportSettings, exportFitArchiveZip, exportFullArchive, importSettings
   };

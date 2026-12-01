@@ -14,7 +14,8 @@ import {
   Sparkles,
   Command,
   RefreshCw,
-  Loader2
+  Loader2,
+  PlusCircle
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -39,6 +40,7 @@ interface HeaderProps {
   onSiriClick?: () => void;
   onSyncGarminClick?: () => void;
   isGarminSyncing?: boolean;
+  onQuickLogClick?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -61,7 +63,8 @@ export const Header: React.FC<HeaderProps> = ({
   setShowIntelligence,
   onSiriClick,
   onSyncGarminClick,
-  isGarminSyncing
+  isGarminSyncing,
+  onQuickLogClick
 }) => {
   return (
     <header className="border-b border-app-border bg-app-bg/50 backdrop-blur-md sticky top-0 z-50">
@@ -101,14 +104,25 @@ export const Header: React.FC<HeaderProps> = ({
               <button 
                 onClick={() => setShowUploadView(!showUploadView)}
                 className={cn(
-                  "p-1.5 sm:p-2 sm:px-4 rounded-full transition-all flex items-center gap-2",
+                  "p-1.5 sm:p-2 sm:px-3.5 rounded-full transition-all flex items-center gap-1.5",
                   showUploadView ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" : "text-app-muted hover:text-orange-500 hover:bg-orange-500/5"
                 )}
                 title={showUploadView ? "Cancel" : "Upload"}
               >
                 <Upload className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="hidden sm:inline text-[10px] uppercase font-bold tracking-widest">{showUploadView ? 'Cancel' : 'Upload'}</span>
+                <span className="hidden sm:inline text-[10px] uppercase font-bold tracking-widest whitespace-nowrap">{showUploadView ? 'Cancel' : 'Upload'}</span>
               </button>
+
+              {onQuickLogClick && (
+                <button
+                  onClick={onQuickLogClick}
+                  className="p-1.5 sm:p-2 sm:px-3 rounded-full transition-all flex items-center gap-1.5 text-app-muted hover:text-amber-400 hover:bg-amber-400/10 cursor-pointer"
+                  title="Quick-Log Strength or Multisport Workout"
+                >
+                  <PlusCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span className="hidden xl:inline text-[10px] uppercase font-bold tracking-widest whitespace-nowrap">Quick Log</span>
+                </button>
+              )}
 
               {onSyncGarminClick && (
                 <button 

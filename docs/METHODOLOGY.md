@@ -2,7 +2,7 @@
 
 ## Overview
 
-VeloAnalytics is built on the principle of **algorithmic transparency**. Unlike many proprietary cycling platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-source, peer-reviewed models. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
+VeloAnalytics (`v2.0.0`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
 
 ---
 
@@ -53,12 +53,12 @@ VeloAnalytics is built on the principle of **algorithmic transparency**. Unlike 
 
 ### 6. Performance Management (LTS, STS, SB)
 
-- **Concept**: Based on the Banister Impulse-Response Model, these metrics track the accumulation of training load and its cumulative effect on fitness, fatigue, and form.
+- **Concept**: Based on the Banister Impulse-Response Model, these metrics track the accumulation of training load across selected sports (`All Sports` or adaptive single-sport filters) and its cumulative effect on fitness, fatigue, and form.
 - **Formula**:
-  - `Fitness (LTS)`: `LTS(today) = LTS(yesterday) + (BikeScore(today) - LTS(yesterday)) / 42`
-  - `Fatigue (STS)`: `STS(today) = STS(yesterday) + (BikeScore(today) - STS(yesterday)) / 7`
+  - `Fitness (LTS)`: `LTS(today) = LTS(yesterday) + (Load(today) - LTS(yesterday)) ÷ 42`
+  - `Fatigue (STS)`: `STS(today) = STS(yesterday) + (Load(today) - STS(yesterday)) ÷ 7`
   - `Form (SB)`: `SB(today) = LTS(yesterday) - STS(yesterday)`
-- **Calculation**: Rolling exponentially weighted moving averages of daily training dose using standard time constants (42 days for LTS, 7 days for STS).
+- **Calculation**: Rolling exponentially weighted moving averages of daily training dose (`BikeScore™`, `PaceLoad`, `HRSS`, or `sRPE`, all normalized to 100 pts/hr at threshold) using standard time constants (42 days for LTS, 7 days for STS).
 - **Interpretation**:
   - `LTS (Long Term Stress / Fitness)`: Multi-week chronic training base.
   - `STS (Short Term Stress / Fatigue)`: Acute training strain from recent days.
@@ -75,18 +75,58 @@ VeloAnalytics is built on the principle of **algorithmic transparency**. Unlike 
   2. Maximum anaerobic capacity ceiling (W'ceiling) decays by approx. 5% per 1000 kJ of cumulative mechanical work.
 - **Interpretation**: Quantifies matches burned and dynamic recharge during surges, accounting for long-ride fatigue.
 
-### 8. Aerobic Decoupling (Pw:HR)
+### 8. Aerobic Decoupling (Pw:HR & Pa:HR)
 
-- **Concept**: Measures the physiological drift between mechanical power output and cardiovascular strain during a steady-state effort.
-- **Formula**: `Decoupling % = ((Ratio_Half1 - Ratio_Half2) / Ratio_Half1) × 100%`
-- **Calculation**: The ratio of Average Power to Average Heart Rate in the first half of a ride compared to the second half (`Ratio = Power / HR`).
-- **Interpretation**: A decoupling rate greater than 5% signals cardiovascular drift, aerobic fatigue, or dehydration.
+- **Concept**: Measures physiological drift between mechanical/locomotor output and cardiovascular strain during a steady-state effort (`Pw:HR` using Power in cycling; `Pa:HR` using Speed/Pace in running, rowing, hiking, and XC skiing).
+- **Formula**: `Decoupling % = ((Ratio_Half1 - Ratio_Half2) ÷ Ratio_Half1) × 100%`
+- **Calculation**: Ratio of Average Power or Speed to Average Heart Rate in the first half of a session compared to the second half (`Ratio = Output ÷ HR`).
+- **Interpretation**: A decoupling rate greater than 5% signals cardiovascular drift, aerobic fatigue, or thermal/hydration strain.
+
+---
+
+## Multisport Open-Science Load, XC Skiing & Strength
+
+Every sport in VeloAnalytics normalizes training dose onto a unified **100 points per hour at threshold** scale without proprietary black-box terms, enabling accurate combined and per-sport **Performance Management (LTS / STS / SB)** curves.
+
+### 9. PaceLoad (Running & Swimming)
+
+- **Running (Minetti Grade-Adjusted Pace)**:
+  - **Concept**: Normalizes variable hill running speed against metabolic gradient cost relative to flat running (`3.6 J/kg/m`) using the Minetti et al. (2002) polynomial.
+  - **Formula**: `Cost(g) = 155.4g⁵ - 30.4g⁴ - 43.3g³ + 46.3g² + 19.5g + 3.6`, `GAP_Speed = Speed × clamp(Cost(g) ÷ 3.6, 0.55, 3.2)`, `PaceLoad = (t ÷ 3600) × (EWMA_25s_4thRoot(GAP_Speed) ÷ Threshold_Speed)² × 100`
+  - **Calculation**: Smooths instantaneous GAP velocity with a 25-second EWMA, applies 4th-power metabolic weighting over moving duration, compares against configured Threshold Run Pace (`MIN/KM`), and scales quadratically.
+- **Swimming (Critical Swim Speed Hydrodynamic Scaling)**:
+  - **Concept**: Models water drag resistance, which scales approximately with the cube of velocity rather than quadratically.
+  - **Formula**: `PaceLoad = Active_Hours × (Swim_Speed ÷ CSS)³ × 100`
+  - **Calculation**: Evaluates active pool lengths (excluding rest intervals) against Critical Swim Speed (`CSS` in `MIN/100M`).
+
+### 10. Heart Rate Stress Score (HRSS)
+
+- **Concept**: Open-science Banister Heart-Rate Reserve (HRR) Training Impulse normalized to 100 points per hour at Lactate Threshold Heart Rate (~88% HRR).
+- **Formula**: `HRR = (HR - RestingHR) ÷ (MaxHR - RestingHR)`, `TRIMP = Σ((dt ÷ 60) × HRR × 0.64 × e^(1.92 × HRR))`, `HRSS = (TRIMP ÷ TRIMP_LTHR_1hr) × 100`
+- **Calculation**: Integrates second-by-second heart-rate samples (or scalar `Avg HR × Duration` when point streams are absent) and divides by the 60-minute reference TRIMP at 88% HRR. Primary telemetry load model for **Cross-Country Skiing**, hiking, rowing, strength sessions with HR telemetry, and rides without power meters.
+
+### 11. Session RPE Load (sRPE) & Implied Relative Intensity
+
+- **Concept**: Subjective training stress quantification based on Foster's CR-10 (`1–10`) Session-RPE scale when neither power nor heart rate telemetry is recorded.
+- **Formula**: `sRPE = (t ÷ 3600) × (RPE ÷ 10)² × 100`, `Implied_RI = √(Load ÷ ((t ÷ 3600) × 100))`
+- **Interpretation**: RPE 10 for 1 hour equals 100 points; RPE 7 for 1 hour equals 49 points. `Implied_RI` allows multisport `HRSS`, `PaceLoad`, and `sRPE` sessions to plot consistently alongside cycling `BikeScore™` on the daily intensity sub-lane.
+
+### 12. Cross-Country Skiing (XC Skiing / XC SKI)
+
+- **Classification**: Automatically mapped from `.FIT` sport enums (`sport = 12` or `cross_country_skiing`, `skate_skiing`, `classic_skiing`, `nordic`, `roller_skiing`) and Garmin Connect sync.
+- **Snow-Adjusted Modeling**: Because snow friction varies widely with ambient temperature, moisture, and wax, VeloAnalytics intentionally prioritizes **HRSS** (with `sRPE` fallback) rather than running `PaceLoad`, while reporting dual speed (`KM/H`) and pace (`MIN/KM`), elevation gain, `Efficiency Factor (Speed ÷ Avg HR)`, and `Pa:HR` aerobic decoupling.
+
+### 13. Strength & Sets Biomechanical Modeling
+
+- **Tonnage & Sequential Set Architecture**: Active working sets from `.FIT` set messages or manual templates are numbered chronologically (`1..N`) alongside `Exercise`, conditional `.FIT` `Time` and `Rest` columns, `Reps`, `Weight` (`KG` or `LBS`), and `Volume`.
+- **Formula**: `Total Tonnage = Σ(Reps × Weight)` across all active sets (`setType ≠ 'rest'`).
+- **Movement-Pattern Analysis**: Velo Coach groups sets automatically into `lowerCompound`, `upperPull`, `upperPush`, `coreStability`, and `conditioning` distributions and evaluates balance against the athlete's **Multisport Coaching Context ("Sport CV")**.
 
 ---
 
 ## Health, Wellness & Biomechanics
 
-### 9. Wellness & Physiological Recovery
+### 14. Wellness & Physiological Recovery
 
 - **Concept**: Integrating life-stress, sleep telemetry, and autonomic recovery data into performance analysis.
 - **Metrics Tracked**:
@@ -104,29 +144,29 @@ VeloAnalytics implements an automated multi-range ingestion pipeline that accept
 4. **Non-Destructive Metric Merging**: Importing overlapping files merges data safely by date. Uploading a 1-year macro file establishes baseline continuity, while subsequent uploads enrich existing dates without overwriting them with blank values.
 5. **Robust Date Normalization**: Standardizes all timestamps to ISO `YYYY-MM-DD` with defensive parsing guards preventing runtime exceptions across locale variations.
 
-### 10. Experimental Velo Readiness (Opt-in)
+### 15. Experimental Velo Readiness (Opt-in)
 
 - **Concept**: A hypothesized weighted algorithm designed to approximate aggregate physiological readiness by combining sleep quality, autonomic status, and chronic training load using Non-Linear Multiplicative Inhibitors.
 - **Component Scoring**:
   - `Weighted Base`: `(Sleep × 0.35) + (Recovery × 0.25) + (HRV × 0.20) + (Load × 0.20)`
-  - `Pillar Suppression`: The Weighted Base is modified by your weakest metric using a 30/70 mix: `Final = (Base × 0.30) + (Base × 0.70 × (WorstPillar / 100))`. This reflects "Veto Logic" where one failure point suppresses but does not erase success points.
+  - `Pillar Suppression`: The Weighted Base is modified by your weakest metric using a 30/70 mix: `Final = (Base × 0.30) + (Base × 0.70 × (WorstPillar ÷ 100))`. This reflects "Veto Logic" where one failure point suppresses but does not erase success points.
 - **Multiplicative Inhibitors & Suppressors**:
   - `HRV Status Warning`: If overnight HRV is below your 7-day baseline minimum, it acts as a primary suppression pillar.
   - `Sleep Debt Deduction`: If last night's sleep was less than 6 hours, a flat 15-point deduction is applied.
   - `Recovery Hard Caps`: Estimated Recovery > 48h compresses score toward a floor of 25; > 24h caps score at 55.
   - `ACWR Interpretation`: If Acute:Chronic Workload Ratio > 1.4, score is capped at 40 to reflect heightened overtraining risk.
-  - `Relative Intensity Spike Suppression`: If a single session's BikeScore exceeds 5.0x your current CTL (LTS), the Load Pillar drops to 0 to prevent excessive load from presenting as positive readiness.
+  - `Relative Intensity Spike Suppression`: If a single session's Training Load (`BikeScore™`, `PaceLoad`, `HRSS`, or `sRPE`) exceeds 5.0× your current CTL (`LTS`), the Load Pillar drops to 0 to prevent excessive load from presenting as positive readiness.
 
-*Note: This feature is experimental and must be enabled in Settings > Experimental.*
+> **Note:** Experimental Velo Readiness must be enabled in Settings > Experimental.
 
-### 11. Health & Systemic Metrics (PulseOX & Respiration)
+### 16. Health & Systemic Metrics (PulseOX & Respiration)
 
 - **Concept**: Tracking fundamental physiological indicators to detect early signs of illness, high-altitude adaptation, or systemic stress.
 - **Metrics Tracked**:
   - `PulseOX (Oxygen Saturation)`: Percentage of oxygen-saturated hemoglobin in the blood. Significant deviations from personal baselines (typically 94-99% at sea level) indicate respiratory strain or poor recovery.
   - `Respiration Rate`: Measured in breaths per minute (bpm). Elevated resting respiration rate is an early indicator of sympathetic nervous system dominance, often preceding HRV drops during onset of illness or overtraining.
 
-### 12. Cycling Dynamics & Biomechanical Modeling
+### 17. Cycling Dynamics & Biomechanical Modeling
 
 - **Concept**: Comprehensive per-stroke biomechanical analysis, bilateral kinetic asymmetry, and pedal cleat pressure distribution derived from dual-sided pedal telemetry (Garmin Rally/Vector, Favero Assioma DUO/PRO).
 
@@ -212,17 +252,19 @@ VeloAnalytics provides a native export engine that extracts raw biomechanical da
 
 ### Scientific Credit
 
-- **Dr. Philip Friere Skiba (PhysFarm)**: Developer of the BikeScore™, xPower, and W' Balance algorithms. His work provided the foundation for transparent, power-based training stress analysis.
-- **Dr. Eric Banister**: Developed the original TRIMP (Training Impulse) model in the 1970s, which is the mathematical ancestor of all modern training load metrics.
-- **Monod and Scherrer**: Proposed the original Critical Power model in 1960.
-- **Dr. Andrew Coggan**: Developed the original TSS®, NP®, and IF® metrics. While VeloAnalytics uses open-source alternatives (BikeScore/xPower), Dr. Coggan's work was instrumental in popularizing power-based training analysis.
+- **Dr. Philip Friere Skiba (PhysFarm)**: Developer of the `BikeScore™`, `xPower`, and `W' Balance` algorithms. His work provided the foundation for transparent, power-based training stress analysis.
+- **Dr. Eric Banister**: Developed the original `TRIMP` (Training Impulse) model in the 1970s, the mathematical foundation of `HRSS` and impulse-response performance modeling.
+- **Alberto Minetti et al.**: Author of the gradient metabolic cost of running equation powering `PaceLoad` Grade-Adjusted Pace.
+- **Carl Foster et al.**: Developer of the CR-10 Session-RPE (`sRPE`) training load scale.
+- **Monod and Scherrer**: Proposed the original Critical Power two-parameter model in 1960.
+- **Dr. Andrew Coggan & Hunter Allen**: Pioneers of power-based training frameworks whose conceptual contributions popularized quantitative endurance analysis.
 
 ### Open Source Heritage
 
-VeloAnalytics acknowledges the **GoldenCheetah** project for its leadership in implementing these metrics in the open-source domain and providing a standard for terminology and calculation logic.
+VeloAnalytics acknowledges the **GoldenCheetah** project for its leadership in implementing open-science cycling metrics and providing a benchmark for transparent algorithm verification.
 
 ---
 
 ## Technical Implementation
 
-The source code for these calculations can be found in `src/services/metrics.ts`. All calculations are performed locally in your browser; your raw power data is never uploaded to a server.
+The source code for these calculations lives in `src/services/metrics.ts` and `src/services/sportUtils.ts`. All calculations execute locally on your device; your raw `.FIT` telemetry is never uploaded to a server. Copyright © Bruce H. Kraus. All rights reserved.
