@@ -1,6 +1,6 @@
 # Performance Insights & Methodology
 
-*VeloAnalytics v2.0.0 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
+*VeloAnalytics v2.0.1 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
 
 > **Reference Notice:** This in-app guide summarizes core concepts and calculation logic for practical athletic review. For complete mathematical proofs, algorithm specifications, and extended developer documentation, refer to `docs/METHODOLOGY.md` in the project repository.
 

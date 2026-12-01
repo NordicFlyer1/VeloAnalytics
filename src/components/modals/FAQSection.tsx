@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Search, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { ScrollableCapsules } from '../ui/ScrollableCapsules';
 import { cn } from '../../lib/utils';
 
 interface FAQItem {
@@ -748,13 +749,13 @@ export const FAQSection: React.FC = () => {
       </div>
 
       {!hasActiveSearch && (
-        <div className="flex bg-app-bg/50 p-1 rounded-full border border-app-border self-start w-fit overflow-x-auto max-w-full no-scrollbar">
+        <ScrollableCapsules className="self-start w-fit">
           {FAQ_DATA.map(category => (
             <button
               key={category.name}
               onClick={() => setActiveCategory(category.name)}
               className={cn(
-                "px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+                "px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
                 activeCategory === category.name 
                   ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
                   : "text-app-muted hover:text-app-text"
@@ -763,7 +764,7 @@ export const FAQSection: React.FC = () => {
               {category.name}
             </button>
           ))}
-        </div>
+        </ScrollableCapsules>
       )}
 
       <div className="space-y-3">

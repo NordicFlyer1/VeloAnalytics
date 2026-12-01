@@ -4,9 +4,13 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::io::Write;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
 use tauri::ipc::Channel;
+use tauri::Emitter;
 use tauri_plugin_http::reqwest;
 
 #[allow(non_snake_case)]
@@ -57,6 +61,26 @@ struct AppleSiriSnapshot {
 
 struct LocalAiStreamState {
     cancellations: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
+}
+
+#[derive(Default)]
+struct NativeSpeechState {
+    next_id: AtomicU64,
+    active: Mutex<Option<ActiveNativeSpeech>>,
+}
+
+struct ActiveNativeSpeech {
+    id: u64,
+    cancel: Arc<AtomicBool>,
+    done: Arc<(Mutex<bool>, Condvar)>,
+}
+
+#[allow(non_snake_case)]
+#[derive(Debug, Clone, Serialize)]
+struct NativeVoiceInfo {
+    name: String,
+    lang: String,
+    isEnhanced: bool,
 }
 
 struct StreamCleanupGuard {
@@ -205,19 +229,198 @@ async fn local_ai_chat_stream(
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
+fn stop_active_native_speech(state: &NativeSpeechState) {
+    let prev = {
+        let mut guard = match state.active.lock() {
+            Ok(g) => g,
+            Err(_) => return,
+        };
+        guard.take()
+    };
+    if let Some(active) = prev {
+        active.cancel.store(true, Ordering::SeqCst);
+        let (lock, cvar) = &*active.done;
+        if let Ok(done_guard) = lock.lock() {
+            if !*done_guard {
+                let _ = cvar.wait_timeout(done_guard, Duration::from_millis(450));
+            }
+        }
+    }
+}
+
+#[tauri::command]
+fn list_native_voices() -> Result<Vec<NativeVoiceInfo>, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let output = Command::new("/usr/bin/say")
+            .arg("-v")
+            .arg("?")
+            .output()
+            .map_err(|e| format!("Failed to list macOS voices: {}", e))?;
+
+        if !output.status.success() {
+            return Ok(Vec::new());
+        }
+
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let mut voices = Vec::new();
+        for line in stdout.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let before_comment = trimmed.split('#').next().unwrap_or(trimmed).trim_end();
+            let mut parts = before_comment.rsplitn(2, char::is_whitespace);
+            let lang_raw = parts.next().unwrap_or("").trim();
+            let name_raw = parts.next().unwrap_or("").trim();
+            if name_raw.is_empty() || lang_raw.is_empty() {
+                continue;
+            }
+            let lower = name_raw.to_lowercase();
+            let is_enhanced = lower.contains("premium")
+                || lower.contains("enhanced")
+                || lower.contains("natural")
+                || lower.contains("siri");
+            voices.push(NativeVoiceInfo {
+                name: name_raw.to_string(),
+                lang: lang_raw.replace('_', "-"),
+                isEnhanced: is_enhanced,
+            });
+        }
+        return Ok(voices);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok(Vec::new())
+    }
+}
+
+#[tauri::command]
+fn stop_native_speech(state: tauri::State<'_, NativeSpeechState>) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        stop_active_native_speech(&state);
+    }
+    let _ = &state;
+    Ok(())
+}
+
+#[tauri::command]
+fn speak_native_speech(
+    text: String,
+    voice: Option<String>,
+    rate: Option<f64>,
+    app: tauri::AppHandle,
+    state: tauri::State<'_, NativeSpeechState>,
+) -> Result<u64, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let clean = text.trim().to_string();
+        if clean.is_empty() {
+            return Err("Empty speech text".to_string());
+        }
+
+        stop_active_native_speech(&state);
+
+        let speech_id = state.next_id.fetch_add(1, Ordering::SeqCst) + 1;
+        let cancel = Arc::new(AtomicBool::new(false));
+        let done = Arc::new((Mutex::new(false), Condvar::new()));
+
+        let mut cmd = Command::new("/usr/bin/say");
+        if let Some(ref v) = voice {
+            let trimmed_voice = v.trim();
+            if !trimmed_voice.is_empty() {
+                cmd.arg("-v").arg(trimmed_voice);
+            }
+        }
+        if let Some(r) = rate {
+            if r.is_finite() && (r - 1.0).abs() > 0.03 {
+                let clamped = r.clamp(0.6, 1.8);
+                let wpm = (175.0 * clamped).round() as i32;
+                cmd.arg("-r").arg(wpm.to_string());
+            }
+        }
+        cmd.arg("-f").arg("-");
+        cmd.stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| format!("Failed to start macOS speech: {}", e))?;
+
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(clean.as_bytes());
+        }
+
+        {
+            let mut guard = state
+                .active
+                .lock()
+                .map_err(|_| "Failed to lock native speech state".to_string())?;
+            *guard = Some(ActiveNativeSpeech {
+                id: speech_id,
+                cancel: cancel.clone(),
+                done: done.clone(),
+            });
+        }
+
+        std::thread::spawn(move || {
+            loop {
+                if cancel.load(Ordering::SeqCst) {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break;
+                }
+                match child.try_wait() {
+                    Ok(Some(_)) => break,
+                    Ok(None) => std::thread::sleep(Duration::from_millis(35)),
+                    Err(_) => break,
+                }
+            }
+
+            {
+                let (lock, cvar) = &*done;
+                if let Ok(mut d) = lock.lock() {
+                    *d = true;
+                    cvar.notify_all();
+                }
+            }
+
+            if !cancel.load(Ordering::SeqCst) {
+                let _ = app.emit("native-speech-ended", speech_id);
+            }
+        });
+
+        return Ok(speech_id);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (text, voice, rate, app, state);
+        Err("Native macOS speech is only available on macOS".to_string())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(LocalAiStreamState {
             cancellations: Arc::new(Mutex::new(HashMap::new())),
         })
+        .manage(NativeSpeechState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_http::init())
         .invoke_handler(tauri::generate_handler![
             sync_siri_snapshot,
             local_ai_chat_stream,
-            cancel_local_ai_stream
+            cancel_local_ai_stream,
+            list_native_voices,
+            speak_native_speech,
+            stop_native_speech
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {

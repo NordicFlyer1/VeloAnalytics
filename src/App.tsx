@@ -7,6 +7,7 @@ import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
 import { cn } from './lib/utils';
+import { METRIC_COLORS } from './constants/metricColors';
 
 import { Header } from './components/layout/Header';
 import { MetricAnalysis } from './components/analysis/MetricAnalysis';
@@ -878,41 +879,40 @@ export default function App() {
   );
   const hasSlopeTelemetry = React.useMemo(
     () =>
-      hasAltitudeTelemetry &&
-      (hasSpeedTelemetry ||
-        data.some(p => typeof p.slope === 'number' && Number.isFinite(p.slope) && p.slope !== 0)),
+      data.some(p => typeof p.slope === 'number' && Number.isFinite(p.slope) && p.slope !== 0) ||
+      (hasAltitudeTelemetry && (hasSpeedTelemetry || data.some(p => typeof p.distance === 'number' && p.distance > 0))),
     [data, hasAltitudeTelemetry, hasSpeedTelemetry]
   );
 
   const metricsConfig = React.useMemo(() => {
     const cfg: Record<string, { label: string; color: string; unit: string }> = {};
     if (hasPowerTelemetry) {
-      cfg.power = { label: 'POWER', color: '#f97316', unit: 'W' };
+      cfg.power = { label: 'POWER', color: METRIC_COLORS.power.hex, unit: 'W' };
       if (hasWPrimeTelemetry) {
-        cfg.wPrimeBalance = { label: "W' BALANCE", color: '#a855f7', unit: 'J' };
+        cfg.wPrimeBalance = { label: "W' BALANCE", color: METRIC_COLORS.wPrimeBalance.hex, unit: 'J' };
       }
     }
     if (hasPaceTelemetry) {
-      cfg.pace = { label: 'PACE', color: '#06b6d4', unit: 'MIN/KM' };
+      cfg.pace = { label: 'PACE', color: METRIC_COLORS.pace.hex, unit: 'MIN/KM' };
     }
     if (hasHeartRateTelemetry) {
-      cfg.heartRate = { label: 'HEART RATE', color: '#ef4444', unit: 'BPM' };
+      cfg.heartRate = { label: 'HEART RATE', color: METRIC_COLORS.heartRate.hex, unit: 'BPM' };
     }
     if (hasCadenceTelemetry) {
       cfg.cadence = {
         label: isCyclingActivity ? 'CADENCE' : activeSport === 'swimming' ? 'STROKE RATE' : 'CADENCE',
-        color: '#22c55e',
+        color: METRIC_COLORS.cadence.hex,
         unit: isCyclingActivity ? 'RPM' : 'SPM'
       };
     }
     if (hasSpeedTelemetry && activeSport !== 'strength') {
-      cfg.speed = { label: 'SPEED', color: '#06b6d4', unit: 'KM/H' };
+      cfg.speed = { label: 'SPEED', color: METRIC_COLORS.speed.hex, unit: 'KM/H' };
     }
     if (hasAltitudeTelemetry) {
-      cfg.altitude = { label: 'ALTITUDE', color: '#f59e0b', unit: 'M' };
+      cfg.altitude = { label: 'ALTITUDE', color: METRIC_COLORS.altitude.hex, unit: 'M' };
     }
     if (hasSlopeTelemetry) {
-      cfg.slope = { label: 'SLOPE', color: '#64748b', unit: '%' };
+      cfg.slope = { label: 'SLOPE', color: METRIC_COLORS.slope.hex, unit: '%' };
     }
     return cfg;
   }, [
@@ -982,26 +982,26 @@ export default function App() {
 
     // 1. L/R Balance MUST be FIRST
     if (hasBalance) {
-      base.leftRightBalance = { label: 'L/R BALANCE', color: '#d946ef', unit: '%' };
+      base.leftRightBalance = { label: 'L/R BALANCE', color: METRIC_COLORS.leftRightBalance.hex, unit: '%' };
     }
     if (hasPco) {
-      base.leftPco = { label: 'LEFT PCO', color: '#ef4444', unit: 'MM' };
-      base.rightPco = { label: 'RIGHT PCO', color: '#f59e0b', unit: 'MM' };
+      base.leftPco = { label: 'LEFT PCO', color: METRIC_COLORS.pcoLeft.hex, unit: 'MM' };
+      base.rightPco = { label: 'RIGHT PCO', color: METRIC_COLORS.pcoRight.hex, unit: 'MM' };
     }
     if (hasPPStart) {
-      base.powerPhaseStart = { label: 'POWER PHASE: START', color: '#22c55e', unit: '°' };
+      base.powerPhaseStart = { label: 'POWER PHASE: START', color: METRIC_COLORS.powerPhaseStart.hex, unit: '°' };
     }
     if (hasPPEnd) {
-      base.powerPhaseEnd = { label: 'POWER PHASE: END', color: '#06b6d4', unit: '°' };
+      base.powerPhaseEnd = { label: 'POWER PHASE: END', color: METRIC_COLORS.powerPhaseEnd.hex, unit: '°' };
     }
     if (hasPosition) {
-      base.riderPosition = { label: 'RIDER POSITION', color: '#38bdf8', unit: '' };
+      base.riderPosition = { label: 'RIDER POSITION', color: METRIC_COLORS.riderPosition.hex, unit: '' };
     }
     if (data && data.some(p => typeof p.leftTorqueEffectiveness === 'number' || typeof p.rightTorqueEffectiveness === 'number')) {
-      base.torqueEffectiveness = { label: 'TORQUE EFFECTIVENESS', color: '#10b981', unit: '%' };
+      base.torqueEffectiveness = { label: 'TORQUE EFFECTIVENESS', color: METRIC_COLORS.torqueEffectiveness.hex, unit: '%' };
     }
     if (data && data.some(p => typeof p.leftPedalSmoothness === 'number' || typeof p.rightPedalSmoothness === 'number')) {
-      base.pedalSmoothness = { label: 'PEDAL SMOOTHNESS', color: '#8b5cf6', unit: '%' };
+      base.pedalSmoothness = { label: 'PEDAL SMOOTHNESS', color: METRIC_COLORS.pedalSmoothness.hex, unit: '%' };
     }
 
     return base;
@@ -1441,6 +1441,7 @@ export default function App() {
         weightUnit={weightUnit}
         maxHR={maxHR}
         restingHR={multisportThresholds.restingHR}
+        multisportThresholds={multisportThresholds}
         pmcIncludedSports={pmcIncludedSports}
         strengthTemplates={strengthTemplates}
         onSaveTemplate={(tpl: StrengthTemplate) =>

@@ -48,6 +48,18 @@ Native desktop packages and installers are available directly from the repositor
 ## What's New
 
 <details open>
+<summary><strong>v2.0.1</strong> — Unified Metric Color Palette, Garmin/Golden Cheetah Telemetry Fixes &amp; UI Polish</summary>
+
+<br>
+
+- **Globally Unique 44-Metric Color Palette (`METRIC_COLORS`):** Assigned collision-free, Light (`#f8f9fa`) and Dark (`#0a0a0a`) contrast-balanced colors across all telemetry, cycling dynamics, training load, multisport, and recovery charts and KPI cards, documented in `AGENTS.md`.
+- **Cross-Platform Garmin &amp; Golden Cheetah `.FIT` / `.CSV` Parser Hardening:** Normalized field parsing for elevation, altitude, speed, cadence, and slope calculation across direct Garmin Connect exports and Golden Cheetah exports.
+- **UI Consistency &amp; Scroll Affordances:** Added subtle horizontal capsule fades/chevrons (`ScrollableCapsules`) and vertical scroll cues (`ScrollableBody`), aligned **Activity History** `Quick Log` utility pills, unified the empty-state **Select Files** / **Sync Garmin** / **Quick Log** pill buttons across Light and Dark modes, and standardized the **Help** dialog naming.
+- **Sports-Science Voice Pronunciation:** Expanded Velo Coach's phonetic pronunciation rules so abbreviations (such as `RHR`, `HRV`, `EF`, `RI`, `LTS`, `STS`, `SB`, and `VRS`) are spoken naturally in context.
+
+</details>
+
+<details>
 <summary><strong>v2.0.0</strong> — Open-Science Multisport Load, XC Skiing, Strength &amp; Sets &amp; Sport CV Coaching Context</summary>
 
 <br>

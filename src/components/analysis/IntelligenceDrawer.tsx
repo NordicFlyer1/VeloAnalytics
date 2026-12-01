@@ -66,6 +66,8 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
     isSpeechSynthesisSupported
   } = useVoiceCoach({
     autoSpeak: aiSettings.autoSpeakResponses,
+    preferredVoiceURI: aiSettings.preferredVoiceURI || '',
+    voiceRate: aiSettings.voiceRate ?? 1.0,
     onTranscript: (transcript) => {
       setInputValue(transcript);
     }

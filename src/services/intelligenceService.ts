@@ -246,7 +246,7 @@ function buildStrengthCoachAnalysis(strength: StrengthSummary) {
     const wt = s.weightKg || 0;
     patterns[key].sets += 1;
     patterns[key].reps += reps;
-    patterns[key].volumeKg += Math.round(reps * wt);
+    patterns[key].volumeKg += reps * wt;
     if (wt > topWeightKg) topWeightKg = wt;
     if (s.durationSec && s.durationSec > 0) activeTimeSec += s.durationSec;
     if (s.restSec && s.restSec > 0) {
@@ -256,7 +256,9 @@ function buildStrengthCoachAnalysis(strength: StrengthSummary) {
   }
 
   const nonZeroPatterns = Object.fromEntries(
-    Object.entries(patterns).filter(([, v]) => v.sets > 0)
+    Object.entries(patterns)
+      .filter(([, v]) => v.sets > 0)
+      .map(([k, v]) => [k, { ...v, volumeKg: Math.round(v.volumeKg * 10) / 10 }])
   );
 
   const upperSets = patterns.upperPull.sets + patterns.upperPush.sets;
@@ -458,16 +460,37 @@ export function buildCoachContext(
     const prev = target[sport] || { sessions: 0, hours: 0, stress: 0 };
     const next: SportBlockStats = {
       sessions: prev.sessions + 1,
-      hours: Number((prev.hours + (act.duration || 0) / 3600).toFixed(1)),
-      stress: Math.round(prev.stress + (act.bikeScore || 0)),
+      hours: prev.hours + (act.duration || 0) / 3600,
+      stress: prev.stress + (act.bikeScore || 0),
     };
     if (act.distance) {
-      next.km = Number(((prev.km || 0) + act.distance / 1000).toFixed(1));
+      next.km = (prev.km || 0) + act.distance / 1000;
+    } else if (prev.km !== undefined) {
+      next.km = prev.km;
     }
     if (act.totalVolumeKg) {
-      next.volumeKg = Math.round((prev.volumeKg || 0) + act.totalVolumeKg);
+      next.volumeKg = (prev.volumeKg || 0) + act.totalVolumeKg;
+    } else if (prev.volumeKg !== undefined) {
+      next.volumeKg = prev.volumeKg;
     }
     target[sport] = next;
+  };
+
+  const finalizeBySport = (
+    target: Partial<Record<SportCategory, SportBlockStats>>
+  ): Partial<Record<SportCategory, SportBlockStats>> => {
+    const out: Partial<Record<SportCategory, SportBlockStats>> = {};
+    for (const [k, v] of Object.entries(target) as Array<[SportCategory, SportBlockStats]>) {
+      if (!v) continue;
+      out[k] = {
+        sessions: v.sessions,
+        hours: Number(v.hours.toFixed(1)),
+        stress: Math.round(v.stress),
+        ...(v.km !== undefined ? { km: Number(v.km.toFixed(1)) } : {}),
+        ...(v.volumeKg !== undefined ? { volumeKg: Math.round(v.volumeKg * 10) / 10 } : {}),
+      };
+    }
+    return out;
   };
 
   for (const act of history) {
@@ -603,7 +626,7 @@ export function buildCoachContext(
       totalBikeScore: Math.round(bikeScore7d),
       totalAscentMeters: Math.round(ascent7d),
       ...(work7d > 0 ? { totalWorkKJ: Math.round(work7d) } : {}),
-      ...(hasNonCycling ? { bySport: bySport7d } : {})
+      ...(hasNonCycling ? { bySport: finalizeBySport(bySport7d) } : {})
     },
     trainingBlock28Days: {
       totalSessions: rides28d,
@@ -615,7 +638,7 @@ export function buildCoachContext(
       weeklyAvgKm: Number(((dist28d / 1000) / 4).toFixed(1)),
       weeklyAvgHours: Number(((dur28d / 3600) / 4).toFixed(1)),
       weeklyAvgBikeScore: Math.round(bikeScore28d / 4),
-      ...(hasNonCycling ? { bySport: bySport28d } : {})
+      ...(hasNonCycling ? { bySport: finalizeBySport(bySport28d) } : {})
     },
     activityContext: summary ? {
       name: summary.name,
@@ -740,10 +763,24 @@ export interface StreamCoachCallbacks {
   signal?: AbortSignal;
 }
 
+const FULL_CONTEXT_GLOSSARY = `Metric & Abbreviation Glossary (always translate abbreviations into plain English for human reading and Text-to-Speech):
+- restingHR / RHR = resting heart rate (BPM = beats per minute); avgHR / maxHR = average / maximum heart rate; overnightHRV / HRV = heart rate variability (RMSSD, milliseconds).
+- criticalPower / CP = Critical Power (watts); wPrime / W' = anaerobic work capacity (joules); W'bal = W-prime balance; xPower = 25s exponentially smoothed power; workKJ = mechanical work in kilojoules.
+- bikeScore / stressSource: bikeScore = cycling BikeScore™ dose; paceLoad = PaceLoad (Minetti Grade-Adjusted Pace GAP for running, Critical Swim Speed CSS³ for swimming); hrss = Banister Heart Rate Reserve (HRR) stress score (HRSS); srpe = Foster session rate of perceived exertion (sRPE, 1–10 RPE scale). All normalized to 100 points per hour at threshold.
+- relativeIntensity / RI = Relative Intensity (ratio of effort to threshold); efficiencyFactor / EF = Efficiency Factor (xPower ÷ average heart rate); paceEF = pace efficiency (meters per minute ÷ average heart rate).
+- aerobicDecoupling (Pw:HR) & paceDecoupling (Pa:HR) = first-half vs. second-half cardiovascular efficiency drift (%).
+- fitness (LTS) = 42-day rolling Long-Term Stress; fatigue (STS) = 7-day rolling Short-Term Stress; form (SB) = Stress Balance (Fitness minus Fatigue); readiness / VRS = Velo Readiness Score (0–100).
+- swim: avgPaceSecPer100m = pace per 100 meters; avgSwolf = SWOLF swim efficiency score (length seconds + strokes).
+- strength: activeSets = working sets; totalReps = repetitions; totalVolumeKg = tonnage in kilograms; topWeightKg = peak load in kilograms; patterns = movement categories (lowerCompound, upperPull, upperPush, coreStability, conditioning).
+- skiing = cross-country (XC) skiing; avgPaceSecPerKm / bestPaceSecPerKm = pace in seconds per kilometer.`;
+
+const COMPACT_CONTEXT_GLOSSARY = `Abbreviations: restingHR/RHR=resting heart rate, HRV=heart rate variability, CP=Critical Power, W'=anaerobic capacity, RI=Relative Intensity, EF=Efficiency Factor, Pw:HR/Pa:HR=aerobic decoupling, HRSS=heart-rate stress score, sRPE/RPE=perceived exertion, LTS/fitness=42d load, STS/fatigue=7d load, SB/form=LTS-STS, XC=cross-country skiing, totalVolumeKg=strength tonnage (kg). Spell abbreviations out in plain English.`;
+
 function buildSystemInstructionWithContext(settings: AISettings, context: string): string {
   const activePrompt = getEffectiveSystemPrompt(settings);
   if (!context) return activePrompt;
-  return `${activePrompt}\n\nAthlete Telemetry Context (JSON):\n${context}`;
+  const glossary = isCompactAppleFmSystem(settings) ? COMPACT_CONTEXT_GLOSSARY : FULL_CONTEXT_GLOSSARY;
+  return `${activePrompt}\n\n${glossary}\n\nAthlete Telemetry Context (JSON):\n${context}`;
 }
 
 /**

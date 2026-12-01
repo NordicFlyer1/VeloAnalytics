@@ -6,6 +6,7 @@ import { MetricLane } from './MetricLane';
 import { cn } from '../../lib/utils';
 import { CyclingDataPoint } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface WPrimeAnalysisProps {
   isWPrimeExpanded: boolean;
@@ -92,7 +93,7 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
                 {/* Power Lane */}
                 <MetricLane 
                   metric="power"
-                  config={{ label: 'Power', color: '#f97316', unit: 'W' }}
+                  config={{ label: 'Power', color: METRIC_COLORS.power.hex, unit: 'W' }}
                   data={smoothedData}
                   activePoint={activePoint}
                   onMouseMove={(e) => {
@@ -124,7 +125,7 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
                 {/* W' Balance Lane */}
                 <MetricLane 
                   metric="wPrimeBalance"
-                  config={{ label: "W' Balance", color: '#a855f7', unit: 'KJ' }}
+                  config={{ label: "W' Balance", color: METRIC_COLORS.wPrimeBalance.hex, unit: 'KJ' }}
                   data={smoothedData}
                   activePoint={activePoint}
                   onMouseMove={(e) => {

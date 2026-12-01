@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { SleepMetric } from '../../../types';
 import { safeFormatDate } from '../../../services/wellnessService';
+import { METRIC_COLORS } from '../../../constants/metricColors';
 
 interface HealthMetricsChartProps {
   data: SleepMetric[];
@@ -52,14 +53,14 @@ export const HealthMetricsChart: React.FC<HealthMetricsChartProps> = ({ data }) 
             axisLine={false}
             tickLine={false}
             fontSize={10}
-            stroke="#d946ef"
+            stroke={METRIC_COLORS.pulseOx.hex}
             domain={[90, 100]}
-            tick={{ fill: '#d946ef' }}
+            tick={{ fill: METRIC_COLORS.pulseOx.hex }}
             label={{ 
                 value: 'PULSE OX (%)', 
                 angle: -90, 
                 position: 'insideLeft', 
-                style: { fontSize: '10px', fill: '#d946ef', fontWeight: 'bold' } 
+                style: { fontSize: '10px', fill: METRIC_COLORS.pulseOx.hex, fontWeight: 'bold' } 
             }}
           />
           
@@ -70,14 +71,14 @@ export const HealthMetricsChart: React.FC<HealthMetricsChartProps> = ({ data }) 
             axisLine={false}
             tickLine={false}
             fontSize={10}
-            stroke="#10b981"
+            stroke={METRIC_COLORS.respiration.hex}
             domain={['auto', 'auto']}
-            tick={{ fill: '#10b981' }}
+            tick={{ fill: METRIC_COLORS.respiration.hex }}
             label={{ 
                 value: 'RESPIRATION (BPM)', 
                 angle: 90, 
                 position: 'insideRight', 
-                style: { fontSize: '10px', fill: '#10b981', fontWeight: 'bold' } 
+                style: { fontSize: '10px', fill: METRIC_COLORS.respiration.hex, fontWeight: 'bold' } 
             }}
           />
 
@@ -111,9 +112,9 @@ export const HealthMetricsChart: React.FC<HealthMetricsChartProps> = ({ data }) 
             type="monotone" 
             dataKey="pulseOx" 
             name="PULSE OX" 
-            stroke="#d946ef" 
+            stroke={METRIC_COLORS.pulseOx.hex} 
             strokeWidth={2}
-            dot={{ r: 4, fill: '#d946ef', strokeWidth: 0 }}
+            dot={{ r: 4, fill: METRIC_COLORS.pulseOx.hex, strokeWidth: 0 }}
             activeDot={{ r: 6, strokeWidth: 0 }}
           />
 
@@ -122,9 +123,9 @@ export const HealthMetricsChart: React.FC<HealthMetricsChartProps> = ({ data }) 
             type="monotone" 
             dataKey="respiration" 
             name="RESPIRATION" 
-            stroke="#10b981" 
+            stroke={METRIC_COLORS.respiration.hex} 
             strokeWidth={2}
-            dot={{ r: 4, fill: '#10b981', strokeWidth: 0 }}
+            dot={{ r: 4, fill: METRIC_COLORS.respiration.hex, strokeWidth: 0 }}
             activeDot={{ r: 6, strokeWidth: 0 }}
           />
         </ComposedChart>

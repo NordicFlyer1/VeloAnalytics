@@ -6,6 +6,7 @@ import { SectionHeader, ExportAction } from '../../ui/SectionHeader';
 import { HealthMetricsChart } from './HealthMetricsChart';
 import { exportComponentAsImage } from '../../../lib/chartExport';
 import { exportToCSV } from '../../../lib/csvExport';
+import { METRIC_COLORS } from '../../../constants/metricColors';
 
 interface HealthAnalysisProps {
   sleepData: SleepMetric[];
@@ -79,7 +80,13 @@ export const HealthAnalysis: React.FC<HealthAnalysisProps> = ({
           >
             {sleepData.length === 0 ? (
               <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                <div
+                  className="w-12 h-12 rounded-full flex items-center justify-center"
+                  style={{
+                    backgroundColor: `${METRIC_COLORS.respiration.hex}1a`,
+                    color: METRIC_COLORS.respiration.hex,
+                  }}
+                >
                   <Wind className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
@@ -96,14 +103,14 @@ export const HealthAnalysis: React.FC<HealthAnalysisProps> = ({
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Latest PulseOX</span>
                     <div className="flex items-baseline gap-2">
-                       <span className="text-xl font-black text-fuchsia-500">{latestData?.pulseOx || '--'}</span>
+                       <span className="text-xl font-black" style={{ color: METRIC_COLORS.pulseOx.hex }}>{latestData?.pulseOx || '--'}</span>
                        <span className="text-[9px] font-bold text-app-muted uppercase">%</span>
                     </div>
                   </div>
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Avg Respiration</span>
                     <div className="flex items-baseline gap-2">
-                       <span className="text-xl font-black text-emerald-500">{latestData?.respiration || '--'}</span>
+                       <span className="text-xl font-black" style={{ color: METRIC_COLORS.respiration.hex }}>{latestData?.respiration || '--'}</span>
                        <span className="text-[9px] font-bold text-app-muted uppercase">BPM</span>
                     </div>
                   </div>

@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { HRVMetric } from '../../../types';
 import { safeFormatDate } from '../../../services/wellnessService';
+import { METRIC_COLORS } from '../../../constants/metricColors';
 
 interface HRVChartProps {
   data: HRVMetric[];
@@ -88,7 +89,7 @@ export const HRVChart: React.FC<HRVChartProps> = ({ data }) => {
             dataKey="range"
             name="BASELINE RANGE"
             stroke="none"
-            fill="#6366f1"
+            fill={METRIC_COLORS.hrv.hex}
             fillOpacity={0.15}
           />
 
@@ -97,7 +98,7 @@ export const HRVChart: React.FC<HRVChartProps> = ({ data }) => {
             type="monotone" 
             dataKey="sevenDayAvg" 
             name="7D AVG" 
-            stroke="#6366f1" 
+            stroke={METRIC_COLORS.hrv.hex} 
             strokeWidth={1}
             strokeDasharray="4 4"
             dot={false}
@@ -107,7 +108,7 @@ export const HRVChart: React.FC<HRVChartProps> = ({ data }) => {
           <Scatter 
             name="OVERNIGHT HRV" 
             dataKey="overnightHRV" 
-            fill="#6366f1" 
+            fill={METRIC_COLORS.hrv.hex} 
           />
           
           {/* Also a subtle line connecting overnight values for visual continuity */}
@@ -115,9 +116,9 @@ export const HRVChart: React.FC<HRVChartProps> = ({ data }) => {
             type="monotone" 
             dataKey="overnightHRV" 
             name="OVERNIGHT TREND"
-            stroke="#6366f1" 
+            stroke={METRIC_COLORS.hrv.hex} 
             strokeWidth={2}
-            dot={{ r: 4, fill: '#6366f1', strokeWidth: 0 }}
+            dot={{ r: 4, fill: METRIC_COLORS.hrv.hex, strokeWidth: 0 }}
             activeDot={{ r: 6, strokeWidth: 0 }}
           />
         </ComposedChart>

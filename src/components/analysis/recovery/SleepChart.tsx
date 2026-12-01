@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { SleepMetric, HRVMetric, PMCDataPoint, AISettings } from '../../../types';
 import { calculateVeloReadiness, calculateStandardReadiness, safeFormatDate } from '../../../services/wellnessService';
+import { METRIC_COLORS } from '../../../constants/metricColors';
 
 interface SleepChartProps {
   data: SleepMetric[];
@@ -65,8 +66,8 @@ export const SleepChart: React.FC<SleepChartProps> = ({
         <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="sleepScoreGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--color-power)" stopOpacity={0.8}/>
-              <stop offset="95%" stopColor="var(--color-power)" stopOpacity={0.1}/>
+              <stop offset="5%" stopColor={METRIC_COLORS.sleepQuality.hex} stopOpacity={0.8}/>
+              <stop offset="95%" stopColor={METRIC_COLORS.sleepQuality.hex} stopOpacity={0.1}/>
             </linearGradient>
           </defs>
           <CartesianGrid 
@@ -175,9 +176,9 @@ export const SleepChart: React.FC<SleepChartProps> = ({
             type="monotone" 
             dataKey="calculatedReadiness" 
             name={aiSettings.useExperimentalReadiness ? "VELO-READINESS SCORE" : "READINESS SCORE"} 
-            stroke={aiSettings.useExperimentalReadiness ? "#facc15" : "#06b6d4"} 
+            stroke={aiSettings.useExperimentalReadiness ? METRIC_COLORS.veloReadiness.hex : METRIC_COLORS.standardReadiness.hex} 
             strokeWidth={3}
-            dot={{ r: 3, fill: aiSettings.useExperimentalReadiness ? "#facc15" : "#06b6d4", strokeWidth: 0 }}
+            dot={{ r: 3, fill: aiSettings.useExperimentalReadiness ? METRIC_COLORS.veloReadiness.hex : METRIC_COLORS.standardReadiness.hex, strokeWidth: 0 }}
             activeDot={{ r: 5, strokeWidth: 0 }}
           />
           <Line 
@@ -185,10 +186,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({
             type="monotone" 
             dataKey="restingHeartRate" 
             name="RESTING HR" 
-            stroke="#ef4444" 
+            stroke={METRIC_COLORS.restingHeartRate.hex} 
             strokeWidth={2}
             connectNulls
-            dot={{ r: 3, fill: '#ef4444', strokeWidth: 0 }}
+            dot={{ r: 3, fill: METRIC_COLORS.restingHeartRate.hex, strokeWidth: 0 }}
             activeDot={{ r: 5, strokeWidth: 0 }}
           />
         </ComposedChart>

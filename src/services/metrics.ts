@@ -144,8 +144,26 @@ export function calculateWPrimeBalance(data: CyclingDataPoint[], cp: number, wPr
     }
     if (dt <= 0 || !Number.isFinite(dt)) dt = 1;
 
+    let stepDt = dt;
+    let workingWBal = prevWBal;
+
+    // Guard against watch pause gaps (>30s): model the stopped gap as 0W recovery before applying the resumed sample
+    if (dt > 30) {
+      const gapSec = dt - 1;
+      const workInThousandsGap = cumulativeWorkKJ / 1000;
+      const tauMultGap = 1 + (TAU_FATIGUE_COEFF * workInThousandsGap);
+      const capMultGap = Math.max(0.5, 1 - (CAPACITY_FATIGUE_COEFF * workInThousandsGap));
+      const ceilingGap = wPrime * capMultGap;
+      const baseTauGap = 546 * Math.exp(-0.01 * cp) + 316;
+      const adjustedTauGap = baseTauGap * tauMultGap;
+      workingWBal = workingWBal + (ceilingGap - workingWBal) * (1 - Math.exp(-gapSec / adjustedTauGap));
+      if (workingWBal < 0) workingWBal = 0;
+      if (workingWBal > ceilingGap) workingWBal = ceilingGap;
+      stepDt = 1;
+    }
+
     // Accumulate total work in kJ
-    cumulativeWorkKJ += (p * dt) / 1000;
+    cumulativeWorkKJ += (p * stepDt) / 1000;
     
     // Calculate fatigue factors based on current cumulative work
     const workInThousands = cumulativeWorkKJ / 1000;
@@ -156,7 +174,7 @@ export function calculateWPrimeBalance(data: CyclingDataPoint[], cp: number, wPr
 
     if (p > cp) {
       // Depletion
-      wPrimeBal[i] = prevWBal - (p - cp) * dt;
+      wPrimeBal[i] = workingWBal - (p - cp) * stepDt;
     } else {
       // Recovery
       // Base Skiba (2012) recovery constant tau
@@ -166,7 +184,7 @@ export function calculateWPrimeBalance(data: CyclingDataPoint[], cp: number, wPr
       const adjustedTau = baseTau * tauMultiplier;
       
       // Recover toward the dynamic ceiling (which shrinks as ride progresses)
-      wPrimeBal[i] = prevWBal + (currentWPrimeCeiling - prevWBal) * (1 - Math.exp(-dt / adjustedTau));
+      wPrimeBal[i] = workingWBal + (currentWPrimeCeiling - workingWBal) * (1 - Math.exp(-stepDt / adjustedTau));
     }
 
     // Clamp to [0, currentWPrimeCeiling]
@@ -437,15 +455,92 @@ export function calculatePMC(history: { date: string, bikeScore: number, relativ
 export function calculateSlope(point1: CyclingDataPoint, point2: CyclingDataPoint): number {
   if (point1.altitude === undefined || point2.altitude === undefined) return 0;
   if (point1.distance === undefined || point2.distance === undefined) return 0;
-  
+
   const distDiff = point2.distance - point1.distance;
-  if (distDiff <= 5) return 0; // Filter out tiny distance movements that cause noise
-  
+  if (distDiff <= 0.5) return 0;
+
   const altDiff = point2.altitude - point1.altitude;
   const rawSlope = (altDiff / distDiff) * 100;
-  
+
   // Clamp to reasonable cycling limits (-40% to 40%)
   return Math.max(-40, Math.min(40, rawSlope));
+}
+
+/**
+ * Computes smoothed, lag-free slope (%) across a stream using a centered distance window (~25m span).
+ * Handles slow climbs (< 18 km/h), sparse GPS/altitude gaps, and 0.2m barometric quantization steps cleanly.
+ */
+export function computePointSlopeSeries(points: CyclingDataPoint[]): number[] {
+  const n = points.length;
+  const slopes = new Array<number>(n).fill(0);
+  if (n < 2) return slopes;
+
+  const HALF_TARGET_DIST_M = 12.5; // ~25m centered window
+  const MIN_WINDOW_DIST_M = 4.0;
+  const MAX_SEARCH_STEPS = 20;
+
+  for (let i = 0; i < n; i++) {
+    const curr = points[i];
+    if (
+      typeof curr.altitude !== 'number' ||
+      !Number.isFinite(curr.altitude) ||
+      typeof curr.distance !== 'number' ||
+      !Number.isFinite(curr.distance)
+    ) {
+      continue;
+    }
+
+    let leftIdx = i;
+    for (let step = 1; step <= MAX_SEARCH_STEPS && i - step >= 0; step++) {
+      const cand = points[i - step];
+      if (
+        typeof cand.altitude === 'number' &&
+        Number.isFinite(cand.altitude) &&
+        typeof cand.distance === 'number' &&
+        Number.isFinite(cand.distance)
+      ) {
+        leftIdx = i - step;
+        if (curr.distance - cand.distance >= HALF_TARGET_DIST_M) break;
+      }
+    }
+
+    let rightIdx = i;
+    for (let step = 1; step <= MAX_SEARCH_STEPS && i + step < n; step++) {
+      const cand = points[i + step];
+      if (
+        typeof cand.altitude === 'number' &&
+        Number.isFinite(cand.altitude) &&
+        typeof cand.distance === 'number' &&
+        Number.isFinite(cand.distance)
+      ) {
+        rightIdx = i + step;
+        if (cand.distance - curr.distance >= HALF_TARGET_DIST_M) break;
+      }
+    }
+
+    const leftPt = points[leftIdx];
+    const rightPt = points[rightIdx];
+    if (
+      leftIdx === rightIdx ||
+      typeof leftPt.distance !== 'number' ||
+      typeof rightPt.distance !== 'number' ||
+      typeof leftPt.altitude !== 'number' ||
+      typeof rightPt.altitude !== 'number'
+    ) {
+      continue;
+    }
+
+    const distDiff = rightPt.distance - leftPt.distance;
+    if (distDiff < MIN_WINDOW_DIST_M) {
+      slopes[i] = 0;
+      continue;
+    }
+
+    const rawSlope = ((rightPt.altitude - leftPt.altitude) / distDiff) * 100;
+    slopes[i] = Math.round(Math.max(-40, Math.min(40, rawSlope)) * 10) / 10;
+  }
+
+  return slopes;
 }
 
 /**

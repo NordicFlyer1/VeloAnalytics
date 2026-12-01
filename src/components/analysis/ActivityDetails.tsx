@@ -7,6 +7,7 @@ import { formatNumericalDuration, cn } from '../../lib/utils';
 import { exportToCSV } from '../../lib/csvExport';
 import { format } from 'date-fns';
 import { SPORT_CONFIG, formatPace, humanizeEnumLabel, normalizeStressSource } from '../../services/sportUtils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface ActivityDetailsProps {
   isDetailsExpanded: boolean;
@@ -234,7 +235,7 @@ export const ActivityDetails: React.FC<ActivityDetailsProps> = ({
                 <>
                   <div className="flex justify-between items-center py-3 border-b border-app-border/50">
                     <span className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Volume Tonnage</span>
-                    <span className="text-xs font-bold text-amber-400 tabular-nums">{tonnageDisplay}</span>
+                    <span className="text-xs font-bold tabular-nums" style={{ color: METRIC_COLORS.strengthTonnage.hex }}>{tonnageDisplay}</span>
                   </div>
                   <div className="flex justify-between items-center py-3 border-b border-app-border/50">
                     <span className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Active Sets / Total Reps</span>

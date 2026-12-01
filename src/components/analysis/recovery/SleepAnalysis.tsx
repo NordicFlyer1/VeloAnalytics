@@ -7,6 +7,7 @@ import { SleepChart } from './SleepChart';
 import { exportSleepToCSV, calculateVeloReadiness, calculateStandardReadiness } from '../../../services/wellnessService';
 import { exportComponentAsImage } from '../../../lib/chartExport';
 import { cn } from '../../../lib/utils';
+import { METRIC_COLORS } from '../../../constants/metricColors';
 
 interface SleepAnalysisProps {
   data: SleepMetric[];
@@ -100,7 +101,13 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
           >
             {data.length === 0 ? (
               <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-orange-500/10 flex items-center justify-center text-orange-500">
+                <div
+                  className="w-12 h-12 rounded-full flex items-center justify-center"
+                  style={{
+                    backgroundColor: `${METRIC_COLORS.sleepQuality.hex}1a`,
+                    color: METRIC_COLORS.sleepQuality.hex,
+                  }}
+                >
                   <Moon className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
@@ -117,11 +124,11 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Latest Quality</span>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-black text-app-text">{latest?.score || '--'}</span>
+                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.sleepQuality.hex }}>{latest?.score || '--'}</span>
                       <span className={cn(
                         "text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase",
-                        (latest?.score || 0) >= 80 ? "bg-green-500/10 text-green-500" : 
-                        (latest?.score || 0) >= 60 ? "bg-orange-500/10 text-orange-500" : "bg-red-500/10 text-red-500"
+                        (latest?.score || 0) >= 80 ? "bg-green-500/10 text-green-600 dark:text-green-400" : 
+                        (latest?.score || 0) >= 60 ? "bg-orange-500/10 text-orange-600 dark:text-orange-400" : "bg-red-500/10 text-red-600 dark:text-red-400"
                       )}>
                         {latest?.quality || 'N/A'}
                       </span>
@@ -145,7 +152,7 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
                       )}
                     </div>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-xl font-black text-app-text text-red-500">{displayRhr || '--'}</span>
+                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.restingHeartRate.hex }}>{displayRhr || '--'}</span>
                       <span className="text-[9px] font-bold text-app-muted uppercase">BPM</span>
                     </div>
                   </div>
@@ -154,10 +161,14 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
                       {aiSettings.useExperimentalReadiness ? 'Velo-Readiness Score' : 'Readiness Score'}
                     </span>
                     <div className="flex items-baseline gap-1">
-                      <span className={cn(
-                        "text-xl font-black text-app-text",
-                        aiSettings.useExperimentalReadiness ? "text-yellow-400" : "text-cyan-500"
-                      )}>
+                      <span
+                        className="text-xl font-black"
+                        style={{
+                          color: aiSettings.useExperimentalReadiness
+                            ? METRIC_COLORS.veloReadiness.hex
+                            : METRIC_COLORS.standardReadiness.hex,
+                        }}
+                      >
                         {aiSettings.useExperimentalReadiness 
                           ? (veloReadiness?.score || '--')
                           : (standardReadiness || '--')

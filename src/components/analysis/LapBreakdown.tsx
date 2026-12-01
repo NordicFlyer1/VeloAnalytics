@@ -7,6 +7,7 @@ import { cn } from '../../lib/utils';
 import { exportToCSV } from '../../lib/csvExport';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { formatPace, speedToPaceSecPerKm } from '../../services/sportUtils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface LapBreakdownProps {
   isLapsExpanded: boolean;
@@ -190,7 +191,7 @@ export const LapBreakdown: React.FC<LapBreakdownProps> = ({
                             </td>
                           </>
                         ) : (
-                          <td className="py-4 text-xs font-bold text-cyan-500">
+                          <td className="py-4 text-xs font-bold" style={{ color: METRIC_COLORS.pace.hex }}>
                             {formatLapPace(lap.avgSpeed)}
                           </td>
                         )}
@@ -240,7 +241,7 @@ export const LapBreakdown: React.FC<LapBreakdownProps> = ({
                           <>
                             <div className="space-y-0.5">
                               <span className="text-[9px] uppercase tracking-widest text-app-muted font-bold">Avg Pace</span>
-                              <div className="text-[11px] font-bold text-cyan-500 tracking-tight tabular-nums">{formatLapPace(lap.avgSpeed)} <span className="text-[8px] opacity-60">{paceHeaderUnit}</span></div>
+                              <div className="text-[11px] font-bold tracking-tight tabular-nums" style={{ color: METRIC_COLORS.pace.hex }}>{formatLapPace(lap.avgSpeed)} <span className="text-[8px] opacity-60">{paceHeaderUnit}</span></div>
                             </div>
                             <div className="space-y-0.5">
                               <span className="text-[9px] uppercase tracking-widest text-app-muted font-bold">Speed</span>

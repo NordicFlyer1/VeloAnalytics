@@ -211,7 +211,8 @@ export const Header: React.FC<HeaderProps> = ({
               <button 
                 onClick={() => setShowAboutModal(true)}
                 className="p-1.5 sm:p-2 hover:bg-app-card rounded-full transition-colors text-app-muted hover:text-orange-500"
-                title="About"
+                title="Help"
+                aria-label="Help"
               >
                 <BookOpen className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
               </button>

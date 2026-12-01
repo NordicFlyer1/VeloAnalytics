@@ -25,6 +25,7 @@ import { CyclingDataPoint, ActivitySummary } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { exportToCSV } from '../../lib/csvExport';
 import { cn } from '../../lib/utils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 const ReferenceLineAny = ReferenceLine as any;
 
@@ -556,7 +557,7 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
             <div ref={chartAreaRef} className="flex flex-col border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/20 mt-2">
               {activeDynamicsMetrics.map((metricKey, idx) => {
                 const isLast = idx === activeDynamicsMetrics.length - 1;
-                const cfg = dynamicsMetricsConfig[metricKey] || { label: metricKey, color: '#f97316', unit: '' };
+                const cfg = dynamicsMetricsConfig[metricKey] || { label: metricKey, color: METRIC_COLORS.power.hex, unit: '' };
 
                 // 1. Rider Position Track (Special discrete Seated/Standing bar)
                 if (metricKey === 'riderPosition') {
@@ -568,15 +569,22 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
-                          <div className="w-1.5 h-3 rounded-full bg-cyan-400" />
+                          <div className="w-1.5 h-3 rounded-full" style={{ backgroundColor: METRIC_COLORS.riderPosition.hex }} />
                           <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-app-muted">
                             RIDER POSITION
                           </span>
                           {currentPos && (
-                            <span className={cn(
-                              "text-xs font-mono font-bold px-2 py-0.5 rounded-full uppercase ml-2",
-                              currentPos === 'standing' ? "bg-orange-500/20 text-orange-400" : "bg-cyan-500/20 text-cyan-400"
-                            )}>
+                            <span
+                              className="text-xs font-mono font-bold px-2 py-0.5 rounded-full uppercase ml-2"
+                              style={{
+                                backgroundColor: currentPos === 'standing'
+                                  ? `${METRIC_COLORS.riderStanding.hex}26`
+                                  : `${METRIC_COLORS.riderPosition.hex}26`,
+                                color: currentPos === 'standing'
+                                  ? METRIC_COLORS.riderStanding.hex
+                                  : METRIC_COLORS.riderPosition.hex
+                              }}
+                            >
                               {currentPos}
                             </span>
                           )}
@@ -600,11 +608,11 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                           return (
                             <div 
                               key={pIdx} 
-                              className={cn(
-                                "flex-1 h-full transition-colors",
-                                isStanding ? "bg-orange-500 hover:bg-orange-400" : "bg-cyan-500 hover:bg-cyan-400"
-                              )}
-                              style={{ opacity: isStanding ? 0.95 : 0.75 }}
+                              className="flex-1 h-full transition-colors hover:opacity-100"
+                              style={{
+                                backgroundColor: isStanding ? METRIC_COLORS.riderStanding.hex : METRIC_COLORS.riderPosition.hex,
+                                opacity: isStanding ? 0.95 : 0.75
+                              }}
                             />
                           );
                         })}
@@ -620,10 +628,10 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
 
                       <div className="flex items-center justify-between text-[9px] font-bold text-app-muted mt-1 uppercase tracking-wider">
                         <span className="flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-cyan-500 inline-block" /> Seated
+                          <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: METRIC_COLORS.riderPosition.hex }} /> Seated
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-orange-500 inline-block" /> Standing
+                          <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: METRIC_COLORS.riderStanding.hex }} /> Standing
                         </span>
                       </div>
                     </div>
@@ -957,10 +965,17 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                     <div className="flex items-center justify-between text-[10px] text-app-muted border-b border-app-border/40 pb-1 font-mono">
                                       <span>{xAxisMode === 'distance' ? distStr : timeStr}</span>
                                       {p.riderPosition && (
-                                        <span className={cn(
-                                          "px-1.5 py-0.2 rounded uppercase font-bold text-[9px]",
-                                          p.riderPosition === 'standing' ? "bg-orange-500/20 text-orange-400" : "bg-cyan-500/20 text-cyan-400"
-                                        )}>
+                                        <span
+                                          className="px-1.5 py-0.2 rounded uppercase font-bold text-[9px]"
+                                          style={{
+                                            backgroundColor: p.riderPosition === 'standing'
+                                              ? `${METRIC_COLORS.riderStanding.hex}26`
+                                              : `${METRIC_COLORS.riderPosition.hex}26`,
+                                            color: p.riderPosition === 'standing'
+                                              ? METRIC_COLORS.riderStanding.hex
+                                              : METRIC_COLORS.riderPosition.hex
+                                          }}
+                                        >
                                           {p.riderPosition}
                                         </span>
                                       )}
@@ -998,7 +1013,7 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                               yAxisId={metricKey}
                               type="monotone"
                               dataKey="trendBalance"
-                              stroke="#d946ef"
+                              stroke={METRIC_COLORS.leftRightBalance.hex}
                               strokeWidth={1.5}
                               strokeDasharray="4 4"
                               dot={false}
@@ -1012,7 +1027,7 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                               yAxisId={metricKey}
                               type="monotone"
                               dataKey="trendLeftPco"
-                              stroke="#ef4444"
+                              stroke={METRIC_COLORS.pcoLeft.hex}
                               strokeWidth={1.5}
                               strokeDasharray="4 4"
                               dot={false}
@@ -1026,7 +1041,7 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                               yAxisId={metricKey}
                               type="monotone"
                               dataKey="trendRightPco"
-                              stroke="#f59e0b"
+                              stroke={METRIC_COLORS.pcoRight.hex}
                               strokeWidth={1.5}
                               strokeDasharray="4 4"
                               dot={false}
@@ -1041,7 +1056,7 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="trendLeftPPStart"
-                                stroke="#22c55e"
+                                stroke={METRIC_COLORS.leftPedal.hex}
                                 strokeWidth={1.5}
                                 strokeDasharray="4 4"
                                 dot={false}
@@ -1053,7 +1068,7 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="trendRightPPStart"
-                                stroke="#38bdf8"
+                                stroke={METRIC_COLORS.rightPedal.hex}
                                 strokeWidth={1.5}
                                 strokeDasharray="4 4"
                                 dot={false}
@@ -1069,7 +1084,7 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="trendLeftPPEnd"
-                                stroke="#22c55e"
+                                stroke={METRIC_COLORS.leftPedal.hex}
                                 strokeWidth={1.5}
                                 strokeDasharray="4 4"
                                 dot={false}
@@ -1081,7 +1096,7 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="trendRightPPEnd"
-                                stroke="#38bdf8"
+                                stroke={METRIC_COLORS.rightPedal.hex}
                                 strokeWidth={1.5}
                                 strokeDasharray="4 4"
                                 dot={false}
@@ -1098,17 +1113,17 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                               yAxisId={metricKey}
                               type="monotone"
                               dataKey="leftRightBalance"
-                              stroke="#d946ef"
+                              stroke={METRIC_COLORS.leftRightBalance.hex}
                               strokeWidth={0}
                               dot={colorMode === 'power' 
                                 ? (props: any) => {
                                     const { cx, cy, payload } = props;
                                     if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                    return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#d946ef'} fillOpacity={0.85} stroke="none" />;
+                                    return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.leftRightBalance.hex} fillOpacity={0.85} stroke="none" />;
                                   }
-                                : { r: 2.5, fill: '#d946ef', fillOpacity: 0.75, strokeWidth: 0 }
+                                : { r: 2.5, fill: METRIC_COLORS.leftRightBalance.hex, fillOpacity: 0.75, strokeWidth: 0 }
                               }
-                              activeDot={{ r: 5, fill: '#d946ef', fillOpacity: 1 }}
+                              activeDot={{ r: 5, fill: METRIC_COLORS.leftRightBalance.hex, fillOpacity: 1 }}
                               isAnimationActive={false}
                               connectNulls={false}
                             />
@@ -1117,17 +1132,17 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                               yAxisId={metricKey}
                               type="monotone"
                               dataKey="leftPco"
-                              stroke="#ef4444"
+                              stroke={METRIC_COLORS.pcoLeft.hex}
                               strokeWidth={0}
                               dot={colorMode === 'power' 
                                 ? (props: any) => {
                                     const { cx, cy, payload } = props;
                                     if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                    return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#ef4444'} fillOpacity={0.85} stroke="none" />;
+                                    return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.pcoLeft.hex} fillOpacity={0.85} stroke="none" />;
                                   }
-                                : { r: 2.5, fill: '#ef4444', fillOpacity: 0.75, strokeWidth: 0 }
+                                : { r: 2.5, fill: METRIC_COLORS.pcoLeft.hex, fillOpacity: 0.75, strokeWidth: 0 }
                               }
-                              activeDot={{ r: 5, fill: '#ef4444', fillOpacity: 1 }}
+                              activeDot={{ r: 5, fill: METRIC_COLORS.pcoLeft.hex, fillOpacity: 1 }}
                               isAnimationActive={false}
                               connectNulls={false}
                             />
@@ -1136,17 +1151,17 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                               yAxisId={metricKey}
                               type="monotone"
                               dataKey="rightPco"
-                              stroke="#f59e0b"
+                              stroke={METRIC_COLORS.pcoRight.hex}
                               strokeWidth={0}
                               dot={colorMode === 'power' 
                                 ? (props: any) => {
                                     const { cx, cy, payload } = props;
                                     if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                    return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#f59e0b'} fillOpacity={0.85} stroke="none" />;
+                                    return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.pcoRight.hex} fillOpacity={0.85} stroke="none" />;
                                   }
-                                : { r: 2.5, fill: '#f59e0b', fillOpacity: 0.75, strokeWidth: 0 }
+                                : { r: 2.5, fill: METRIC_COLORS.pcoRight.hex, fillOpacity: 0.75, strokeWidth: 0 }
                               }
-                              activeDot={{ r: 5, fill: '#f59e0b', fillOpacity: 1 }}
+                              activeDot={{ r: 5, fill: METRIC_COLORS.pcoRight.hex, fillOpacity: 1 }}
                               isAnimationActive={false}
                               connectNulls={false}
                             />
@@ -1156,17 +1171,17 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="chartLeftPowerPhaseStart"
-                                stroke="#22c55e"
+                                stroke={METRIC_COLORS.leftPedal.hex}
                                 strokeWidth={0}
                                 dot={colorMode === 'power' 
                                   ? (props: any) => {
                                       const { cx, cy, payload } = props;
                                       if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#22c55e'} fillOpacity={0.85} stroke="none" />;
+                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.leftPedal.hex} fillOpacity={0.85} stroke="none" />;
                                     }
-                                  : { r: 2.5, fill: '#22c55e', fillOpacity: 0.8, strokeWidth: 0 }
+                                  : { r: 2.5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 0.8, strokeWidth: 0 }
                                 }
-                                activeDot={{ r: 5, fill: '#22c55e', fillOpacity: 1 }}
+                                activeDot={{ r: 5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 1 }}
                                 isAnimationActive={false}
                                 connectNulls={false}
                               />
@@ -1174,17 +1189,17 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="chartRightPowerPhaseStart"
-                                stroke="#38bdf8"
+                                stroke={METRIC_COLORS.rightPedal.hex}
                                 strokeWidth={0}
                                 dot={colorMode === 'power' 
                                   ? (props: any) => {
                                       const { cx, cy, payload } = props;
                                       if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#38bdf8'} fillOpacity={0.85} stroke="none" />;
+                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.rightPedal.hex} fillOpacity={0.85} stroke="none" />;
                                     }
-                                  : { r: 2.5, fill: '#38bdf8', fillOpacity: 0.8, strokeWidth: 0 }
+                                  : { r: 2.5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 0.8, strokeWidth: 0 }
                                 }
-                                activeDot={{ r: 5, fill: '#38bdf8', fillOpacity: 1 }}
+                                activeDot={{ r: 5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 1 }}
                                 isAnimationActive={false}
                                 connectNulls={false}
                               />
@@ -1195,17 +1210,17 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="chartLeftPowerPhaseEnd"
-                                stroke="#22c55e"
+                                stroke={METRIC_COLORS.leftPedal.hex}
                                 strokeWidth={0}
                                 dot={colorMode === 'power' 
                                   ? (props: any) => {
                                       const { cx, cy, payload } = props;
                                       if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#22c55e'} fillOpacity={0.85} stroke="none" />;
+                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.leftPedal.hex} fillOpacity={0.85} stroke="none" />;
                                     }
-                                  : { r: 2.5, fill: '#22c55e', fillOpacity: 0.8, strokeWidth: 0 }
+                                  : { r: 2.5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 0.8, strokeWidth: 0 }
                                 }
-                                activeDot={{ r: 5, fill: '#22c55e', fillOpacity: 1 }}
+                                activeDot={{ r: 5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 1 }}
                                 isAnimationActive={false}
                                 connectNulls={false}
                               />
@@ -1213,17 +1228,17 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="chartRightPowerPhaseEnd"
-                                stroke="#38bdf8"
+                                stroke={METRIC_COLORS.rightPedal.hex}
                                 strokeWidth={0}
                                 dot={colorMode === 'power' 
                                   ? (props: any) => {
                                       const { cx, cy, payload } = props;
                                       if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#38bdf8'} fillOpacity={0.85} stroke="none" />;
+                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.rightPedal.hex} fillOpacity={0.85} stroke="none" />;
                                     }
-                                  : { r: 2.5, fill: '#38bdf8', fillOpacity: 0.8, strokeWidth: 0 }
+                                  : { r: 2.5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 0.8, strokeWidth: 0 }
                                 }
-                                activeDot={{ r: 5, fill: '#38bdf8', fillOpacity: 1 }}
+                                activeDot={{ r: 5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 1 }}
                                 isAnimationActive={false}
                                 connectNulls={false}
                               />
@@ -1234,34 +1249,34 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="leftTorqueEffectiveness"
-                                stroke="#22c55e"
+                                stroke={METRIC_COLORS.leftPedal.hex}
                                 strokeWidth={0}
                                 dot={colorMode === 'power' 
                                   ? (props: any) => {
                                       const { cx, cy, payload } = props;
                                       if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#22c55e'} fillOpacity={0.85} stroke="none" />;
+                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.leftPedal.hex} fillOpacity={0.85} stroke="none" />;
                                     }
-                                  : { r: 2.5, fill: '#22c55e', fillOpacity: 0.75, strokeWidth: 0 }
+                                  : { r: 2.5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }
                                 }
-                                activeDot={{ r: 5, fill: '#22c55e', fillOpacity: 1 }}
+                                activeDot={{ r: 5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 1 }}
                                 isAnimationActive={false}
                               />
                               <Line
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="rightTorqueEffectiveness"
-                                stroke="#38bdf8"
+                                stroke={METRIC_COLORS.rightPedal.hex}
                                 strokeWidth={0}
                                 dot={colorMode === 'power' 
                                   ? (props: any) => {
                                       const { cx, cy, payload } = props;
                                       if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#38bdf8'} fillOpacity={0.85} stroke="none" />;
+                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.rightPedal.hex} fillOpacity={0.85} stroke="none" />;
                                     }
-                                  : { r: 2.5, fill: '#38bdf8', fillOpacity: 0.75, strokeWidth: 0 }
+                                  : { r: 2.5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }
                                 }
-                                activeDot={{ r: 5, fill: '#38bdf8', fillOpacity: 1 }}
+                                activeDot={{ r: 5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 1 }}
                                 isAnimationActive={false}
                               />
                             </>
@@ -1271,34 +1286,34 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="leftPedalSmoothness"
-                                stroke="#22c55e"
+                                stroke={METRIC_COLORS.leftPedal.hex}
                                 strokeWidth={0}
                                 dot={colorMode === 'power' 
                                   ? (props: any) => {
                                       const { cx, cy, payload } = props;
                                       if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#22c55e'} fillOpacity={0.85} stroke="none" />;
+                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.leftPedal.hex} fillOpacity={0.85} stroke="none" />;
                                     }
-                                  : { r: 2.5, fill: '#22c55e', fillOpacity: 0.75, strokeWidth: 0 }
+                                  : { r: 2.5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }
                                 }
-                                activeDot={{ r: 5, fill: '#22c55e', fillOpacity: 1 }}
+                                activeDot={{ r: 5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 1 }}
                                 isAnimationActive={false}
                               />
                               <Line
                                 yAxisId={metricKey}
                                 type="monotone"
                                 dataKey="rightPedalSmoothness"
-                                stroke="#38bdf8"
+                                stroke={METRIC_COLORS.rightPedal.hex}
                                 strokeWidth={0}
                                 dot={colorMode === 'power' 
                                   ? (props: any) => {
                                       const { cx, cy, payload } = props;
                                       if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
-                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || '#38bdf8'} fillOpacity={0.85} stroke="none" />;
+                                      return <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={2.5} fill={payload.strokePowerColor || METRIC_COLORS.rightPedal.hex} fillOpacity={0.85} stroke="none" />;
                                     }
-                                  : { r: 2.5, fill: '#38bdf8', fillOpacity: 0.75, strokeWidth: 0 }
+                                  : { r: 2.5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }
                                 }
-                                activeDot={{ r: 5, fill: '#38bdf8', fillOpacity: 1 }}
+                                activeDot={{ r: 5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 1 }}
                                 isAnimationActive={false}
                               />
                             </>

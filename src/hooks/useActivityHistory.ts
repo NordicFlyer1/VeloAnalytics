@@ -222,8 +222,8 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
 
   const rolling90DayBestCurve = useMemo(() => {
     if (history.length === 0) return [];
-    const ninetyDaysAgo = subDays(new Date(), 90);
-    const recentHistory = history.filter(h => new Date(h.date) >= ninetyDaysAgo && ((h.sportCategory || 'cycling') === 'cycling' || (h.avgPower || 0) > 0));
+    const ninetyDaysAgoStr = formatLocalDate(subDays(new Date(), 90));
+    const recentHistory = history.filter(h => h.date >= ninetyDaysAgoStr && ((h.sportCategory || 'cycling') === 'cycling' || (h.avgPower || 0) > 0));
     
     const durations = [1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600];
     return durations.map(d => {
@@ -276,29 +276,25 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
       for (let i = 11; i >= 0; i--) {
         const d = new Date(now);
         d.setDate(d.getDate() - (i * 7));
-        const weekStart = new Date(d);
-        weekStart.setDate(d.getDate() - d.getDay());
-        const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 6);
-        const weekActivities = scoped.filter(h => {
-          const ad = new Date(h.date);
-          return ad >= weekStart && ad <= weekEnd;
-        });
+        const weekStart = startOfWeek(d, { weekStartsOn: 1 });
+        const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+        const weekStartStr = formatLocalDate(weekStart);
+        const weekEndStr = formatLocalDate(weekEnd);
+        const weekActivities = scoped.filter(h => h.date >= weekStartStr && h.date <= weekEndStr);
         data.push(summarizeLoadBucket(`W${format(weekStart, 'w')}`, weekActivities));
       }
     } else if (trainingLoadRange === 'monthly') {
       for (let i = 11; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const monthActivities = scoped.filter(h => {
-          const ad = new Date(h.date);
-          return ad.getMonth() === d.getMonth() && ad.getFullYear() === d.getFullYear();
-        });
+        const monthPrefix = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const monthActivities = scoped.filter(h => h.date.startsWith(monthPrefix));
         data.push(summarizeLoadBucket(format(d, 'MMM'), monthActivities));
       }
     } else {
       for (let i = 4; i >= 0; i--) {
         const year = now.getFullYear() - i;
-        const yearActivities = scoped.filter(h => new Date(h.date).getFullYear() === year);
+        const yearPrefix = `${year}-`;
+        const yearActivities = scoped.filter(h => h.date.startsWith(yearPrefix));
         data.push(summarizeLoadBucket(year.toString(), yearActivities));
       }
     }
@@ -317,10 +313,9 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
         d.setDate(d.getDate() - (i * 7));
         const weekStart = startOfWeek(d, { weekStartsOn: 1 });
         const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-        const weekActivities = scoped.filter(h => {
-          const ad = new Date(h.date);
-          return ad >= weekStart && ad <= weekEnd;
-        });
+        const weekStartStr = formatLocalDate(weekStart);
+        const weekEndStr = formatLocalDate(weekEnd);
+        const weekActivities = scoped.filter(h => h.date >= weekStartStr && h.date <= weekEndStr);
         data.push({
           label: `W${format(weekStart, 'w')}`,
           distance: weekActivities.reduce((sum, a) => sum + (a.distance || 0), 0),
@@ -331,10 +326,8 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     } else if (volumeTrendsRange === 'monthly') {
       for (let i = 11; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const monthActivities = scoped.filter(h => {
-          const ad = new Date(h.date);
-          return ad.getMonth() === d.getMonth() && ad.getFullYear() === d.getFullYear();
-        });
+        const monthPrefix = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const monthActivities = scoped.filter(h => h.date.startsWith(monthPrefix));
         data.push({
           label: format(d, 'MMM'),
           distance: monthActivities.reduce((sum, a) => sum + (a.distance || 0), 0),
@@ -345,7 +338,8 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     } else {
       for (let i = 4; i >= 0; i--) {
         const year = now.getFullYear() - i;
-        const yearActivities = scoped.filter(h => new Date(h.date).getFullYear() === year);
+        const yearPrefix = `${year}-`;
+        const yearActivities = scoped.filter(h => h.date.startsWith(yearPrefix));
         data.push({
           label: year.toString(),
           distance: yearActivities.reduce((sum, a) => sum + (a.distance || 0), 0),
@@ -364,7 +358,8 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
     const summary: Record<string, { date: Date, bikeScore: number, label: string }> = {};
 
     sortedHistory.forEach(h => {
-      const date = new Date(h.date);
+      const [y, m, d] = h.date.split('-').map(Number);
+      const date = new Date(y, (m || 1) - 1, d || 1);
       let key = '';
       let label = '';
       let startOfPeriod: Date;

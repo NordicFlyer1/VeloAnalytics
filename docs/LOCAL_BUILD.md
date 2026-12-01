@@ -48,7 +48,7 @@ Depending on your operating system, install the platform build tools:
 
 ### Recommended: Pre-Configured Templates
 
-This repository includes ready-to-use Tauri v2 configuration templates (`v2.0.0`, identical to those used by `.github/workflows/release.yml` for macOS Apple Silicon/Intel, Windows, and Linux builds) under `native-macos/src-tauri-templates/`. Copy them into your `src-tauri` directory:
+This repository includes ready-to-use Tauri v2 configuration templates (`v2.0.1`, identical to those used by `.github/workflows/release.yml` for macOS Apple Silicon/Intel, Windows, and Linux builds) under `native-macos/src-tauri-templates/`. Copy them into your `src-tauri` directory:
 
 ```bash
 mkdir -p src-tauri/src src-tauri/capabilities

@@ -591,13 +591,49 @@ export function normalizeFitData(
   let lastPedalingTimeMs = 0;
   let currentRiderPosition: 'seated' | 'standing' = 'seated';
 
+  const defaultFallbackBaseMs = session?.start_time
+    ? parseTimestamp(session.start_time, 0).getTime()
+    : Date.now();
+  let lastValidRecordTimeMs: number | null = null;
+
+  const pickFinite = (...vals: any[]): number | undefined => {
+    for (const v of vals) {
+      if (typeof v === 'number' && Number.isFinite(v)) return v;
+    }
+    return undefined;
+  };
+
+  const toDegreesCoord = (val: any, isLat: boolean): number | undefined => {
+    if (typeof val !== 'number' || !Number.isFinite(val)) return undefined;
+    const limit = isLat ? 90 : 180;
+    if (Math.abs(val) <= limit) return val;
+    // Fallback if parser left raw FIT semicircles unconverted
+    const converted = val * (180 / 2147483648);
+    return Math.abs(converted) <= limit ? converted : undefined;
+  };
+
   const points: CyclingDataPoint[] = validRecords.map((r: any, idx: number) => {
-    const recordTime = parseTimestamp(r.timestamp, idx);
+    const rawHasTs = r.timestamp !== undefined && r.timestamp !== null;
+    const recordTime = rawHasTs
+      ? parseTimestamp(r.timestamp, idx)
+      : new Date((lastValidRecordTimeMs ?? defaultFallbackBaseMs) + (lastValidRecordTimeMs !== null ? 1000 : idx * 1000));
     const recordTimeMs = recordTime.getTime();
+    if (Number.isFinite(recordTimeMs)) {
+      lastValidRecordTimeMs = recordTimeMs;
+    }
+
+    const rawPower = pickFinite(r.power, r.Power);
+    const rawCadence = pickFinite(r.cadence, r.cadence256, r.running_cadence);
+    const fracCadence = typeof r.fractional_cadence === 'number' && Number.isFinite(r.fractional_cadence) && r.fractional_cadence >= 0 && r.fractional_cadence < 1
+      ? r.fractional_cadence
+      : 0;
+    const resolvedCadence = rawCadence !== undefined
+      ? (r.cadence !== undefined ? Math.round((rawCadence + fracCadence) * 10) / 10 : rawCadence)
+      : undefined;
 
     // Check active pedaling state
-    const isCadencePositive = typeof r.cadence === 'number' && r.cadence > 0;
-    const isPowerPositive = typeof r.power === 'number' && r.power > 0;
+    const isCadencePositive = typeof resolvedCadence === 'number' && resolvedCadence > 0;
+    const isPowerPositive = typeof rawPower === 'number' && rawPower > 0;
     const isActivelyPedaling = isCadencePositive || isPowerPositive;
 
     // Power Phase parsing
@@ -723,17 +759,32 @@ export function normalizeFitData(
       lastActiveRightPPPEnd = undefined;
     }
 
+    const rawAltitude = pickFinite(r.enhanced_altitude, r.altitude);
+    const validAltitude = rawAltitude !== undefined && rawAltitude > -450 && rawAltitude < 12000 ? rawAltitude : undefined;
+
+    const rawSpeed = pickFinite(r.enhanced_speed, r.speed);
+    const validSpeed = rawSpeed !== undefined && rawSpeed >= 0 && rawSpeed < 200 ? rawSpeed : undefined;
+
+    const rawDistance = pickFinite(r.distance, r.total_distance);
+    const validDistance = rawDistance !== undefined && rawDistance >= 0 ? rawDistance : undefined;
+
+    const rawGrade = pickFinite(r.grade);
+    const validSlope = rawGrade !== undefined && rawGrade >= -50 && rawGrade <= 50
+      ? Math.max(-40, Math.min(40, rawGrade))
+      : undefined;
+
     return {
       timestamp: recordTime,
-      power: typeof r.power === 'number' && Number.isFinite(r.power) ? r.power : undefined,
-      heartRate: typeof r.heart_rate === 'number' && Number.isFinite(r.heart_rate) ? r.heart_rate : undefined,
-      cadence: typeof r.cadence === 'number' && Number.isFinite(r.cadence) ? r.cadence : undefined,
-      speed: typeof r.speed === 'number' && Number.isFinite(r.speed) ? r.speed : undefined,
-      distance: typeof r.distance === 'number' && Number.isFinite(r.distance) ? r.distance : undefined,
-      altitude: typeof r.altitude === 'number' && Number.isFinite(r.altitude) ? r.altitude : undefined,
-      latitude: typeof r.position_lat === 'number' && Number.isFinite(r.position_lat) ? r.position_lat : undefined,
-      longitude: typeof r.position_long === 'number' && Number.isFinite(r.position_long) ? r.position_long : undefined,
-      temperature: typeof r.temperature === 'number' && Number.isFinite(r.temperature) ? r.temperature : undefined,
+      power: rawPower,
+      heartRate: pickFinite(r.heart_rate, r.heartRate),
+      cadence: resolvedCadence,
+      speed: validSpeed,
+      distance: validDistance,
+      altitude: validAltitude,
+      latitude: toDegreesCoord(r.position_lat ?? r.latitude, true),
+      longitude: toDegreesCoord(r.position_long ?? r.longitude, false),
+      slope: validSlope,
+      temperature: pickFinite(r.temperature, r.temp),
       leftRightBalance: bal,
       // Cycling Dynamics
       leftPco: lp,
@@ -746,12 +797,12 @@ export function normalizeFitData(
       rightPowerPhaseEnd: rppe,
       rightPowerPhasePeakStart: rppps,
       rightPowerPhasePeakEnd: rpppe,
-      leftTorqueEffectiveness: typeof r.left_torque_effectiveness === 'number' && Number.isFinite(r.left_torque_effectiveness) ? r.left_torque_effectiveness : undefined,
-      rightTorqueEffectiveness: typeof r.right_torque_effectiveness === 'number' && Number.isFinite(r.right_torque_effectiveness) ? r.right_torque_effectiveness : undefined,
-      leftPedalSmoothness: typeof r.left_pedal_smoothness === 'number' && Number.isFinite(r.left_pedal_smoothness) ? r.left_pedal_smoothness : undefined,
-      rightPedalSmoothness: typeof r.right_pedal_smoothness === 'number' && Number.isFinite(r.right_pedal_smoothness) ? r.right_pedal_smoothness : undefined,
-      respirationRate: typeof r.enhanced_respiration_rate === 'number' ? r.enhanced_respiration_rate : (typeof r.respiration_rate === 'number' ? r.respiration_rate : undefined),
-      stamina: typeof r.stamina === 'number' ? r.stamina : undefined,
+      leftTorqueEffectiveness: pickFinite(r.left_torque_effectiveness),
+      rightTorqueEffectiveness: pickFinite(r.right_torque_effectiveness),
+      leftPedalSmoothness: pickFinite(r.left_pedal_smoothness),
+      rightPedalSmoothness: pickFinite(r.right_pedal_smoothness),
+      respirationRate: pickFinite(r.enhanced_respiration_rate, r.respiration_rate),
+      stamina: pickFinite(r.stamina),
       riderPosition: (positionEvents.length > 0 || rawPos !== undefined) ? currentRiderPosition : undefined,
     };
   });

@@ -14,6 +14,7 @@ import {
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
 import { ActivitySummary, PowerCurvePoint } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface PowerCurveAnalysisProps {
   isPowerCurveExpanded: boolean;
@@ -168,7 +169,7 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
                         color: 'var(--app-muted)' 
                       }}
                     />
-                    <Line type="monotone" dataKey="current" name="CURRENT ACTIVITY" stroke="#f97316" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                    <Line type="monotone" dataKey="current" name="CURRENT ACTIVITY" stroke={METRIC_COLORS.power.hex} strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                     <Line type="monotone" dataKey="allTime" name="ALL-TIME BEST" stroke={theme === 'dark' ? '#f8fafc' : '#1e293b'} strokeWidth={1.5} strokeDasharray="3 3" dot={false} />
                     <Line type="monotone" dataKey="ninetyDay" name="90-DAY BEST" stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="5 5" dot={false} />
                     

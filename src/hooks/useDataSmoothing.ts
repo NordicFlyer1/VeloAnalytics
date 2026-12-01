@@ -67,13 +67,15 @@ export const useDataSmoothing = (data: CyclingDataPoint[], smoothingWindow: numb
       const currentEnd = Math.min(data.length - 1, i + halfWindow);
       const windowSize = currentEnd - currentStart + 1;
 
+      const smoothedSpeed = sumSpeed / windowSize;
       // Note: Cycling dynamics (balance, PCO, Power Phase, Torque Effectiveness, Pedal Smoothness)
       // are stroke-level biomechanical telemetry and MUST NEVER be flattened by rolling time-window smoothing.
       // They are passed through directly as raw instantaneous points matching Garmin Connect.
       result[i] = {
         ...data[i],
         power: sumPower / windowSize,
-        speed: sumSpeed / windowSize,
+        speed: smoothedSpeed,
+        pace: smoothedSpeed > 0.5 ? (60 / smoothedSpeed) : data[i].pace,
         slope: sumSlope / windowSize,
         heartRate: hrCount > 0 ? sumHR / hrCount : data[i].heartRate,
         cadence: cadenceCount > 0 ? sumCadence / cadenceCount : data[i].cadence

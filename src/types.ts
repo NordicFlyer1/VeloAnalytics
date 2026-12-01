@@ -360,6 +360,7 @@ export interface AISettings {
   openWeatherMapApiKey?: string;
   autoSpeakResponses?: boolean;
   voiceRate?: number;
+  preferredVoiceURI?: string;
   multisportCoaching?: MultisportCoachingContext;
 }
 

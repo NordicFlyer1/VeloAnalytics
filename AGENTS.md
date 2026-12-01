@@ -89,27 +89,70 @@ This document serves as the authoritative source of truth ("Design Bible") for t
 ---
 
 ## 11. Metric Color Palette
-- **Power:** Orange (`#f97316`)
-- **W' Balance:** Purple (`#a855f7`)
-- **Heart Rate:** Red (`#ef4444`)
-- **Cadence:** Green (`#22c55e`)
-- **Speed:** Cyan (`#06b6d4`)
-- **Altitude:** Amber (`#f59e0b`)
-- **Slope:** Slate (`#64748b`)
-- **HRV:** Indigo (`#6366f1`)
-- **PulseOX:** Fuchsia (`#d946ef`)
-- **Respiration:** Emerald (`#10b981`)
-- **Left Pedal / Power Phase:** Sky Blue (`#38bdf8`)
-- **Right Pedal / Power Phase:** Rose (`#fb7185`)
-- **Platform Center Offset (PCO):** Teal (`#14b8a6`)
-- **Peak Power Phase:** Amber (`#fbbf24`)
+All metric colors are defined in `src/constants/metricColors.ts` (`METRIC_COLORS`) with globally unique hex values legible in both Light (`#f8f9fa`) and Dark (`#0a0a0a`) themes.
+
+- **Core Ride & Multisport Telemetry:**
+  - **Power:** Orange (`#f97316`)
+  - **W' Balance:** Purple (`#a855f7`)
+  - **Heart Rate:** Red (`#ef4444`)
+  - **Cadence / Stroke Rate:** Green (`#22c55e`)
+  - **Speed:** Cyan (`#06b6d4`)
+  - **Pace (Run / Swim / Row / Ski):** Cobalt Blue (`#2563eb`)
+  - **Altitude:** Amber (`#f59e0b`)
+  - **Slope:** Slate (`#64748b`)
+  - **Efficiency Factor (EF):** Deep Pink (`#be185d`)
+  - **Pace Efficiency (Pace EF):** Orchid Purple (`#9333ea`)
+  - **Aerobic / Pace Decoupling:** Plum (`#a21caf`)
+  - **Calories:** Rust Orange (`#c2410c`)
+  - **Temperature:** Warm Stone (`#78716c`)
+- **Cycling Dynamics:**
+  - **Left Pedal / Power Phase:** Sky Blue (`#38bdf8`)
+  - **Right Pedal / Power Phase:** Rose (`#fb7185`)
+  - **Peak Power Phase:** Amber Gold (`#fbbf24`)
+  - **Platform Center Offset (PCO Left):** Teal (`#14b8a6`)
+  - **Platform Center Offset (PCO Right):** Deep Teal (`#0d9488`)
+  - **L/R Balance:** Magenta (`#c026d3`)
+  - **Power Phase Start:** Azure (`#0284c7`)
+  - **Power Phase End:** Crimson Rose (`#e11d48`)
+  - **Torque Effectiveness:** Lime (`#65a30d`)
+  - **Pedal Smoothness:** Violet (`#8b5cf6`)
+  - **Rider Position (Seated):** Cool Slate (`#94a3b8`)
+  - **Rider Position (Standing):** Tangelo (`#e85d04`)
+- **Training Load, Volume & Multisport:**
+  - **Training Stress (`BikeScore™` / `HRSS` / `PaceLoad` / `sRPE`):** Electric Violet (`#7c3aed`)
+  - **Relative Intensity (RI):** Flame Orange (`#ea580c`)
+  - **Fitness (LTS):** Blue (`#3b82f6`)
+  - **Fatigue (STS):** Pink (`#ec4899`)
+  - **Form (SB):** Emerald Green (`#16a34a`)
+  - **Distance:** Cerulean (`#0369a1`)
+  - **Duration / Moving Time:** Iris Purple (`#8957e5`)
+  - **Elevation Gain:** Deep Amber (`#d97706`)
+  - **Strength Tonnage:** Bronze (`#b45309`)
+  - **Strength Sets & Reps:** Pine Teal (`#0f766e`)
+  - **Swim SWOLF:** Berry Pink (`#db2777`)
+  - **Swim Active Lengths:** Deep Cyan (`#0e7490`)
+- **Recovery & Wellness:**
+  - **HRV:** Indigo (`#6366f1`)
+  - **PulseOX:** Fuchsia (`#d946ef`)
+  - **Respiration:** Emerald (`#10b981`)
+  - **Resting Heart Rate (RHR):** Crimson (`#dc2626`)
+  - **Sleep Quality / Duration:** Royal Indigo (`#4f46e5`)
+  - **Standard Readiness:** Ocean Cyan (`#0891b2`)
+  - **Velo Readiness (VRS):** Rich Gold (`#ca8a04`)
+- **Color Scope Boundaries:**
+  - **Intensity Zones (Z1–Z7):** Discrete training-zone bands (`Z1`–`Z7`) use a traffic-light progression scale rather than metric identity colors.
+  - **Semantic Status Badges:** Threshold states (e.g., Decoupling `<5% / 5–10% / >10%` or Sleep Score quality tiers) indicate physiological pass/caution/alert status.
+  - **Sport Discipline Badges (`SPORT_CONFIG`):** Categorize workout activity types (Cycling, Running, Swimming, Strength, Rowing, Hiking, XC Skiing, Cross-Train) rather than individual numerical metrics.
 
 ---
 
 ## 12. Mobile Responsiveness & Patterns
 - **Capsule Sliders:** For selection groups with many items (e.g., AI Providers), use a horizontal scroll pattern on mobile: `flex overflow-x-auto no-scrollbar whitespace-nowrap`. This maintains the "Capsule" aesthetic without breaking the layout or forcing awkward abbreviations.
 - **Touch Targets:** Maintain a minimum height of `py-2.5` (approx 40-44px) for all interactive elements.
-- **Scroll Indication:** Ensure the container has enough padding/gap so that the next item is partially visible, indicating scrollability.
+  - **Exception (Section Header Utility Pills):** Compact utility action pills placed in `SectionHeader` (e.g., **Collapse**/**Expand** and **Quick Log**) use `px-3 py-1.5 bg-app-card border border-app-border rounded-full text-[10px] font-bold uppercase tracking-widest text-orange-500/60 hover:text-orange-500 hover:border-orange-500/30` with `w-3 h-3` icons in both Light and Dark themes to maintain uniform header height and visual consistency.
+- **Scroll Indication:**
+  - **Horizontal Capsules:** Use `<ScrollableCapsules>` so overflowing pill rows automatically display a CSS edge fade (`mask-image`) and conditional left/right micro-chevrons (`w-5 h-5`, `ChevronLeft`/`ChevronRight`) only when content overflows in that direction.
+  - **Vertical Dialogs & Lists:** Use `<ScrollableBody>` (or visible `custom-scrollbar`, never combining `no-scrollbar` on vertical scroll areas) so thin scrollbars remain visible alongside subtle top/bottom edge fades and a conditional bottom `ChevronDown` nudge cue that disappears at the bottom.
 
 ---
 

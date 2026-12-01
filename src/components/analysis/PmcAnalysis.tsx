@@ -21,6 +21,7 @@ import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { SportCategory } from '../../types';
 import { ALL_SPORTS_ORDER, SPORT_CONFIG } from '../../services/sportUtils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface PmcAnalysisProps {
   isPmcExpanded: boolean;
@@ -248,7 +249,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                       yAxisId="fitness" 
                       type="monotone" 
                       dataKey="lts" 
-                      stroke="#3b82f6" 
+                      stroke={METRIC_COLORS.fitnessLts.hex} 
                       strokeWidth={pmcFocus === 'lts' ? 3.5 : 2} 
                       opacity={pmcFocus === 'lts' ? 1 : pmcFocus ? 0.2 : 1}
                       dot={false} 
@@ -258,7 +259,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                       yAxisId="fitness" 
                       type="monotone" 
                       dataKey="sts" 
-                      stroke="#ef4444" 
+                      stroke={METRIC_COLORS.fatigueSts.hex} 
                       strokeWidth={pmcFocus === 'sts' ? 3.5 : 2} 
                       opacity={pmcFocus === 'sts' ? 1 : pmcFocus ? 0.2 : 1}
                       dot={false} 
@@ -268,8 +269,8 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                       yAxisId="form" 
                       type="monotone" 
                       dataKey="sb" 
-                      fill="#22c55e" 
-                      stroke="#22c55e" 
+                      fill={METRIC_COLORS.formSb.hex} 
+                      stroke={METRIC_COLORS.formSb.hex} 
                       strokeWidth={pmcFocus === 'sb' ? 2.5 : 1}
                       fillOpacity={pmcFocus === 'sb' ? 0.35 : 0.12} 
                       opacity={pmcFocus === 'sb' ? 1 : pmcFocus ? 0.2 : 1}
@@ -293,27 +294,29 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   <span 
                     className={cn(
                       "flex items-center gap-1.5 cursor-pointer transition-colors", 
-                      pmcFocus === 'bikeScore' ? "text-orange-500 font-black" : "hover:text-orange-500"
+                      pmcFocus === 'bikeScore' ? "font-black" : ""
                     )}
+                    style={pmcFocus === 'bikeScore' ? { color: METRIC_COLORS.trainingStress.hex } : undefined}
                     onMouseEnter={() => setPmcFocus('bikeScore')} 
                     onMouseLeave={() => setPmcFocus(null)}
                   >
-                    <span className="w-2.5 h-2.5 rounded-xs bg-orange-500 inline-block shadow-sm" />
+                    <span className="w-2.5 h-2.5 rounded-xs inline-block shadow-sm" style={{ backgroundColor: METRIC_COLORS.trainingStress.hex }} />
                     BikeScore (Dose)
                   </span>
                   <span 
                     className={cn(
                       "flex items-center gap-1.5 cursor-pointer transition-colors", 
-                      pmcFocus === 'relativeIntensity' ? "text-amber-500 font-black" : "hover:text-amber-500"
+                      pmcFocus === 'relativeIntensity' ? "font-black" : ""
                     )}
+                    style={pmcFocus === 'relativeIntensity' ? { color: METRIC_COLORS.relativeIntensity.hex } : undefined}
                     onMouseEnter={() => setPmcFocus('relativeIntensity')} 
                     onMouseLeave={() => setPmcFocus(null)}
                   >
-                    <span className="w-2 h-2 rounded-full bg-amber-500 inline-block ring-1 ring-amber-400/40" />
+                    <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: METRIC_COLORS.relativeIntensity.hex }} />
                     Relative Intensity (RI)
                   </span>
                   <span className="hidden md:inline-flex items-center gap-1 text-app-muted/60">
-                    <span className="w-3 border-t border-dashed border-amber-500/60 inline-block" />
+                    <span className="w-3 border-t border-dashed inline-block" style={{ borderColor: METRIC_COLORS.relativeIntensity.hex }} />
                     1.00 Threshold
                   </span>
                 </div>
@@ -355,7 +358,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                       ticks={[0.5, 0.8, 1.0, 1.2]}
                       tickFormatter={(v) => Number(v).toFixed(1)}
                     />
-                    <ReferenceLine yAxisId="ri" y={1.0} stroke="#f59e0b" strokeDasharray="3 3" opacity={0.35} />
+                    <ReferenceLine yAxisId="ri" y={1.0} stroke={METRIC_COLORS.relativeIntensity.hex} strokeDasharray="3 3" opacity={0.35} />
                     <Tooltip 
                       contentStyle={{ 
                         backgroundColor: 'var(--app-tooltip-bg)', 
@@ -383,7 +386,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                     <Bar 
                       yAxisId="dose" 
                       dataKey="bikeScore" 
-                      fill="#f97316" 
+                      fill={METRIC_COLORS.trainingStress.hex} 
                       radius={[3, 3, 0, 0]}
                       opacity={pmcFocus === 'bikeScore' ? 0.95 : pmcFocus ? 0.2 : 0.75} 
                       name="BIKESCORE" 
@@ -392,12 +395,12 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                       yAxisId="ri" 
                       type="monotone" 
                       dataKey="relativeIntensity" 
-                      stroke="#f59e0b" 
+                      stroke={METRIC_COLORS.relativeIntensity.hex} 
                       strokeWidth={1.5}
                       strokeDasharray="2 2"
                       connectNulls={false}
-                      dot={{ r: 3, fill: '#f59e0b', stroke: '#b45309', strokeWidth: 1 }}
-                      activeDot={{ r: 5, fill: '#fbbf24', stroke: '#fff', strokeWidth: 1.5 }}
+                      dot={{ r: 3, fill: METRIC_COLORS.relativeIntensity.hex, stroke: METRIC_COLORS.relativeIntensity.hex, strokeWidth: 1 }}
+                      activeDot={{ r: 5, fill: METRIC_COLORS.relativeIntensity.hex, stroke: '#fff', strokeWidth: 1.5 }}
                       opacity={pmcFocus === 'relativeIntensity' ? 1 : pmcFocus ? 0.2 : 0.9} 
                       name="RELATIVE INTENSITY (RI)" 
                     />
@@ -415,7 +418,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('bikeScore')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter text-orange-500">{Math.round(currentPMC?.bikeScore || 0)}</div>
+                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.trainingStress.hex }}>{Math.round(currentPMC?.bikeScore || 0)}</div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">BIKESCORE</div>
                 </div>
 
@@ -427,7 +430,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('relativeIntensity')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter text-amber-500">
+                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.relativeIntensity.hex }}>
                     {currentPMC?.relativeIntensity !== undefined && currentPMC.relativeIntensity > 0 
                       ? currentPMC.relativeIntensity.toFixed(2) 
                       : '--'}
@@ -443,7 +446,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('lts')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter text-blue-500">{Math.round(currentPMC?.lts || 0)}</div>
+                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.fitnessLts.hex }}>{Math.round(currentPMC?.lts || 0)}</div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">FITNESS (LTS)</div>
                 </div>
 
@@ -455,7 +458,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('sts')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter text-red-500">{Math.round(currentPMC?.sts || 0)}</div>
+                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.fatigueSts.hex }}>{Math.round(currentPMC?.sts || 0)}</div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">FATIGUE (STS)</div>
                 </div>
 
@@ -467,7 +470,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('sb')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter text-green-500">
+                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.formSb.hex }}>
                     {currentPMC?.sb > 0 ? `+${Math.round(currentPMC.sb)}` : Math.round(currentPMC?.sb || 0)}
                   </div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">FORM (SB)</div>

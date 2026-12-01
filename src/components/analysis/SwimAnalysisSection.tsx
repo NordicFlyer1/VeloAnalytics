@@ -6,6 +6,7 @@ import { ActivitySummary } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { exportToCSV } from '../../lib/csvExport';
 import { formatPace } from '../../services/sportUtils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface SwimAnalysisSectionProps {
   isExpanded: boolean;
@@ -81,7 +82,7 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
                 <div className="bg-app-bg border border-app-border rounded-2xl p-4">
                   <div className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Avg Swim Pace</div>
                   <div className="mt-2 flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums text-sky-400">
+                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums" style={{ color: METRIC_COLORS.pace.hex }}>
                       {formatPace(swim.avgPaceSecPer100m)}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">MIN/100M</span>
@@ -91,7 +92,7 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
                 <div className="bg-app-bg border border-app-border rounded-2xl p-4">
                   <div className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Avg SWOLF</div>
                   <div className="mt-2 flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums">
+                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums" style={{ color: METRIC_COLORS.swimSwolf.hex }}>
                       {swim.avgSwolf ?? '--'}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">EFFICIENCY</span>
@@ -101,7 +102,7 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
                 <div className="bg-app-bg border border-app-border rounded-2xl p-4">
                   <div className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Active Lengths</div>
                   <div className="mt-2 flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums">
+                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums" style={{ color: METRIC_COLORS.swimLengths.hex }}>
                       {swim.activeLengths}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
@@ -113,7 +114,7 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
                 <div className="bg-app-bg border border-app-border rounded-2xl p-4">
                   <div className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Stroke Rate</div>
                   <div className="mt-2 flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums">
+                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums" style={{ color: METRIC_COLORS.cadence.hex }}>
                       {swim.avgStrokeRate ?? '--'}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
@@ -151,7 +152,7 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
                             </td>
                             <td className="py-2 px-4 text-right font-mono tabular-nums">{len.distance}</td>
                             <td className="py-2 px-4 text-right font-mono tabular-nums">{len.duration.toFixed(1)}S</td>
-                            <td className="py-2 px-4 text-right font-mono tabular-nums text-sky-400">
+                            <td className="py-2 px-4 text-right font-mono tabular-nums" style={{ color: METRIC_COLORS.pace.hex }}>
                               {pace100 ? formatPace(pace100) : '--:--'}
                             </td>
                             <td className="py-2 px-4 text-right font-mono tabular-nums">{len.strokes ?? '-'}</td>

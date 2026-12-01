@@ -73,7 +73,8 @@ const DEFAULT_AI_SETTINGS: AISettings = {
   googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
   openWeatherMapApiKey: import.meta.env.VITE_OPENWEATHERMAP_API_KEY || '',
   autoSpeakResponses: false,
-  voiceRate: 1.05,
+  voiceRate: 1.0,
+  preferredVoiceURI: '',
   multisportCoaching: DEFAULT_MULTISPORT_COACHING_CONTEXT
 };
 
@@ -98,6 +99,11 @@ function normalizeAiSettings(parsed: any): AISettings {
   // Migrate to modern gemini-3.8-flash if model was unset or set to older previews
   if (parsed.geminiModel === 'gemini-1.5-pro' || parsed.geminiModel === 'gemini-3-flash-preview' || !parsed.geminiModel) {
     merged.geminiModel = 'gemini-3.8-flash';
+  }
+
+  // Migrate legacy 1.05 speech rate default to natural 1.0 to prevent WKWebView time-stretch reverb
+  if (parsed.voiceRate === undefined || parsed.voiceRate === 1.05) {
+    merged.voiceRate = 1.0;
   }
 
   // Secondary fallback check: if saved value is an empty string but env has a value, use env
@@ -346,7 +352,7 @@ export function useSharedSettings() {
    */
   const buildConfigPayload = () => ({
     application: 'VeloAnalytics',
-    version: '2.0.0',
+    version: '2.0.1',
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     cp,

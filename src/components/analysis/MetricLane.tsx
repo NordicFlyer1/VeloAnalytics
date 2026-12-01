@@ -14,6 +14,7 @@ import {
 import { cn } from '../../lib/utils';
 import { getZonesFromDefinitions, DEFAULT_FALLBACK_CP } from '../../services/metrics';
 import { formatPace } from '../../services/sportUtils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 const ReferenceAreaAny = ReferenceArea as any;
 const ReferenceLineAny = ReferenceLine as any;
@@ -122,19 +123,19 @@ export const MetricLane = React.memo(({
       const left = pt.leftPowerPhaseStart;
       const right = pt.rightPowerPhaseStart;
       if (left === undefined && right === undefined) return null;
-      return { left, right, leftColor: '#22c55e', rightColor: '#38bdf8' };
+      return { left, right, leftColor: METRIC_COLORS.leftPedal.hex, rightColor: METRIC_COLORS.rightPedal.hex };
     }
     if (metric === 'powerPhaseEnd') {
       const left = pt.leftPowerPhaseEnd;
       const right = pt.rightPowerPhaseEnd;
       if (left === undefined && right === undefined) return null;
-      return { left, right, leftColor: '#22c55e', rightColor: '#38bdf8' };
+      return { left, right, leftColor: METRIC_COLORS.leftPedal.hex, rightColor: METRIC_COLORS.rightPedal.hex };
     }
     if (metric === 'torqueEffectiveness') {
-      return { left: pt.leftTorqueEffectiveness, right: pt.rightTorqueEffectiveness, leftColor: '#22c55e', rightColor: '#38bdf8' };
+      return { left: pt.leftTorqueEffectiveness, right: pt.rightTorqueEffectiveness, leftColor: METRIC_COLORS.leftPedal.hex, rightColor: METRIC_COLORS.rightPedal.hex };
     }
     if (metric === 'pedalSmoothness') {
-      return { left: pt.leftPedalSmoothness, right: pt.rightPedalSmoothness, leftColor: '#22c55e', rightColor: '#38bdf8' };
+      return { left: pt.leftPedalSmoothness, right: pt.rightPedalSmoothness, leftColor: METRIC_COLORS.leftPedal.hex, rightColor: METRIC_COLORS.rightPedal.hex };
     }
     return null;
   }, [activePoint, data, metric]);
@@ -256,13 +257,13 @@ export const MetricLane = React.memo(({
             <div className="flex items-center justify-between">
               <span>STANDING</span>
               {currentValue === 'standing' && (
-                <span className="text-orange-400 font-bold text-[10px]">ACTIVE</span>
+                <span className="font-bold text-[10px]" style={{ color: METRIC_COLORS.riderStanding.hex }}>ACTIVE</span>
               )}
             </div>
             <div className="flex items-center justify-between">
               <span>SEATED</span>
               {currentValue === 'seated' && (
-                <span className="text-cyan-400 font-bold text-[10px]">ACTIVE</span>
+                <span className="font-bold text-[10px]" style={{ color: METRIC_COLORS.riderPosition.hex }}>ACTIVE</span>
               )}
             </div>
           </div>
@@ -274,11 +275,11 @@ export const MetricLane = React.memo(({
               return (
                 <div 
                   key={idx}
-                  className={cn(
-                    "flex-1 h-full transition-colors",
-                    isStanding ? "bg-orange-500 hover:bg-orange-400" : "bg-cyan-500 hover:bg-cyan-400"
-                  )}
-                  style={{ opacity: isStanding ? 0.95 : 0.75 }}
+                  className="flex-1 h-full transition-colors hover:opacity-100"
+                  style={{
+                    backgroundColor: isStanding ? METRIC_COLORS.riderStanding.hex : METRIC_COLORS.riderPosition.hex,
+                    opacity: isStanding ? 0.95 : 0.75
+                  }}
                 />
               );
             })}
@@ -556,20 +557,20 @@ export const MetricLane = React.memo(({
                     yAxisId={metric}
                     type="monotone"
                     dataKey="leftPowerPhaseStart"
-                    stroke="#22c55e"
+                    stroke={METRIC_COLORS.leftPedal.hex}
                     strokeWidth={0}
-                    dot={{ r: 2.5, fill: '#22c55e', fillOpacity: 0.75, strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: '#22c55e', fillOpacity: 1 }}
+                    dot={{ r: 2.5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }}
+                    activeDot={{ r: 5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 1 }}
                     isAnimationActive={false}
                   />
                   <Line
                     yAxisId={metric}
                     type="monotone"
                     dataKey="rightPowerPhaseStart"
-                    stroke="#38bdf8"
+                    stroke={METRIC_COLORS.rightPedal.hex}
                     strokeWidth={0}
-                    dot={{ r: 2.5, fill: '#38bdf8', fillOpacity: 0.75, strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: '#38bdf8', fillOpacity: 1 }}
+                    dot={{ r: 2.5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }}
+                    activeDot={{ r: 5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 1 }}
                     isAnimationActive={false}
                   />
                 </>
@@ -579,20 +580,20 @@ export const MetricLane = React.memo(({
                     yAxisId={metric}
                     type="monotone"
                     dataKey="leftPowerPhaseEnd"
-                    stroke="#22c55e"
+                    stroke={METRIC_COLORS.leftPedal.hex}
                     strokeWidth={0}
-                    dot={{ r: 2.5, fill: '#22c55e', fillOpacity: 0.75, strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: '#22c55e', fillOpacity: 1 }}
+                    dot={{ r: 2.5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }}
+                    activeDot={{ r: 5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 1 }}
                     isAnimationActive={false}
                   />
                   <Line
                     yAxisId={metric}
                     type="monotone"
                     dataKey="rightPowerPhaseEnd"
-                    stroke="#38bdf8"
+                    stroke={METRIC_COLORS.rightPedal.hex}
                     strokeWidth={0}
-                    dot={{ r: 2.5, fill: '#38bdf8', fillOpacity: 0.75, strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: '#38bdf8', fillOpacity: 1 }}
+                    dot={{ r: 2.5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }}
+                    activeDot={{ r: 5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 1 }}
                     isAnimationActive={false}
                   />
                 </>
@@ -602,20 +603,20 @@ export const MetricLane = React.memo(({
                     yAxisId={metric}
                     type="monotone"
                     dataKey="leftTorqueEffectiveness"
-                    stroke="#22c55e"
+                    stroke={METRIC_COLORS.leftPedal.hex}
                     strokeWidth={0}
-                    dot={{ r: 2.5, fill: '#22c55e', fillOpacity: 0.75, strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: '#22c55e', fillOpacity: 1 }}
+                    dot={{ r: 2.5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }}
+                    activeDot={{ r: 5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 1 }}
                     isAnimationActive={false}
                   />
                   <Line
                     yAxisId={metric}
                     type="monotone"
                     dataKey="rightTorqueEffectiveness"
-                    stroke="#38bdf8"
+                    stroke={METRIC_COLORS.rightPedal.hex}
                     strokeWidth={0}
-                    dot={{ r: 2.5, fill: '#38bdf8', fillOpacity: 0.75, strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: '#38bdf8', fillOpacity: 1 }}
+                    dot={{ r: 2.5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }}
+                    activeDot={{ r: 5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 1 }}
                     isAnimationActive={false}
                   />
                 </>
@@ -625,20 +626,20 @@ export const MetricLane = React.memo(({
                     yAxisId={metric}
                     type="monotone"
                     dataKey="leftPedalSmoothness"
-                    stroke="#22c55e"
+                    stroke={METRIC_COLORS.leftPedal.hex}
                     strokeWidth={0}
-                    dot={{ r: 2.5, fill: '#22c55e', fillOpacity: 0.75, strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: '#22c55e', fillOpacity: 1 }}
+                    dot={{ r: 2.5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }}
+                    activeDot={{ r: 5, fill: METRIC_COLORS.leftPedal.hex, fillOpacity: 1 }}
                     isAnimationActive={false}
                   />
                   <Line
                     yAxisId={metric}
                     type="monotone"
                     dataKey="rightPedalSmoothness"
-                    stroke="#38bdf8"
+                    stroke={METRIC_COLORS.rightPedal.hex}
                     strokeWidth={0}
-                    dot={{ r: 2.5, fill: '#38bdf8', fillOpacity: 0.75, strokeWidth: 0 }}
-                    activeDot={{ r: 5, fill: '#38bdf8', fillOpacity: 1 }}
+                    dot={{ r: 2.5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 0.75, strokeWidth: 0 }}
+                    activeDot={{ r: 5, fill: METRIC_COLORS.rightPedal.hex, fillOpacity: 1 }}
                     isAnimationActive={false}
                   />
                 </>

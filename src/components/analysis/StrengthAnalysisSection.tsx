@@ -7,6 +7,7 @@ import { exportComponentAsImage } from '../../lib/chartExport';
 import { exportToCSV } from '../../lib/csvExport';
 import { computeStrengthSummary, calculateSRPE, calculateImpliedRI, normalizeStressSource } from '../../services/sportUtils';
 import { cn } from '../../lib/utils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface StrengthAnalysisSectionProps {
   isExpanded: boolean;
@@ -172,7 +173,7 @@ export const StrengthAnalysisSection: React.FC<StrengthAnalysisSectionProps> = (
                 <div className="bg-app-bg border border-app-border rounded-2xl p-4 min-w-0">
                   <div className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Total Tonnage</div>
                   <div className="mt-2 flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums">
+                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums" style={{ color: METRIC_COLORS.strengthTonnage.hex }}>
                       {totalTonnageDisplay.toLocaleString()}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
@@ -184,7 +185,7 @@ export const StrengthAnalysisSection: React.FC<StrengthAnalysisSectionProps> = (
                 <div className="bg-app-bg border border-app-border rounded-2xl p-4 min-w-0">
                   <div className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Active Sets / Reps</div>
                   <div className="mt-2 flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums">
+                    <span className="text-2xl sm:text-3xl font-light tracking-tighter tabular-nums" style={{ color: METRIC_COLORS.strengthSets.hex }}>
                       {computed.activeSets}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted tabular-nums">

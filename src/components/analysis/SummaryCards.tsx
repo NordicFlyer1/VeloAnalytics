@@ -34,6 +34,7 @@ import {
 } from '../../types';
 import { calculateVeloReadiness, calculateStandardReadiness } from '../../services/wellnessService';
 import { SPORT_CONFIG, formatPace, normalizeStressSource } from '../../services/sportUtils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface SummaryCardsProps {
   summary: ActivitySummary;
@@ -223,7 +224,7 @@ export const SummaryCards = React.memo(({
             <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[180px] sm:min-w-0">
               <div className="flex justify-between items-start mb-2 sm:mb-4">
                 <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Total Tonnage</span>
-                <Dumbbell className="w-3 h-3 sm:w-4 sm:h-4 text-amber-400" />
+                <Dumbbell className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.strengthTonnage.hex }} />
               </div>
               <div className="flex-1 flex flex-col justify-center">
                 <div className="flex items-baseline gap-1 sm:gap-2">
@@ -243,7 +244,7 @@ export const SummaryCards = React.memo(({
             <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
               <div className="flex justify-between items-start mb-2 sm:mb-4">
                 <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Sets & Reps</span>
-                <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 text-amber-400" />
+                <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.strengthSets.hex }} />
               </div>
               <div className="flex-1 flex flex-col justify-center">
                 <div className="flex items-baseline gap-1 sm:gap-2">
@@ -265,7 +266,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[200px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Power Metrics</span>
-              <Zap className="w-3 h-3 sm:w-4 sm:h-4 text-orange-500" />
+              <Zap className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.power.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -299,7 +300,7 @@ export const SummaryCards = React.memo(({
         <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
           <div className="flex justify-between items-start mb-2 sm:mb-4">
             <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Training Load</span>
-            <Activity className="w-3 h-3 sm:w-4 sm:h-4 text-blue-400" />
+            <Activity className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.trainingStress.hex }} />
           </div>
           <div className="flex-1 flex flex-col justify-center">
             <div className="flex items-baseline gap-1 sm:gap-2">
@@ -317,7 +318,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Heart Rate</span>
-              <Heart className="w-3 h-3 sm:w-4 sm:h-4 text-red-400" />
+              <Heart className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.heartRate.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -336,7 +337,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Calories</span>
-              <Flame className="w-3 h-3 sm:w-4 sm:h-4 text-orange-400" />
+              <Flame className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.calories.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -354,7 +355,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Efficiency Factor</span>
-              <Activity className="w-3 h-3 sm:w-4 sm:h-4 text-orange-500" />
+              <Activity className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.efficiencyFactor.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -376,13 +377,13 @@ export const SummaryCards = React.memo(({
                 {isSwimming ? 'Swim Distance' : 'Distance & Elevation'}
               </span>
               {isSwimming ? (
-                <Waves className="w-3 h-3 sm:w-4 sm:h-4 text-sky-400" />
+                <Waves className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.distance.hex }} />
               ) : isSkiing ? (
-                <Snowflake className="w-3 h-3 sm:w-4 sm:h-4 text-teal-500" />
+                <Snowflake className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.distance.hex }} />
               ) : isRunningOrHiking ? (
-                <Footprints className="w-3 h-3 sm:w-4 sm:h-4 text-cyan-400" />
+                <Footprints className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.distance.hex }} />
               ) : (
-                <Navigation className="w-3 h-3 sm:w-4 sm:h-4 text-green-400 rotate-45" />
+                <Navigation className="w-3 h-3 sm:w-4 sm:h-4 rotate-45" style={{ color: METRIC_COLORS.distance.hex }} />
               )}
             </div>
             <div className="flex-1 flex flex-col justify-center">
@@ -415,7 +416,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Avg Swim Pace</span>
-              <Gauge className="w-3 h-3 sm:w-4 sm:h-4 text-sky-400" />
+              <Gauge className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.pace.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -431,7 +432,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Avg Pace</span>
-              <Gauge className={cn("w-3 h-3 sm:w-4 sm:h-4", isSkiing ? "text-teal-500" : "text-cyan-500")} />
+              <Gauge className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.pace.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -451,7 +452,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Avg 500M Split</span>
-              <Gauge className="w-3 h-3 sm:w-4 sm:h-4 text-emerald-500" />
+              <Gauge className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.pace.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -467,7 +468,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Speed</span>
-              <Clock className="w-3 h-3 sm:w-4 sm:h-4 text-cyan-500" />
+              <Clock className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.speed.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -488,7 +489,7 @@ export const SummaryCards = React.memo(({
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">
                 {isSwimming || isRowing ? 'Stroke Rate' : 'Cadence'}
               </span>
-              <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 text-green-500" />
+              <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.cadence.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -509,7 +510,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Pace Efficiency</span>
-              <Activity className="w-3 h-3 sm:w-4 sm:h-4 text-cyan-500" />
+              <Activity className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.paceEfficiency.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -534,18 +535,14 @@ export const SummaryCards = React.memo(({
                   <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">
                     {isPaceDec ? 'Pace Decoupling' : 'Aerobic Decoupling'}
                   </span>
-                  <TrendingUp className={cn(
-                    "w-3 h-3 sm:w-4 sm:h-4",
-                    dec < 5 ? "text-green-500" :
-                    dec < 10 ? "text-orange-500" : "text-red-500"
-                  )} />
+                  <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.decoupling.hex }} />
                 </div>
                 <div className="flex-1 flex flex-col justify-center">
                   <div className="flex items-baseline gap-1 sm:gap-2">
                     <span className={cn(
                       "text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter tabular-nums",
-                      dec < 5 ? "text-green-500" :
-                      dec < 10 ? "text-orange-500" : "text-app-text"
+                      dec < 5 ? "text-green-600 dark:text-green-500" :
+                      dec < 10 ? "text-orange-600 dark:text-orange-500" : "text-red-600 dark:text-red-500"
                     )}>
                       {dec.toFixed(1)}
                     </span>
@@ -564,7 +561,7 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Temperature</span>
-              <Thermometer className="w-3 h-3 sm:w-4 sm:h-4 text-orange-400" />
+              <Thermometer className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.temperature.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
@@ -582,11 +579,11 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Performance (PMC)</span>
-              <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4 text-orange-500" />
+              <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.fitnessLts.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
-                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{Math.round(currentPMC.lts || 0)}</span>
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter" style={{ color: METRIC_COLORS.fitnessLts.hex }}>{Math.round(currentPMC.lts || 0)}</span>
                 <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest">FITNESS</span>
               </div>
             </div>
@@ -599,11 +596,11 @@ export const SummaryCards = React.memo(({
           <div className="bg-app-bg border border-app-border rounded-2xl p-3 sm:p-4 md:p-6 hover:bg-app-card/80 transition-colors h-full flex flex-col min-h-[140px] sm:min-h-[160px] min-w-[160px] sm:min-w-0">
             <div className="flex justify-between items-start mb-2 sm:mb-4">
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">Sleep Trends</span>
-              <Moon className="w-3 h-3 sm:w-4 sm:h-4 text-orange-500" />
+              <Moon className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.sleepQuality.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
-                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter">{latestSleep.score}</span>
+                <span className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter" style={{ color: METRIC_COLORS.sleepQuality.hex }}>{latestSleep.score}</span>
               </div>
             </div>
             <div className="mt-2 sm:mt-4 flex items-center gap-2 text-[10px] text-app-muted font-bold uppercase tracking-widest">
@@ -618,14 +615,14 @@ export const SummaryCards = React.memo(({
               <span className="text-[10px] uppercase tracking-widest text-app-muted font-bold">
                 Recovery Status
               </span>
-              <RefreshCw className="w-3 h-3 sm:w-4 sm:h-4 text-purple-500" />
+              <RefreshCw className="w-3 h-3 sm:w-4 sm:h-4" style={{ color: METRIC_COLORS.hrv.hex }} />
             </div>
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-baseline gap-1 sm:gap-2">
-                <span className={cn(
-                  "text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter",
-                  veloReadiness ? "text-yellow-400" : "text-cyan-500"
-                )}>
+                <span
+                  className="text-2xl sm:text-3xl md:text-4xl font-light tracking-tighter"
+                  style={{ color: veloReadiness ? METRIC_COLORS.veloReadiness.hex : METRIC_COLORS.standardReadiness.hex }}
+                >
                   {veloReadiness ? veloReadiness.score : (standardReadiness || '--')}
                 </span>
                 <span className="text-[10px] sm:text-xs text-app-muted font-bold uppercase tracking-widest flex items-center gap-1">
@@ -650,7 +647,7 @@ export const SummaryCards = React.memo(({
             {/* Velo Details Dropdown (Desktop Only View) */}
             {veloReadiness && (
               <div className="absolute top-[calc(100%+8px)] left-0 xl:left-auto xl:right-0 mb-2 p-4 bg-slate-900 border border-white/10 rounded-2xl w-64 shadow-2xl opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none backdrop-blur-xl">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-yellow-400 mb-2">Velo Readiness Factors</h4>
+                <h4 className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: METRIC_COLORS.veloReadiness.hex }}>Velo Readiness Factors</h4>
                 <div className="space-y-1.5 mb-3">
                   <div className="flex justify-between text-[10px]">
                     <span className="text-slate-400">Sleep (35%)</span>
@@ -665,7 +662,7 @@ export const SummaryCards = React.memo(({
                     <span className="font-bold text-slate-100">{veloReadiness.contributors.hrv}</span>
                   </div>
                   <div className="flex justify-between text-[10px]">
-                    <span className="text-slate-400">Load/TSB (20%)</span>
+                    <span className="text-slate-400">Load/SB (20%)</span>
                     <span className="font-bold text-slate-100">{veloReadiness.contributors.load}</span>
                   </div>
                 </div>

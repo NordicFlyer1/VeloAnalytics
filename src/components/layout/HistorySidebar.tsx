@@ -183,11 +183,12 @@ export const HistorySidebar = React.memo(({
               {onOpenQuickLog && (
                 <button
                   onClick={onOpenQuickLog}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-500/15 hover:bg-orange-500 text-orange-500 hover:text-black border border-orange-500/30 text-[10px] font-bold uppercase tracking-widest transition-all cursor-pointer whitespace-nowrap"
+                  className="px-3 py-1.5 bg-app-card border border-app-border rounded-full text-[10px] font-bold uppercase tracking-widest text-orange-500/60 hover:text-orange-500 hover:border-orange-500/30 transition-all flex items-center gap-2 group cursor-pointer whitespace-nowrap export-ignore"
                   title="Quick-Log Strength or Multisport Workout"
+                  aria-label="Quick Log"
                 >
-                  <PlusCircle className="w-3.5 h-3.5" />
-                  <span>Quick Log</span>
+                  <PlusCircle className="w-3 h-3 group-hover:scale-110 transition-transform" />
+                  <span className="hidden sm:inline">Quick Log</span>
                 </button>
               )}
               {isMobileView && (

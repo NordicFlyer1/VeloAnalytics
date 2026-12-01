@@ -7,6 +7,7 @@ import { HRVChart } from './HRVChart';
 import { exportHRVToCSV, calculateVeloReadiness } from '../../../services/wellnessService';
 import { exportComponentAsImage } from '../../../lib/chartExport';
 import { cn } from '../../../lib/utils';
+import { METRIC_COLORS } from '../../../constants/metricColors';
 
 interface RecoveryAnalysisProps {
   hrvData: HRVMetric[];
@@ -82,7 +83,13 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
           >
             {hrvData.length === 0 ? (
               <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-500">
+                <div
+                  className="w-12 h-12 rounded-full flex items-center justify-center"
+                  style={{
+                    backgroundColor: `${METRIC_COLORS.hrv.hex}1a`,
+                    color: METRIC_COLORS.hrv.hex,
+                  }}
+                >
                   <RefreshCw className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
@@ -99,7 +106,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Overnight HRV</span>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-black text-app-text text-purple-500">{latestHRV?.overnightHRV || '--'}</span>
+                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.hrv.hex }}>{latestHRV?.overnightHRV || '--'}</span>
                       <span className="text-[9px] font-bold text-app-muted uppercase">ms</span>
                     </div>
                   </div>
@@ -115,7 +122,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">7D Average</span>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-xl font-black text-app-text text-purple-400">{latestHRV?.sevenDayAvg || '--'}</span>
+                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.hrv.hex }}>{latestHRV?.sevenDayAvg || '--'}</span>
                       <span className="text-[9px] font-bold text-app-muted uppercase">ms</span>
                     </div>
                   </div>
@@ -129,7 +136,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                       )}
                     </div>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-xl font-black text-app-text text-red-500">
+                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.restingHeartRate.hex }}>
                         {displayRhr || '--'}
                       </span>
                       <span className="text-[9px] font-bold text-app-muted uppercase">BPM</span>

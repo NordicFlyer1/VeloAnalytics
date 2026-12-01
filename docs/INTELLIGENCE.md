@@ -169,7 +169,7 @@ The coach understands your naming conventions and historical data.
 
 - **Functionality:** Found in Settings > Maintenance under "Data Portability".
 - **Two-Tier Portability Architecture:**
-  - **Config Bundle (`Download Config`):** Captures application configuration, secret API keys (AI, Garmin, Maps, Weather), per-provider Coach Personas, editable prompt presets, Multisport Coaching Context (`multisportCoaching`), `pmcIncludedSports`, `multisportThresholds`, `strengthTemplates`, Garmin sync rules, physiological thresholds, and equipment profiles into `veloanalytics_config_backup_YYYY-MM-DD.json` (`v2.0.0`).
+  - **Config Bundle (`Download Config`):** Captures application configuration, secret API keys (AI, Garmin, Maps, Weather), per-provider Coach Personas, editable prompt presets, Multisport Coaching Context (`multisportCoaching`), `pmcIncludedSports`, `multisportThresholds`, `strengthTemplates`, Garmin sync rules, physiological thresholds, and equipment profiles into `veloanalytics_config_backup_YYYY-MM-DD.json` (`v2.0.1`).
   - **FIT Files Archive (`Export .FIT Archive (ZIP)`):** Extracts all raw `.FIT` files directly from IndexedDB, compresses them in memory via `fflate`, and downloads `veloanalytics_fit_archive_YYYY-MM-DD.zip`.
   - **Content & Signature Deduplication:** Uses byte content fingerprinting and session timestamps (`startTime`, duration, distance) during export to eliminate duplicate files and prevent spurious `_2.fit` suffixes.
 - **Clean Migration Flow:**

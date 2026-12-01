@@ -16,6 +16,7 @@ import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { SportCategory } from '../../types';
 import { ALL_SPORTS_ORDER, SPORT_CONFIG } from '../../services/sportUtils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface VolumeTrendsAnalysisProps {
   isExpanded: boolean;
@@ -31,9 +32,9 @@ interface VolumeTrendsAnalysisProps {
 type MetricType = 'distance' | 'duration' | 'elevation';
 
 const metrics: { id: MetricType; label: string; icon: any; color: string; unit: string }[] = [
-  { id: 'distance', label: 'Distance', icon: Activity, color: '#f97316', unit: 'KM' },
-  { id: 'duration', label: 'Time', icon: Clock, color: '#a855f7', unit: 'H' },
-  { id: 'elevation', label: 'Elevation', icon: Mountain, color: '#3b82f6', unit: 'M' },
+  { id: 'distance', label: 'Distance', icon: Activity, color: METRIC_COLORS.distance.hex, unit: 'KM' },
+  { id: 'duration', label: 'Time', icon: Clock, color: METRIC_COLORS.duration.hex, unit: 'H' },
+  { id: 'elevation', label: 'Elevation', icon: Mountain, color: METRIC_COLORS.elevationGain.hex, unit: 'M' },
 ];
 
 export const VolumeTrendsAnalysis: React.FC<VolumeTrendsAnalysisProps> = ({

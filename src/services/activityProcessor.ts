@@ -1,5 +1,5 @@
 import { 
-  calculateSlope, 
+  computePointSlopeSeries, 
   calculateXPower, 
   calculateRI, 
   calculateBikeScore, 
@@ -136,10 +136,48 @@ export async function processActivityData(
   }
   const resolvedSubSport = ctx.subSport || ctx.sportMeta?.subSport || fileInferred.subSport;
 
-  // Calculate slope and pace for each point
+  // Cross-fill missing distance or speed streams when only one is present (common in weird FIT/CSV exports)
+  const hasNativeDistance = points.some(p => typeof p.distance === 'number' && Number.isFinite(p.distance) && p.distance > 0);
+  const hasNativeSpeed = points.some(p => typeof p.speed === 'number' && Number.isFinite(p.speed) && p.speed > 0);
+
+  if (!hasNativeDistance && hasNativeSpeed) {
+    let cumDist = 0;
+    for (let i = 0; i < points.length; i++) {
+      if (i > 0) {
+        const dt = (points[i].timestamp.getTime() - points[i - 1].timestamp.getTime()) / 1000;
+        if (dt > 0 && dt <= 30) {
+          cumDist += ((points[i].speed || 0) / 3.6) * dt;
+        }
+      }
+      points[i].distance = Math.round(cumDist * 10) / 10;
+    }
+  } else if (!hasNativeSpeed && hasNativeDistance) {
+    for (let i = 1; i < points.length; i++) {
+      const dPrev = points[i - 1].distance;
+      const dCurr = points[i].distance;
+      const dt = (points[i].timestamp.getTime() - points[i - 1].timestamp.getTime()) / 1000;
+      if (typeof dPrev === 'number' && typeof dCurr === 'number' && dt >= 0.5 && dt <= 30) {
+        const dDist = dCurr - dPrev;
+        if (dDist >= 0) {
+          const derivedKmh = (dDist / dt) * 3.6;
+          if (derivedKmh <= 130) {
+            points[i].speed = Math.round(derivedKmh * 10) / 10;
+          }
+        }
+      }
+    }
+  }
+
+  // Preserve parsed FIT grade / CSV slope if meaningful; otherwise derive centered-window slope from altitude + distance
+  const hasParsedSlope = points.some(p => typeof p.slope === 'number' && Number.isFinite(p.slope) && p.slope !== 0);
+  const hasAltitude = points.some(p => typeof p.altitude === 'number' && Number.isFinite(p.altitude));
+  const derivedSlopes = hasAltitude ? computePointSlopeSeries(points) : null;
+
   for (let i = 0; i < points.length; i++) {
-    if (i > 0) {
-      points[i].slope = calculateSlope(points[i - 1], points[i]);
+    if (!hasParsedSlope || points[i].slope === undefined || !Number.isFinite(points[i].slope)) {
+      if (derivedSlopes) {
+        points[i].slope = derivedSlopes[i];
+      }
     }
     if (points[i].speed !== undefined && points[i].speed! > 0.5) {
       points[i].pace = speedToPaceMinPerKm(points[i].speed);
@@ -256,7 +294,7 @@ export async function processActivityData(
 
   if (bikeScore === undefined) {
     const hrss = calculateHRSS({
-      points: heartRates.length >= 2 ? points : undefined,
+      points: heartRates.length >= 10 ? points : undefined,
       durationSec: safeDuration,
       avgHR: resolvedAvgHR,
       maxHR: ctx.maxHR,
@@ -352,9 +390,7 @@ export async function processActivityData(
     resolvedSport === 'skiing';
   const hasFixedPaceZones =
     resolvedSport === 'running' ||
-    resolvedSport === 'hiking' ||
-    resolvedSport === 'swimming' ||
-    resolvedSport === 'rowing';
+    resolvedSport === 'swimming';
   const paceZones = hasFixedPaceZones ? calculatePaceZones(points, resolvedSport, thresholds) : undefined;
 
   const avgPaceSecPerKm = isPaceSport ? speedToPaceSecPerKm(avgSpeedVal) : undefined;
@@ -564,7 +600,9 @@ export async function processActivityData(
     maxHeartRate: resolvedMaxHR,
     avgCadence: cadences.length > 0 ? cadences.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0) / cadences.length : ctx.sportMeta?.sessionAvgCadence,
     maxCadence: cadences.length > 0 ? Math.max(...cadences.filter(c => Number.isFinite(c))) : undefined,
-    avgSpeed: speeds.length > 0 ? speeds.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0) / speeds.length : ctx.sportMeta?.sessionAvgSpeed,
+    avgSpeed: isPaceSport
+      ? avgSpeedVal
+      : (speeds.length > 0 ? speeds.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0) / speeds.length : ctx.sportMeta?.sessionAvgSpeed),
     maxSpeed: speeds.length > 0 ? Math.max(...speeds.filter(s => Number.isFinite(s))) : undefined,
     avgPaceSecPerKm,
     bestPaceSecPerKm,

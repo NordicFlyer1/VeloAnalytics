@@ -5,7 +5,10 @@ import ReactMarkdown from 'react-markdown';
 import methodologyContent from '../../content/inAppMethodology.md?raw';
 import licenseContent from '../../../LICENSE?raw';
 import { FAQSection } from './FAQSection';
+import { ScrollableCapsules } from '../ui/ScrollableCapsules';
+import { ScrollableBody } from '../ui/ScrollableBody';
 import { cn } from '../../lib/utils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface AboutModalProps {
   showAboutModal: boolean;
@@ -41,8 +44,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({
               <div className="flex items-center justify-between">
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2 sm:gap-3">
                   <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-orange-500" />
-                  <span>Performance Insights</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v2.0.0</span>
+                  <span>Help</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v2.0.1</span>
                 </h2>
                 <button 
                   onClick={() => setShowAboutModal(false)}
@@ -53,11 +56,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({
               </div>
 
               {/* Capsule Tab Switcher */}
-              <div className="flex bg-app-bg/50 p-1 rounded-full border border-app-border self-start overflow-x-auto max-w-full no-scrollbar">
+              <ScrollableCapsules className="self-start">
                 <button
                   onClick={() => setActiveTab('overview')}
                   className={cn(
-                    "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+                    "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
                     activeTab === 'overview' 
                       ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
                       : "text-app-muted hover:text-app-text"
@@ -68,7 +71,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 <button
                   onClick={() => setActiveTab('methodology')}
                   className={cn(
-                    "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+                    "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
                     activeTab === 'methodology' 
                       ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
                       : "text-app-muted hover:text-app-text"
@@ -79,7 +82,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 <button
                   onClick={() => setActiveTab('faq')}
                   className={cn(
-                    "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+                    "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
                     activeTab === 'faq' 
                       ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
                       : "text-app-muted hover:text-app-text"
@@ -90,7 +93,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 <button
                   onClick={() => setActiveTab('license')}
                   className={cn(
-                    "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+                    "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
                     activeTab === 'license' 
                       ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
                       : "text-app-muted hover:text-app-text"
@@ -98,10 +101,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 >
                   Legal
                 </button>
-              </div>
+              </ScrollableCapsules>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 sm:p-8 custom-scrollbar no-scrollbar scroll-smooth">
+            <ScrollableBody scrollKey={activeTab} className="p-5 sm:p-8">
               <AnimatePresence mode="wait">
                 {activeTab === 'overview' ? (
                   <motion.div
@@ -125,7 +128,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
                           <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
-                            <Zap className="w-3 h-3 text-orange-500" />
+                            <Zap className="w-3 h-3" style={{ color: METRIC_COLORS.power.hex }} />
                             Critical Power (CP)
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
@@ -134,7 +137,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
                           <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
-                            <TrendingUp className="w-3 h-3 text-purple-500" />
+                            <TrendingUp className="w-3 h-3" style={{ color: METRIC_COLORS.trainingStress.hex }} />
                             xPower & BikeScore
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
@@ -143,7 +146,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
                           <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
-                            <Activity className="w-3 h-3 text-blue-500" />
+                            <Activity className="w-3 h-3" style={{ color: METRIC_COLORS.fitnessLts.hex }} />
                             Fitness / Fatigue
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
@@ -152,7 +155,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
                           <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
-                            <RefreshCw className="w-3 h-3 text-yellow-500" />
+                            <RefreshCw className="w-3 h-3" style={{ color: METRIC_COLORS.veloReadiness.hex }} />
                             Velo Readiness
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
@@ -161,7 +164,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
                           <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
-                            <Activity className="w-3 h-3 text-sky-400" />
+                            <Activity className="w-3 h-3" style={{ color: METRIC_COLORS.leftPedal.hex }} />
                             Cycling Dynamics
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
@@ -170,7 +173,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
                           <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
-                            <BatteryCharging className="w-3 h-3 text-purple-500" />
+                            <BatteryCharging className="w-3 h-3" style={{ color: METRIC_COLORS.wPrimeBalance.hex }} />
                             W' (W Prime) & W' Bal
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
@@ -179,7 +182,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
                           <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
-                            <Gauge className="w-3 h-3 text-emerald-500" />
+                            <Gauge className="w-3 h-3" style={{ color: METRIC_COLORS.formSb.hex }} />
                             Open-Science Load
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
@@ -188,7 +191,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
                           <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
-                            <Dumbbell className="w-3 h-3 text-amber-400" />
+                            <Dumbbell className="w-3 h-3" style={{ color: METRIC_COLORS.strengthTonnage.hex }} />
                             Multisport &amp; Strength
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
@@ -294,7 +297,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                   </motion.div>
                 )}
               </AnimatePresence>
-            </div>
+            </ScrollableBody>
           </motion.div>
         </motion.div>
       )}

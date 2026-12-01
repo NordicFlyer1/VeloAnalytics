@@ -17,6 +17,7 @@ import {
   ActivitySummary,
   CyclingDataPoint,
   HistoricalActivity,
+  MultisportThresholds,
   PmcIncludedSports,
   SportCategory,
   StrengthSet,
@@ -26,8 +27,10 @@ import {
 import { cn, formatLocalDate } from '../../lib/utils';
 import {
   ALL_SPORTS_ORDER,
+  DEFAULT_MULTISPORT_THRESHOLDS,
   SPORT_CONFIG,
   calculateHRSS,
+  calculatePaceLoad,
   calculateSRPE,
   calculateImpliedRI,
   computeStrengthSummary,
@@ -41,6 +44,7 @@ interface QuickLogModalProps {
   weightUnit: 'kg' | 'lbs';
   maxHR: number;
   restingHR: number;
+  multisportThresholds?: MultisportThresholds;
   pmcIncludedSports: PmcIncludedSports;
   strengthTemplates: StrengthTemplate[];
   onSaveTemplate: (template: StrengthTemplate) => void;
@@ -88,6 +92,7 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
   weightUnit,
   maxHR,
   restingHR,
+  multisportThresholds,
   pmcIncludedSports,
   strengthTemplates,
   onSaveTemplate,
@@ -127,6 +132,32 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
 
   const estimatedStress = useMemo(() => {
     const durSec = Math.max(60, (durationMin || 0) * 60);
+    const rawDist = parseFloat(distanceInput);
+    const distMeters =
+      Number.isFinite(rawDist) && rawDist > 0
+        ? sportCategory === 'swimming' || sportCategory === 'rowing'
+          ? rawDist
+          : rawDist * 1000
+        : 0;
+    const avgSpeedKmh = distMeters > 0 ? (distMeters / durSec) * 3.6 : undefined;
+
+    if ((sportCategory === 'running' || sportCategory === 'swimming') && avgSpeedKmh) {
+      const thresholds: MultisportThresholds = {
+        ...DEFAULT_MULTISPORT_THRESHOLDS,
+        ...(multisportThresholds || {}),
+        restingHR,
+      };
+      const paceLoad = calculatePaceLoad({
+        sportCategory,
+        durationSec: durSec,
+        avgSpeedKmh,
+        thresholds,
+      });
+      if (paceLoad !== undefined && paceLoad > 0) {
+        return { value: paceLoad, source: 'paceLoad' as const };
+      }
+    }
+
     const hrVal = Number(avgHRInput);
     if (hrVal > restingHR && hrVal <= 230) {
       const hrss = calculateHRSS({
@@ -140,7 +171,7 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
       }
     }
     return { value: calculateSRPE(durSec, rpe), source: 'srpe' as const };
-  }, [durationMin, avgHRInput, restingHR, maxHR, rpe]);
+  }, [sportCategory, durationMin, distanceInput, avgHRInput, restingHR, maxHR, multisportThresholds, rpe]);
 
   const strengthPreview = useMemo(() => {
     let totalSets = 0;
@@ -563,7 +594,14 @@ export const QuickLogModal: React.FC<QuickLogModalProps> = ({
               </label>
               <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-app-muted tabular-nums">
                 <span>Est. Load:</span>
-                <span className="text-orange-500">{estimatedStress.value.toFixed(1)} {estimatedStress.source === 'hrss' ? 'HRSS' : 'SRPE'}</span>
+                <span className="text-orange-500">
+                  {estimatedStress.value.toFixed(1)}{' '}
+                  {estimatedStress.source === 'paceLoad'
+                    ? 'PACELOAD'
+                    : estimatedStress.source === 'hrss'
+                      ? 'HRSS'
+                      : 'SRPE'}
+                </span>
                 <span aria-hidden="true">·</span>
                 <span>{isPmcIncluded ? 'Included in PMC' : 'Excluded from PMC'}</span>
               </div>

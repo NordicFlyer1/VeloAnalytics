@@ -512,7 +512,7 @@ export function calculatePaceLoad(opts: {
             ? opts.points[i - 1].timestamp.getTime()
             : new Date(opts.points[i - 1].timestamp).getTime();
           const diff = (t1 - t0) / 1000;
-          if (Number.isFinite(diff) && diff > 0 && diff <= 300) {
+          if (Number.isFinite(diff) && diff > 0 && diff <= 30) {
             dtSec = diff;
           }
         }
@@ -584,9 +584,10 @@ export function calculateHRSS(opts: {
   const lthrTrimpPerHour = 60 * lthrFraction * 0.64 * Math.exp(b * lthrFraction);
   if (lthrTrimpPerHour <= 0) return undefined;
 
-  if (opts.points && opts.points.length >= 2) {
+  if (opts.points && opts.points.length >= 10) {
     let totalTrimp = 0;
     let validSamples = 0;
+    let integratedSec = 0;
 
     for (let i = 0; i < opts.points.length; i++) {
       const hr = opts.points[i].heartRate;
@@ -597,7 +598,7 @@ export function calculateHRSS(opts: {
         const t1 = opts.points[i].timestamp instanceof Date ? opts.points[i].timestamp.getTime() : new Date(opts.points[i].timestamp).getTime();
         const t0 = opts.points[i - 1].timestamp instanceof Date ? opts.points[i - 1].timestamp.getTime() : new Date(opts.points[i - 1].timestamp).getTime();
         const diff = (t1 - t0) / 1000;
-        if (Number.isFinite(diff) && diff > 0 && diff <= 300) {
+        if (Number.isFinite(diff) && diff > 0 && diff <= 30) {
           dtSec = diff;
         }
       }
@@ -605,10 +606,11 @@ export function calculateHRSS(opts: {
       const hrr = Math.max(0, Math.min(1.05, (hr - restingHR) / hrReserve));
       const trimpMin = (dtSec / 60) * hrr * 0.64 * Math.exp(b * hrr);
       totalTrimp += trimpMin;
+      integratedSec += dtSec;
       validSamples++;
     }
 
-    if (validSamples > 0 && totalTrimp > 0) {
+    if (validSamples >= 5 && integratedSec >= opts.durationSec * 0.25 && totalTrimp > 0) {
       const hrss = (totalTrimp / lthrTrimpPerHour) * 100;
       return Number.isFinite(hrss) ? Math.round(hrss * 10) / 10 : undefined;
     }

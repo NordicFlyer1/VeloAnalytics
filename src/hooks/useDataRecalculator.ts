@@ -139,8 +139,8 @@ export const useDataRecalculator = (
         thresholdRunPaceSecPerKm: safeRunPace,
         criticalSwimSpeedSecPer100m: safeSwimCss,
       };
-      const isPaceSport = sportCat === 'running' || sportCat === 'hiking' || sportCat === 'swimming' || sportCat === 'rowing';
-      const pZones = isPaceSport ? calculatePaceZones(data, sportCat, thresholds) : undefined;
+      const hasFixedPaceZones = sportCat === 'running' || sportCat === 'swimming';
+      const pZones = hasFixedPaceZones ? calculatePaceZones(data, sportCat, thresholds) : undefined;
 
       let nextLoad: number | undefined;
       let nextSource = currentStressSource;
@@ -163,7 +163,7 @@ export const useDataRecalculator = (
       if (nextLoad === undefined) {
         if (currentStressSource === 'hrss' || heartRates.length > 0 || (summary.avgHeartRate && summary.avgHeartRate > safeRestingHR)) {
           const hrss = calculateHRSS({
-            points: heartRates.length >= 2 ? data : undefined,
+            points: heartRates.length >= 10 ? data : undefined,
             durationSec: safeDuration,
             avgHR: summary.avgHeartRate,
             maxHR: safeMaxHR,
@@ -188,7 +188,7 @@ export const useDataRecalculator = (
         stressSource: nextSource,
         bikeScore: nextLoad !== undefined ? nextLoad : prev.bikeScore,
         relativeIntensity: nextRI !== undefined ? nextRI : prev.relativeIntensity,
-        paceZones: pZones ?? prev.paceZones,
+        paceZones: hasFixedPaceZones ? (pZones ?? prev.paceZones) : undefined,
         hrZones: hZones ?? prev.hrZones
       }) : null);
     }

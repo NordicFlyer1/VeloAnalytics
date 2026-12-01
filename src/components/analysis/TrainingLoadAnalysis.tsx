@@ -16,6 +16,7 @@ import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { SportCategory } from '../../types';
 import { ALL_SPORTS_ORDER, SPORT_CONFIG } from '../../services/sportUtils';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface TrainingLoadAnalysisProps {
   isTrainingLoadExpanded: boolean;
@@ -230,7 +231,7 @@ export const TrainingLoadAnalysis: React.FC<TrainingLoadAnalysisProps> = ({
                     ) : (
                       <Bar 
                         dataKey="bikeScore" 
-                        fill={pmcSportFilter !== 'included' ? SPORT_CONFIG[pmcSportFilter].color : '#f97316'} 
+                        fill={pmcSportFilter !== 'included' ? SPORT_CONFIG[pmcSportFilter].color : METRIC_COLORS.trainingStress.hex} 
                         radius={[6, 6, 0, 0]} 
                         name={pmcSportFilter !== 'included' ? `${SPORT_CONFIG[pmcSportFilter].label} LOAD` : 'BIKESCORE'}
                         activeBar={{ fillOpacity: 0.85 }}
@@ -242,7 +243,7 @@ export const TrainingLoadAnalysis: React.FC<TrainingLoadAnalysisProps> = ({
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 pt-6 sm:pt-8 border-t border-app-border/50">
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-orange-500 tabular-nums">{Math.round(trainingLoadStats.totalBikeScore || 0)}</div>
+                  <div className="text-lg sm:text-2xl font-light tracking-tighter tabular-nums" style={{ color: pmcSportFilter !== 'included' ? SPORT_CONFIG[pmcSportFilter].color : METRIC_COLORS.trainingStress.hex }}>{Math.round(trainingLoadStats.totalBikeScore || 0)}</div>
                   <div className="text-[9px] sm:text-[10px] text-app-muted uppercase tracking-widest font-bold">Total {isMultisportStacked ? 'LOAD' : 'BIKESCORE'}</div>
                 </div>
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">

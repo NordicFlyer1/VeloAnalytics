@@ -4,9 +4,12 @@ import {
   Settings, Zap, Activity, Info, Bike, Plus, Trash2, Check, User, 
   Target, Eye, EyeOff, Brain, Key, Cpu, Globe, MessageSquare, Sparkles,
   Moon, RefreshCw, FlaskConical, ExternalLink, AlertCircle, CheckCircle2,
-  Radio, Loader2, Volume2, Mic, Database
+  Radio, Loader2, Volume2, Mic, Database, Play, Square
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { ScrollableCapsules } from '../ui/ScrollableCapsules';
+import { ScrollableBody } from '../ui/ScrollableBody';
+import { useVoiceCoach } from '../../hooks/useVoiceCoach';
 import { 
   RidingPosition, SurfaceType, Equipment, ZoneDefinition, 
   HistoricalActivity, AISettings, SleepMetric, HRVMetric,
@@ -181,6 +184,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setActiveTab(initialTab);
     }
   }, [showSettings, initialTab]);
+
+  const {
+    availableVoices,
+    isSpeaking: isTestingVoice,
+    speakingMessageId: testingVoiceId,
+    speak: speakTestVoice,
+    stopSpeaking: stopTestVoice,
+  } = useVoiceCoach({
+    preferredVoiceURI: aiSettings.preferredVoiceURI || '',
+    voiceRate: aiSettings.voiceRate ?? 1.0,
+  });
+
+  useEffect(() => {
+    if (!showSettings) {
+      stopTestVoice();
+    }
+  }, [showSettings, stopTestVoice]);
 
   // Garmin Connect Settings State
   const [garminApiKey, setGarminApiKeyState] = useState(() => getGarminApiKey());
@@ -446,15 +466,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        {/* Tab Navigation - Aligned to About Modal Capsule style */}
+        {/* Tab Navigation - Aligned to Help Modal Capsule style */}
         <div className="px-6 sm:px-8 py-5 border-b border-app-border bg-app-card/30">
-          <div className="flex bg-app-bg/50 p-1 rounded-full border border-app-border self-start w-fit max-w-full overflow-x-auto no-scrollbar">
+          <ScrollableCapsules className="self-start w-fit">
             {(['general', 'zones', 'equipment', 'intelligence', 'garmin', 'maintenance', 'experimental'] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  "px-4 sm:px-6 py-1.5 sm:py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap",
+                  "px-4 sm:px-6 py-1.5 sm:py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
                   activeTab === tab 
                     ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
                     : "text-app-muted hover:text-app-text"
@@ -463,10 +483,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {tab === 'garmin' ? 'Garmin Connect' : tab}
               </button>
             ))}
-          </div>
+          </ScrollableCapsules>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 sm:p-8 custom-scrollbar">
+        <ScrollableBody scrollKey={activeTab} className="p-6 sm:p-8">
           <AnimatePresence mode="wait">
             {activeTab === 'general' && (
               <motion.div
@@ -1076,13 +1096,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {/* Provider Selection */}
                   <div className="space-y-4">
                     <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">AI Provider</label>
-                    <div className="flex bg-app-bg/50 p-1 rounded-full border border-app-border max-w-full overflow-x-auto no-scrollbar gap-1">
+                    <ScrollableCapsules>
                       {(['gemini', 'openai', 'anthropic', 'groq', 'ollama', 'lm-studio', 'omlx', 'apple-fm'] as const).map(p => (
                         <button
                            key={p}
                            onClick={() => updateAiSettings({ provider: p })}
                            className={cn(
-                             "px-6 py-2.5 text-[10px] font-bold uppercase tracking-widest rounded-full transition-all flex items-center justify-center gap-2 whitespace-nowrap",
+                             "px-6 py-2.5 text-[10px] font-bold uppercase tracking-widest rounded-full transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0",
                              aiSettings.provider === p ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" : "text-app-muted hover:text-app-text"
                            )}
                          >
@@ -1097,7 +1117,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                            <span>{p === 'omlx' ? 'oMLX' : p === 'apple-fm' ? 'Apple FM' : p.replace('-', ' ')}</span>
                          </button>
                       ))}
-                    </div>
+                    </ScrollableCapsules>
                   </div>
 
                   {/* Cloud API Key Settings */}
@@ -1416,7 +1436,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold block">
                             Primary Training Disciplines
                           </label>
-                          <div className="flex overflow-x-auto no-scrollbar whitespace-nowrap gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border">
+                          <ScrollableCapsules>
                             {ALL_SPORTS_ORDER.map((sport) => {
                               const meta = SPORT_CONFIG[sport];
                               const isSelected = activeSports.includes(sport);
@@ -1439,7 +1459,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 </button>
                               );
                             })}
-                          </div>
+                          </ScrollableCapsules>
                         </div>
 
                         {/* Strength Purpose */}
@@ -1447,7 +1467,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold block">
                             Purpose of Strength Training
                           </label>
-                          <div className="flex overflow-x-auto no-scrollbar whitespace-nowrap gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border">
+                          <ScrollableCapsules>
                             {STRENGTH_GOAL_OPTIONS.map((opt) => {
                               const active = coaching.strengthGoal === opt.id;
                               return (
@@ -1467,7 +1487,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 </button>
                               );
                             })}
-                          </div>
+                          </ScrollableCapsules>
                           <p className="text-[10px] text-app-muted leading-relaxed pl-1">
                             <span className="font-bold text-app-text">{activeStrengthMeta.label}:</span> {activeStrengthMeta.compactHint}
                           </p>
@@ -1478,7 +1498,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold block">
                             Current Training Phase
                           </label>
-                          <div className="flex overflow-x-auto no-scrollbar whitespace-nowrap gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border">
+                          <ScrollableCapsules>
                             {TRAINING_PHASE_OPTIONS.map((opt) => {
                               const active = coaching.trainingPhase === opt.id;
                               return (
@@ -1498,7 +1518,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 </button>
                               );
                             })}
-                          </div>
+                          </ScrollableCapsules>
                           <p className="text-[10px] text-app-muted leading-relaxed pl-1">
                             <span className="font-bold text-app-text">{activePhaseMeta.label}:</span> {activePhaseMeta.description}
                           </p>
@@ -1543,7 +1563,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
 
                     {/* Editable Preset Capsule Bar */}
-                    <div className="flex bg-app-bg/50 p-1 rounded-full border border-app-border max-w-full overflow-x-auto no-scrollbar gap-1 items-center">
+                    <ScrollableCapsules innerClassName="items-center">
                       {promptPresets.map((preset) => {
                         const isActive = selectedPreset?.id === preset.id;
                         return (
@@ -1582,7 +1602,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <Plus className="w-3 h-3" />
                         <span>Save As</span>
                       </button>
-                    </div>
+                    </ScrollableCapsules>
 
                     {/* Inline Save-As / Rename Bar */}
                     {isCreatingPreset && (
@@ -1811,7 +1831,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </span>
                     </div>
 
-                    <div className="p-5 rounded-3xl bg-app-bg/30 border border-app-border space-y-4">
+                    <div className="p-5 rounded-3xl bg-app-bg/30 border border-app-border space-y-5">
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-xs font-bold text-app-text">Auto-Speak Verbal Insights</p>
@@ -1834,8 +1854,103 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           )} />
                         </button>
                       </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-app-border/40 items-end">
+                        <div className="md:col-span-2 space-y-2">
+                          <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">
+                            Coach Voice
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={aiSettings.preferredVoiceURI || ''}
+                              onChange={(e) => {
+                                stopTestVoice();
+                                updateAiSettings({ preferredVoiceURI: e.target.value });
+                              }}
+                              className="flex-1 bg-app-bg/60 border border-app-border rounded-full px-4 py-2.5 text-xs font-semibold text-app-text focus:outline-none focus:border-orange-500/60 truncate"
+                            >
+                              <option value="">
+                                Auto (Best Available{availableVoices[0] ? ` · ${availableVoices[0].name}` : ''})
+                              </option>
+                              {availableVoices.map((v) => (
+                                <option key={v.uri} value={v.uri}>
+                                  {v.name} ({v.qualityLabel} · {v.lang})
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isTestingVoice && testingVoiceId === 'settings-voice-test') {
+                                  stopTestVoice();
+                                } else {
+                                  speakTestVoice(
+                                    'Resting heart rate is 48 beats per minute, Fitness is 72, and X-Power reached 265 Watts.',
+                                    'settings-voice-test',
+                                    {
+                                      voiceURI: aiSettings.preferredVoiceURI || '',
+                                      rate: aiSettings.voiceRate ?? 1.0,
+                                    }
+                                  );
+                                }
+                              }}
+                              className={cn(
+                                "px-4 py-2.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all flex items-center gap-1.5 shrink-0 cursor-pointer border",
+                                isTestingVoice && testingVoiceId === 'settings-voice-test'
+                                  ? "bg-orange-500 text-black border-orange-500 shadow-lg shadow-orange-500/20"
+                                  : "bg-app-bg/60 border-app-border text-app-text hover:border-orange-500/40 hover:text-orange-500"
+                              )}
+                              title={isTestingVoice ? "Stop voice preview" : "Preview selected coach voice"}
+                            >
+                              {isTestingVoice && testingVoiceId === 'settings-voice-test' ? (
+                                <>
+                                  <Square className="w-3 h-3 fill-current" />
+                                  <span>Stop</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="w-3 h-3 fill-current" />
+                                  <span>Test</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">
+                            Speech Speed
+                          </label>
+                          <div className="flex bg-app-bg/50 p-1 rounded-full border border-app-border">
+                            {[
+                              { value: 0.9, label: '0.9x' },
+                              { value: 1.0, label: '1.0x' },
+                              { value: 1.1, label: '1.1x' },
+                            ].map((opt) => {
+                              const currentRate = aiSettings.voiceRate ?? 1.0;
+                              const isActive = Math.abs(currentRate - opt.value) < 0.03;
+                              return (
+                                <button
+                                  key={opt.label}
+                                  type="button"
+                                  onClick={() => updateAiSettings({ voiceRate: opt.value })}
+                                  className={cn(
+                                    "flex-1 py-2 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer tabular-nums",
+                                    isActive
+                                      ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                                      : "text-app-muted hover:text-app-text"
+                                  )}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
                       <p className="text-[10px] text-app-muted font-medium">
-                        Powered by Web Speech API. Completely local, free, zero cloud API costs, and works across both online and local offline models (oMLX / Ollama / LM Studio).
+                        Uses clean native macOS speech in VeloAnalytics Desktop (bypassing WebKit resampling) and pinned high-quality voices in Web browsers at natural 1.0x timing.
                       </p>
                     </div>
                   </div>
@@ -1854,7 +1969,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     <div className="p-5 rounded-3xl bg-app-bg/30 border border-app-border space-y-4">
                       <p className="text-xs text-app-muted leading-relaxed">
-                        Access your Velo Readiness, Form (TSB), and AI Coaching assistant directly through macOS Siri, Type-to-Siri, Spotlight search (<kbd className="px-1.5 py-0.5 rounded bg-app-card border border-app-border text-[10px]">⌘ Space</kbd>), or the Apple Shortcuts app.
+                        Access your Velo Readiness, Form (SB), and AI Coaching assistant directly through macOS Siri, Type-to-Siri, Spotlight search (<kbd className="px-1.5 py-0.5 rounded bg-app-card border border-app-border text-[10px]">⌘ Space</kbd>), or the Apple Shortcuts app.
                       </p>
                       <div className="flex flex-wrap items-center gap-3">
                         <button
@@ -2553,7 +2668,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </ScrollableBody>
         
         <div className="p-6 sm:p-8 border-t border-app-border/50 bg-app-card/30 backdrop-blur-md">
           <button 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Upload, Loader2, CheckCircle2, XCircle, Activity, X, Pause, Play, RefreshCw, PlusCircle } from 'lucide-react';
+import { Upload, Loader2, CheckCircle2, XCircle, Activity, X, Pause, Play, RefreshCw, PlusCircle, FolderOpen } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { FileStatus, ActivitySummary, CyclingDataPoint } from '../../types';
 import { estimateCPWPrime } from '../../services/metrics';
@@ -121,8 +121,9 @@ export const UploadView: React.FC<UploadViewProps> = ({
         Support for Garmin <span className="text-app-text font-semibold">.fit</span>, <span className="text-app-text font-semibold">.csv</span>, and <span className="text-app-text font-semibold">.zip</span> archives.
       </p>
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-        <label className="bg-orange-500 hover:bg-orange-600 text-black px-8 py-3 rounded-full font-bold transition-all cursor-pointer shadow-xl shadow-orange-500/20 active:scale-95 text-xs uppercase tracking-wider">
-          Select Files
+        <label className="px-6 py-3 min-w-[172px] rounded-full border border-app-border bg-app-card hover:bg-black/5 dark:hover:bg-white/5 hover:border-orange-500/30 text-app-text text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap active:scale-95">
+          <FolderOpen className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+          <span>Select Files</span>
           <input 
             type="file" 
             className="hidden" 
@@ -141,9 +142,9 @@ export const UploadView: React.FC<UploadViewProps> = ({
           <button
             type="button"
             onClick={onOpenGarminSync}
-            className="px-6 py-3 rounded-full border border-app-border bg-app-card hover:bg-white/5 text-app-text text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+            className="px-6 py-3 min-w-[172px] rounded-full border border-app-border bg-app-card hover:bg-black/5 dark:hover:bg-white/5 hover:border-orange-500/30 text-app-text text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap active:scale-95"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-orange-500" />
+            <RefreshCw className="w-3.5 h-3.5 text-orange-500 shrink-0" />
             <span>Sync Garmin</span>
           </button>
         )}
@@ -151,10 +152,10 @@ export const UploadView: React.FC<UploadViewProps> = ({
           <button
             type="button"
             onClick={onOpenQuickLog}
-            className="px-6 py-3 rounded-full border border-amber-400/30 bg-amber-400/10 hover:bg-amber-400/20 text-amber-400 text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+            className="px-6 py-3 min-w-[172px] rounded-full border border-app-border bg-app-card hover:bg-black/5 dark:hover:bg-white/5 hover:border-orange-500/30 text-app-text text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap active:scale-95"
           >
-            <PlusCircle className="w-3.5 h-3.5" />
-            <span>Quick Log Workout</span>
+            <PlusCircle className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+            <span>Quick Log</span>
           </button>
         )}
       </div>

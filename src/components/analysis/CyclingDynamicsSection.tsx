@@ -14,6 +14,7 @@ import { cn } from '../../lib/utils';
 import seatedSvg from '../../assets/images/seated_cyclist.svg';
 import standingSvg from '../../assets/images/standing_cyclist.svg';
 import { circularMean } from '../../lib/csvParser';
+import { METRIC_COLORS } from '../../constants/metricColors';
 
 interface CyclingDynamicsSectionProps {
   summary: ActivitySummary;
@@ -80,8 +81,8 @@ const PedalClock: React.FC<{
   const peakRadius = 120;
 
   const isLeft = side === 'Left';
-  const phaseColor = isLeft ? '#86efac' : '#7dd3fc';
-  const peakColor = isLeft ? '#22c55e' : '#0284c7';
+  const phaseColor = isLeft ? METRIC_COLORS.leftPedal.hex : METRIC_COLORS.rightPedal.hex;
+  const peakColor = METRIC_COLORS.peakPowerPhase.hex;
 
   const powerPhasePath = describeArc(cx, cy, radius, powerPhaseStart, powerPhaseEnd);
   const peakPhasePath = describeArc(cx, cy, peakRadius, peakPowerStart, peakPowerEnd);
@@ -302,13 +303,13 @@ const PedalGraphic: React.FC<{
           {/* Neutral Center reference line (dashed gray) */}
           <line x1="50" y1="12" x2="50" y2="88" stroke="var(--app-muted)" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.7" />
 
-          {/* Active Platform Center Offset Red Line */}
+          {/* Active Platform Center Offset Indicator Line */}
           <line
             x1={50 + visualPxOffset}
             y1="10"
             x2={50 + visualPxOffset}
             y2="90"
-            stroke="#ef4444"
+            stroke={isLeft ? METRIC_COLORS.pcoLeft.hex : METRIC_COLORS.pcoRight.hex}
             strokeWidth="3.5"
             strokeLinecap="round"
             className="transition-all duration-300"
@@ -832,10 +833,17 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
                       <span className="text-app-text">• {computedMetrics.cadence} RPM</span>
                     )}
                     {computedMetrics.riderPosition && (
-                      <span className={cn(
-                        "uppercase text-[9px] px-1.5 py-0.2 rounded font-bold ml-0.5",
-                        computedMetrics.riderPosition === 'standing' ? "bg-orange-500/20 text-orange-400" : "bg-cyan-500/20 text-cyan-400"
-                      )}>
+                      <span
+                        className="uppercase text-[9px] px-1.5 py-0.2 rounded font-bold ml-0.5"
+                        style={{
+                          backgroundColor: computedMetrics.riderPosition === 'standing'
+                            ? `${METRIC_COLORS.riderStanding.hex}26`
+                            : `${METRIC_COLORS.riderPosition.hex}26`,
+                          color: computedMetrics.riderPosition === 'standing'
+                            ? METRIC_COLORS.riderStanding.hex
+                            : METRIC_COLORS.riderPosition.hex
+                        }}
+                      >
                         {computedMetrics.riderPosition}
                       </span>
                     )}
@@ -846,10 +854,11 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
               {/* Intuitive Visual Legend for Crank Arcs */}
               <div className="flex items-center justify-center gap-4 text-[10px] text-app-muted font-bold uppercase tracking-wider mb-3 flex-wrap">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-1.5 rounded-full bg-[#86efac] inline-block" /> Power Phase (Drive)
+                  <span className="w-3 h-1.5 rounded-full inline-block" style={{ backgroundColor: METRIC_COLORS.leftPedal.hex }} />
+                  <span className="w-3 h-1.5 rounded-full inline-block" style={{ backgroundColor: METRIC_COLORS.rightPedal.hex }} /> Power Phase (L / R)
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-2 rounded-full bg-[#22c55e] inline-block" /> Peak Torque (Max)
+                  <span className="w-3 h-2 rounded-full inline-block" style={{ backgroundColor: METRIC_COLORS.peakPowerPhase.hex }} /> Peak Torque (Max)
                 </span>
                 {computedMetrics.isInstantaneous && (
                   <span className="flex items-center gap-1.5">
