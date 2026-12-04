@@ -48,6 +48,15 @@ Native desktop packages and installers are available directly from the repositor
 ## What's New
 
 <details open>
+<summary><strong>v2.0.2</strong> — Vercel Serverless Garmin Connect Proxy (`api/garmin.ts`)</summary>
+
+<br>
+
+- **Dedicated Vercel Node.js Garmin Proxy (`api/garmin.ts`):** Replaced the passive `vercel.json` CDN external rewrite with a dedicated Node.js serverless proxy (`api/garmin.ts`) routed via `/api/garmin/:__garmin_path+`. Strips browser and edge-proxy headers (`Origin`, `Referer`, `Cookie`, `Sec-Fetch-*`, `x-vercel-*`, `x-forwarded-*`), enforces clean `Content-Length: 0` framing on empty-body `POST` token exchanges, preserves binary `.FIT`/`.ZIP` responses byte-for-byte, and provides full Vercel runtime diagnostics.
+
+</details>
+
+<details>
 <summary><strong>v2.0.1</strong> — Unified Metric Color Palette, Garmin/Golden Cheetah Telemetry Fixes &amp; UI Polish</summary>
 
 <br>

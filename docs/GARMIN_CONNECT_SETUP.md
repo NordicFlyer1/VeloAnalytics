@@ -59,5 +59,5 @@ Garmin provides a personal API token interface allowing individual athletes and 
 - **100% Client-Side:** Your API key and activity records are stored exclusively on your device (`localStorage` / IndexedDB). No data passes through any third-party servers.
 - **Dual Runtime Support:**
   - **Desktop App (Tauri — macOS, Windows, Linux):** Network requests utilize native system HTTP transport, completely bypassing web browser CORS limitations.
-  - **Web Browser:** Handled seamlessly via local dev reverse-proxy (`/api/garmin` -> `https://personal.connectapi.garmin.com`).
+  - **Web Browser:** Handled seamlessly via reverse-proxy (`/api/garmin` -> `https://personal.connectapi.garmin.com`), using Vite's dev proxy locally and the `api/garmin.ts` Node.js serverless proxy on Vercel.
 - **Non-Destructive Coexistence:** Dragging and dropping manual `.FIT` files, logging via `+` Quick-Log, or uploading CSV health files remains fully supported at all times.

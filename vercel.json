@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/api/garmin/:path*",
-      "destination": "https://personal.connectapi.garmin.com/:path*"
+      "source": "/api/garmin/:__garmin_path+",
+      "destination": "/api/garmin?__garmin_path=:__garmin_path+"
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 ## Overview
 
-VeloAnalytics (`v2.0.1`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
+VeloAnalytics (`v2.0.2`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
 
 ---
 

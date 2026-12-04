@@ -39,7 +39,7 @@ VeloAnalytics is a local-first application. You can enter all your API keys dire
 3. Enter the variable **Name** and **Value**, then click **Add**.
 
 > **Note on Garmin Connect Sync:**  
-> Your Garmin Personal API Key is entered privately into the app via **Settings > Garmin Connect** on your device. The included `vercel.json` in your repository automatically proxies requests from `/api/garmin/:path*` to `https://personal.connectapi.garmin.com/:path*`, bypassing browser CORS without exposing or storing personal tokens on the server.
+> Your Garmin Personal API Key is entered privately into the app via **Settings > Garmin Connect** on your device. Requests to `/api/garmin/...` are routed via `vercel.json` to the included Vercel Node.js serverless proxy (`api/garmin.ts`), which forwards clean server-to-server requests to `https://personal.connectapi.garmin.com` without exposing or storing personal tokens on the server.
 
 ---
 
