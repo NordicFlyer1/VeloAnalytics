@@ -6,6 +6,7 @@ import {
   CyclingDataPoint, 
   PMCDataPoint, 
   SportCategory,
+  ZoneDistribution,
 } from '../types';
 import {
   saveActivityData,
@@ -15,13 +16,29 @@ import {
   reconstructStoredFile,
 } from '../services/storage';
 import { processActivityData, ProcessingContext } from '../services/activityProcessor';
-import { calculateAerobicDecoupling } from '../services/metrics';
+import {
+  calculateAerobicDecoupling,
+  calculateZones,
+  getZonesFromDefinitions,
+  DEFAULT_POWER_ZONES,
+  DEFAULT_HR_ZONES,
+} from '../services/metrics';
 import { formatLocalDate, getActivitySignature } from '../lib/utils';
-import { DEFAULT_PMC_INCLUDED_SPORTS, normalizeStressSource } from '../services/sportUtils';
+import {
+  DEFAULT_PMC_INCLUDED_SPORTS,
+  DEFAULT_MULTISPORT_THRESHOLDS,
+  calculatePaceZones,
+  normalizeStressSource,
+} from '../services/sportUtils';
 
 interface HistoryHookDeps {
   workers: any;
   settings: any; // Result of useSharedSettings
+}
+
+function extractZoneSeconds(zones?: ZoneDistribution[]): number[] | undefined {
+  if (!Array.isArray(zones) || zones.length === 0) return undefined;
+  return zones.map(z => Math.max(0, Math.round(z.seconds || 0)));
 }
 
 async function serializeFileForStorage(file?: File | null): Promise<{
@@ -128,6 +145,109 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
       console.error('Failed to save history to localStorage:', e);
     }
   }, [history]);
+
+  // One-time lazy backfill of zone second summaries & pace metrics from IndexedDB for legacy history entries
+  const checkedZoneBackfillIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const candidates = historyRef.current.filter(
+      (h) =>
+        !checkedZoneBackfillIdsRef.current.has(h.id) &&
+        h.powerZoneSeconds === undefined &&
+        h.hrZoneSeconds === undefined &&
+        h.paceZoneSeconds === undefined &&
+        (h.duration || 0) >= 60 &&
+        h.sportCategory !== 'strength'
+    );
+    if (candidates.length === 0) return;
+
+    let cancelled = false;
+
+    (async () => {
+      const patches = new Map<string, Partial<HistoricalActivity>>();
+      const powerDefs = settings.powerZoneDefinitions || DEFAULT_POWER_ZONES;
+      const hrDefs = settings.hrZoneDefinitions || DEFAULT_HR_ZONES;
+      const thresholds = settings.multisportThresholds || DEFAULT_MULTISPORT_THRESHOLDS;
+      const fallbackMaxHR = settings.maxHR && settings.maxHR > 40 ? settings.maxHR : 190;
+
+      for (let idx = 0; idx < candidates.length; idx++) {
+        if (cancelled) return;
+        const item = candidates[idx];
+        try {
+          const stored = await getActivityData(item.id);
+          if (cancelled) return;
+
+          const s = stored?.fullSummary as ActivitySummary | undefined;
+          const pts = Array.isArray(stored?.fullData) ? (stored.fullData as CyclingDataPoint[]) : null;
+          const sport = (item.sportCategory || s?.sportCategory || 'cycling') as SportCategory;
+
+          let powerZoneSeconds = extractZoneSeconds(s?.powerZones);
+          let hrZoneSeconds = extractZoneSeconds(s?.hrZones);
+          let paceZoneSeconds = extractZoneSeconds(s?.paceZones);
+
+          // Fallback to computing zones from raw telemetry points if older IndexedDB summary lacks precomputed zones
+          if (pts && pts.length > 0) {
+            if (!powerZoneSeconds && (sport === 'cycling' || pts.some(p => (p.power || 0) > 0))) {
+              const powers = pts.map(p => p.power || 0);
+              if (powers.some(p => p > 0)) {
+                const effCp = item.cp && item.cp > 0 ? item.cp : (settings.cp && settings.cp > 0 ? settings.cp : 250);
+                powerZoneSeconds = extractZoneSeconds(calculateZones(powers, getZonesFromDefinitions(powerDefs, effCp)));
+              }
+            }
+            if (!hrZoneSeconds) {
+              const hrs = pts.map(p => p.heartRate || 0).filter(h => h > 0);
+              if (hrs.length > 0) {
+                hrZoneSeconds = extractZoneSeconds(calculateZones(hrs, getZonesFromDefinitions(hrDefs, fallbackMaxHR)));
+              }
+            }
+            if (!paceZoneSeconds && (sport === 'running' || sport === 'swimming')) {
+              paceZoneSeconds = extractZoneSeconds(calculatePaceZones(pts, sport, thresholds));
+            }
+          }
+
+          const paceEF = s?.paceEF;
+          const paceDecoupling = s?.paceDecoupling;
+          if (
+            powerZoneSeconds ||
+            hrZoneSeconds ||
+            paceZoneSeconds ||
+            paceEF !== undefined ||
+            paceDecoupling !== undefined
+          ) {
+            patches.set(item.id, {
+              ...(powerZoneSeconds ? { powerZoneSeconds } : {}),
+              ...(hrZoneSeconds ? { hrZoneSeconds } : {}),
+              ...(paceZoneSeconds ? { paceZoneSeconds } : {}),
+              ...(paceEF !== undefined ? { paceEF } : {}),
+              ...(paceDecoupling !== undefined ? { paceDecoupling } : {}),
+            });
+          }
+
+          checkedZoneBackfillIdsRef.current.add(item.id);
+        } catch {
+          // Ignore individual row read failures
+          checkedZoneBackfillIdsRef.current.add(item.id);
+        }
+
+        // Yield periodically so large libraries stay responsive during one-time backfill
+        if ((idx + 1) % 8 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      }
+
+      if (!cancelled && patches.size > 0) {
+        setHistory((prev) =>
+          prev.map((h) => {
+            const patch = patches.get(h.id);
+            return patch ? { ...h, ...patch } : h;
+          })
+        );
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [history.length]);
 
   // PMC Calculation logic
   useEffect(() => {
@@ -492,6 +612,11 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
       totalAscent: target.totalAscent,
       work: target.work,
       aerobicDecoupling: target.aerobicDecoupling,
+      paceEF: target.paceEF,
+      paceDecoupling: target.paceDecoupling,
+      powerZoneSeconds: extractZoneSeconds(target.powerZones),
+      hrZoneSeconds: extractZoneSeconds(target.hrZones),
+      paceZoneSeconds: extractZoneSeconds(target.paceZones),
       totalVolumeKg: target.strengthSummary?.totalVolumeKg,
       totalSets: target.strengthSummary?.activeSets,
       totalReps: target.strengthSummary?.totalReps,
@@ -631,6 +756,11 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
         totalAscent: target.totalAscent,
         work: target.work,
         aerobicDecoupling: target.aerobicDecoupling,
+        paceEF: target.paceEF,
+        paceDecoupling: target.paceDecoupling,
+        powerZoneSeconds: extractZoneSeconds(target.powerZones),
+        hrZoneSeconds: extractZoneSeconds(target.hrZones),
+        paceZoneSeconds: extractZoneSeconds(target.paceZones),
         totalVolumeKg: target.strengthSummary?.totalVolumeKg,
         totalSets: target.strengthSummary?.activeSets,
         totalReps: target.strengthSummary?.totalReps,
@@ -719,6 +849,11 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
         totalAscent: stored.fullSummary.totalAscent,
         work: stored.fullSummary.work,
         aerobicDecoupling: stored.fullSummary.aerobicDecoupling,
+        paceEF: stored.fullSummary.paceEF,
+        paceDecoupling: stored.fullSummary.paceDecoupling,
+        powerZoneSeconds: extractZoneSeconds(stored.fullSummary.powerZones),
+        hrZoneSeconds: extractZoneSeconds(stored.fullSummary.hrZones),
+        paceZoneSeconds: extractZoneSeconds(stored.fullSummary.paceZones),
         cp: settings.cp,
         powerCurve: stored.fullSummary.powerCurve,
         fullSummary: stored.fullSummary,
@@ -789,6 +924,33 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
 
       if (readySummary.aerobicDecoupling === undefined && (readySummary.sportCategory || 'cycling') === 'cycling') {
         readySummary.aerobicDecoupling = calculateAerobicDecoupling(restoredData);
+      }
+
+      const loadedPowerZones = extractZoneSeconds(readySummary.powerZones);
+      const loadedHrZones = extractZoneSeconds(readySummary.hrZones);
+      const loadedPaceZones = extractZoneSeconds(readySummary.paceZones);
+      if (
+        activity &&
+        ((loadedPowerZones && !activity.powerZoneSeconds) ||
+          (loadedHrZones && !activity.hrZoneSeconds) ||
+          (loadedPaceZones && !activity.paceZoneSeconds) ||
+          (readySummary.paceEF !== undefined && activity.paceEF === undefined) ||
+          (readySummary.paceDecoupling !== undefined && activity.paceDecoupling === undefined))
+      ) {
+        setHistory(prev =>
+          prev.map(h =>
+            h.id === id
+              ? {
+                  ...h,
+                  ...(loadedPowerZones ? { powerZoneSeconds: loadedPowerZones } : {}),
+                  ...(loadedHrZones ? { hrZoneSeconds: loadedHrZones } : {}),
+                  ...(loadedPaceZones ? { paceZoneSeconds: loadedPaceZones } : {}),
+                  ...(readySummary.paceEF !== undefined ? { paceEF: readySummary.paceEF } : {}),
+                  ...(readySummary.paceDecoupling !== undefined ? { paceDecoupling: readySummary.paceDecoupling } : {}),
+                }
+              : h
+          )
+        );
       }
 
       setCurrentActivityId(id);
@@ -931,6 +1093,11 @@ export function useActivityHistory({ workers, settings }: HistoryHookDeps) {
         totalSets: updatedSummary.strengthSummary?.activeSets,
         totalReps: updatedSummary.strengthSummary?.totalReps,
         avgSwolf: updatedSummary.swimSummary?.avgSwolf,
+        paceEF: updatedSummary.paceEF ?? h.paceEF,
+        paceDecoupling: updatedSummary.paceDecoupling ?? h.paceDecoupling,
+        powerZoneSeconds: extractZoneSeconds(updatedSummary.powerZones) ?? h.powerZoneSeconds,
+        hrZoneSeconds: extractZoneSeconds(updatedSummary.hrZones) ?? h.hrZoneSeconds,
+        paceZoneSeconds: extractZoneSeconds(updatedSummary.paceZones) ?? h.paceZoneSeconds,
         fullSummary: updatedSummary,
       };
     }));

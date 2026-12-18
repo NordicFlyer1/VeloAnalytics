@@ -1,8 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
-import { AISettings, ActivitySummary, PMCDataPoint, ChatMessage, HistoricalActivity, SleepMetric, HRVMetric, PmcIncludedSports, SportCategory, StrengthSummary } from '../types';
+import { AISettings, ActivitySummary, PMCDataPoint, ChatMessage, HistoricalActivity, SleepMetric, HRVMetric, PmcIncludedSports, SportCategory, StrengthSummary, CyclingDataPoint } from '../types';
 import { calculateVeloReadiness, calculateStandardReadiness } from './wellnessService';
+import { computeQuadrantAnalysis, detectClimbsAdaptive } from './biomechanicsService';
 import {
   DEFAULT_MULTISPORT_COACHING_CONTEXT,
   getEffectiveSystemPrompt,
@@ -301,7 +302,10 @@ export function buildCoachContext(
   wPrime: number,
   aiSettings: AISettings,
   wellnessContextDays: number = 7,
-  pmcIncludedSports?: PmcIncludedSports
+  pmcIncludedSports?: PmcIncludedSports,
+  data?: CyclingDataPoint[],
+  userWeight?: number | null,
+  weightUnit: 'kg' | 'lbs' = 'kg'
 ): string {
   const compactMode = isCompactAppleFmSystem(aiSettings);
   const effectiveLookbackDays = compactMode
@@ -544,6 +548,137 @@ export function buildCoachContext(
 
   const sortedHistory = [...history].sort((a, b) => b.date.localeCompare(a.date));
 
+  // Phase 2 Rollups: Time-in-Zone polarization, Longitudinal EF/Decoupling, & 90D Peak Power
+  const ninetyDaysAgoMs = nowMs - 90 * msInDay;
+  const accumulateZoneTotals = (
+    target: number[],
+    source?: number[]
+  ) => {
+    if (!source || source.length === 0) return;
+    for (let i = 0; i < source.length; i++) {
+      target[i] = (target[i] || 0) + (source[i] || 0);
+    }
+  };
+  const summarizeZoneDistribution = (bins: number[]) => {
+    const totalSec = bins.reduce((sum, v) => sum + (v || 0), 0);
+    if (totalSec <= 0) return null;
+    const z1z2 = (bins[0] || 0) + (bins[1] || 0);
+    const z3z4 = (bins[2] || 0) + (bins[3] || 0);
+    const z5plus = bins.slice(4).reduce((sum, v) => sum + (v || 0), 0);
+    return {
+      hours: Number((totalSec / 3600).toFixed(1)),
+      baseZ1Z2Pct: Math.round((z1z2 / totalSec) * 100),
+      tempoThresholdZ3Z4Pct: Math.round((z3z4 / totalSec) * 100),
+      highIntensityZ5PlusPct: Math.round((z5plus / totalSec) * 100),
+    };
+  };
+
+  const pwrZones7d: number[] = [];
+  const hrZones7d: number[] = [];
+  const paceZones7d: number[] = [];
+  const pwrZones28d: number[] = [];
+  const hrZones28d: number[] = [];
+  const paceZones28d: number[] = [];
+
+  const powerEfList28d: number[] = [];
+  const paceEfList28d: number[] = [];
+  const decouplingList28d: number[] = [];
+  let highDriftCount28d = 0;
+
+  let peak1m90d = 0;
+  let peak5m90d = 0;
+  let peak20m90d = 0;
+  let peakCp90d = 0;
+
+  for (const act of sortedHistory) {
+    if (!act?.date && !act?.startTime) continue;
+    const actTime = act.startTime
+      ? new Date(act.startTime).getTime()
+      : new Date(`${act.date}T12:00:00`).getTime();
+    if (isNaN(actTime)) continue;
+
+    if (actTime >= sevenDaysAgoMs) {
+      accumulateZoneTotals(pwrZones7d, act.powerZoneSeconds);
+      accumulateZoneTotals(hrZones7d, act.hrZoneSeconds);
+      accumulateZoneTotals(paceZones7d, act.paceZoneSeconds);
+    }
+    if (actTime >= twentyEightDaysAgoMs) {
+      accumulateZoneTotals(pwrZones28d, act.powerZoneSeconds);
+      accumulateZoneTotals(hrZones28d, act.hrZoneSeconds);
+      accumulateZoneTotals(paceZones28d, act.paceZoneSeconds);
+
+      if (act.xPower && act.avgHeartRate && act.avgHeartRate > 0) {
+        powerEfList28d.push(Number((act.xPower / act.avgHeartRate).toFixed(2)));
+      }
+      if (act.paceEF && act.paceEF > 0) {
+        paceEfList28d.push(Number(act.paceEF.toFixed(2)));
+      }
+      const dec =
+        act.aerobicDecoupling !== undefined
+          ? act.aerobicDecoupling
+          : act.paceDecoupling;
+      if (dec !== undefined && Number.isFinite(dec)) {
+        decouplingList28d.push(dec);
+        if (dec >= 5) highDriftCount28d++;
+      }
+    }
+    if (actTime >= ninetyDaysAgoMs) {
+      const curve = act.powerCurve || act.fullSummary?.powerCurve;
+      if (curve && curve.length > 0) {
+        const p1m = curve.find((p) => p.duration === 60)?.power || 0;
+        const p5m = curve.find((p) => p.duration === 300)?.power || 0;
+        const p20m = curve.find((p) => p.duration === 1200)?.power || 0;
+        if (p1m > peak1m90d) peak1m90d = Math.round(p1m);
+        if (p5m > peak5m90d) peak5m90d = Math.round(p5m);
+        if (p20m > peak20m90d) peak20m90d = Math.round(p20m);
+      }
+      if (act.cp && act.cp > peakCp90d) {
+        peakCp90d = Math.round(act.cp);
+      }
+    }
+  }
+
+  const tiz7d = {
+    ...(summarizeZoneDistribution(pwrZones7d) ? { power: summarizeZoneDistribution(pwrZones7d) } : {}),
+    ...(summarizeZoneDistribution(hrZones7d) ? { heartRate: summarizeZoneDistribution(hrZones7d) } : {}),
+    ...(summarizeZoneDistribution(paceZones7d) ? { pace: summarizeZoneDistribution(paceZones7d) } : {}),
+  };
+  const tiz28d = {
+    ...(summarizeZoneDistribution(pwrZones28d) ? { power: summarizeZoneDistribution(pwrZones28d) } : {}),
+    ...(summarizeZoneDistribution(hrZones28d) ? { heartRate: summarizeZoneDistribution(hrZones28d) } : {}),
+    ...(summarizeZoneDistribution(paceZones28d) ? { pace: summarizeZoneDistribution(paceZones28d) } : {}),
+  };
+  const avgNum = (arr: number[]) =>
+    arr.length > 0 ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : undefined;
+  const efficiencyTrends28d =
+    powerEfList28d.length > 0 || paceEfList28d.length > 0 || decouplingList28d.length > 0
+      ? {
+          ...(powerEfList28d.length > 0
+            ? { latestPowerEF: powerEfList28d[0], avgPowerEF28d: avgNum(powerEfList28d) }
+            : {}),
+          ...(paceEfList28d.length > 0
+            ? { latestPaceEF: paceEfList28d[0], avgPaceEF28d: avgNum(paceEfList28d) }
+            : {}),
+          ...(decouplingList28d.length > 0
+            ? {
+                latestDecouplingPct: Number(decouplingList28d[0].toFixed(1)),
+                avgDecoupling28dPct: Number((decouplingList28d.reduce((a, b) => a + b, 0) / decouplingList28d.length).toFixed(1)),
+                elevatedDriftSessionsOver5Pct: highDriftCount28d,
+              }
+            : {}),
+        }
+      : null;
+
+  const seasonalPowerPeaks90d =
+    peak1m90d > 0 || peak5m90d > 0 || peak20m90d > 0 || peakCp90d > 0
+      ? {
+          ...(peak1m90d > 0 ? { peak1mW: peak1m90d } : {}),
+          ...(peak5m90d > 0 ? { peak5mW: peak5m90d } : {}),
+          ...(peak20m90d > 0 ? { peak20mW: peak20m90d } : {}),
+          ...(peakCp90d > 0 ? { peakCpW: peakCp90d } : {}),
+        }
+      : null;
+
   const coachingCfg = aiSettings.multisportCoaching || DEFAULT_MULTISPORT_COACHING_CONTEXT;
   const strengthGoalMeta = getStrengthGoalMeta(coachingCfg.strengthGoal);
   const trainingPhaseMeta = getTrainingPhaseMeta(coachingCfg.trainingPhase);
@@ -558,6 +693,61 @@ export function buildCoachContext(
   const strengthCoachAnalysis = summary?.strengthSummary
     ? buildStrengthCoachAnalysis(summary.strengthSummary)
     : null;
+
+  const effectiveWeightKg =
+    userWeight && userWeight > 0
+      ? weightUnit === 'lbs'
+        ? userWeight * 0.453592
+        : userWeight
+      : 0;
+  const sessionQuadrant =
+    data && data.length > 0 && summary && !isSelectedStrength && selectedSport !== 'swimming'
+      ? computeQuadrantAnalysis(data, summary, cp, '85rpm')
+      : null;
+  const sessionClimbs =
+    data && data.length > 0 && summary && !isSelectedStrength && selectedSport !== 'swimming'
+      ? detectClimbsAdaptive(data, effectiveWeightKg)
+      : [];
+  const sessionBiomechanics =
+    sessionQuadrant || sessionClimbs.length > 0
+      ? {
+          ...(sessionQuadrant
+            ? {
+                quadrant: {
+                  refCadenceRpm: sessionQuadrant.refCadence,
+                  refTorqueNm: sessionQuadrant.refTorque,
+                  maxTorqueNm: sessionQuadrant.maxTorque,
+                  q1SprintPct: sessionQuadrant.q1Pct,
+                  q2ClimbForcePct: sessionQuadrant.q2Pct,
+                  q3RecoveryPct: sessionQuadrant.q3Pct,
+                  q4TempoSpinPct: sessionQuadrant.q4Pct,
+                },
+              }
+            : {}),
+          ...(sessionClimbs.length > 0
+            ? {
+                climbs: {
+                  count: sessionClimbs.length,
+                  peakVamMh: Math.max(...sessionClimbs.map((c) => c.vam)),
+                  totalClimbAscentM: sessionClimbs.reduce((s, c) => s + c.ascentM, 0),
+                  topClimbs: [...sessionClimbs]
+                    .sort((a, b) => b.vam - a.vam)
+                    .slice(0, compactMode ? 2 : 5)
+                    .map((c) => ({
+                      name: c.name,
+                      durationSec: c.durationSec,
+                      ascentM: c.ascentM,
+                      distanceKm: c.distanceKm,
+                      avgGradePct: c.avgGradePct,
+                      vamMh: c.vam,
+                      ...(c.avgPower !== null ? { avgPowerW: c.avgPower } : {}),
+                      ...(c.wPerKg !== null ? { wPerKg: c.wPerKg } : {}),
+                    })),
+                },
+              }
+            : {}),
+        }
+      : null;
 
   const contextData = {
     system: {
@@ -626,7 +816,8 @@ export function buildCoachContext(
       totalBikeScore: Math.round(bikeScore7d),
       totalAscentMeters: Math.round(ascent7d),
       ...(work7d > 0 ? { totalWorkKJ: Math.round(work7d) } : {}),
-      ...(hasNonCycling ? { bySport: finalizeBySport(bySport7d) } : {})
+      ...(hasNonCycling ? { bySport: finalizeBySport(bySport7d) } : {}),
+      ...(Object.keys(tiz7d).length > 0 ? { timeInZone: tiz7d } : {}),
     },
     trainingBlock28Days: {
       totalSessions: rides28d,
@@ -638,8 +829,11 @@ export function buildCoachContext(
       weeklyAvgKm: Number(((dist28d / 1000) / 4).toFixed(1)),
       weeklyAvgHours: Number(((dur28d / 3600) / 4).toFixed(1)),
       weeklyAvgBikeScore: Math.round(bikeScore28d / 4),
-      ...(hasNonCycling ? { bySport: finalizeBySport(bySport28d) } : {})
+      ...(hasNonCycling ? { bySport: finalizeBySport(bySport28d) } : {}),
+      ...(Object.keys(tiz28d).length > 0 ? { timeInZone: tiz28d } : {}),
+      ...(efficiencyTrends28d ? { efficiencyTrends: efficiencyTrends28d } : {}),
     },
+    ...(seasonalPowerPeaks90d ? { seasonalPowerPeaks90d } : {}),
     activityContext: summary ? {
       name: summary.name,
       date: summary.startTime.toISOString().split('T')[0],
@@ -706,6 +900,7 @@ export function buildCoachContext(
           ? { score: activityReadiness.score }
           : activityReadiness // How you felt GOING INTO this session
       },
+      ...(sessionBiomechanics ? { biomechanics: sessionBiomechanics } : {}),
       performanceAtTime: currentPMC ? {
         fitness: Math.round(currentPMC.lts),
         fatigue: Math.round(currentPMC.sts),

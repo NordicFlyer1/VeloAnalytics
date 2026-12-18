@@ -26,7 +26,10 @@ interface MetricLaneProps {
   activePoint: number | null;
   onMouseMove: (e: any) => void;
   onMouseLeave: () => void;
+  onMouseDown?: (e: any) => void;
+  onMouseUp?: (e: any) => void;
   onClick: (e: any) => void;
+  dragSelectionRange?: [number, number] | null;
   isLast: boolean;
   syncId: string;
   height?: number;
@@ -47,7 +50,10 @@ export const MetricLane = React.memo(({
   activePoint, 
   onMouseMove, 
   onMouseLeave, 
+  onMouseDown,
+  onMouseUp,
   onClick,
+  dragSelectionRange = null,
   isLast,
   syncId,
   height = 160,
@@ -244,16 +250,25 @@ export const MetricLane = React.memo(({
       )}
 
       {/* Special Garmin Rider Position Track (Seated / Standing discrete 2-tier bar) */}
-      {isPositionMetric ? (
+      {isPositionMetric ? (() => {
+        const toChartEvent = (e: React.MouseEvent<HTMLDivElement>) => {
+          if (data.length < 2) return { activeTooltipIndex: 0 };
+          const rect = e.currentTarget.getBoundingClientRect();
+          const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
+          return { activeTooltipIndex: Math.round(ratio * (data.length - 1)) };
+        };
+        return (
         <div 
           style={{ height: 90 }} 
           className="w-full relative px-4 sm:px-8 pt-9 pb-3 flex flex-col justify-between"
-          onMouseMove={onMouseMove}
+          onMouseMove={(e) => onMouseMove(toChartEvent(e))}
           onMouseLeave={onMouseLeave}
-          onClick={onClick}
+          onMouseDown={(e) => onMouseDown?.(toChartEvent(e))}
+          onMouseUp={(e) => onMouseUp?.(toChartEvent(e))}
+          onClick={(e) => onClick(toChartEvent(e))}
         >
           {/* Standing / Seated axis labels */}
-          <div className="flex flex-col justify-between h-full select-none text-[9px] font-bold tracking-widest text-app-muted">
+          <div className="flex flex-col justify-between h-full select-none text-[10px] font-bold tracking-widest text-app-muted">
             <div className="flex items-center justify-between">
               <span>STANDING</span>
               {currentValue === 'standing' && (
@@ -283,17 +298,27 @@ export const MetricLane = React.memo(({
                 />
               );
             })}
+            {dragSelectionRange && data.length > 1 && (
+              <div
+                className="absolute inset-y-0 bg-orange-500/25 border-x border-orange-500 pointer-events-none"
+                style={{
+                  left: `${(dragSelectionRange[0] / (data.length - 1)) * 100}%`,
+                  width: `${Math.max(1, ((dragSelectionRange[1] - dragSelectionRange[0]) / (data.length - 1)) * 100)}%`
+                }}
+              />
+            )}
           </div>
 
           {/* Scrubber needle on position track */}
           {activePoint !== null && data.length > 0 && (
             <div 
               className="absolute top-0 bottom-0 w-0.5 bg-white/80 pointer-events-none z-20"
-              style={{ left: `${(activePoint / (data.length - 1)) * 100}%` }}
+              style={{ left: `${(activePoint / Math.max(1, data.length - 1)) * 100}%` }}
             />
           )}
         </div>
-      ) : (
+        );
+      })() : (
         <div style={{ height }} className="w-full min-w-0 min-h-[160px]">
           <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={160}>
             <AreaChart 
@@ -307,6 +332,8 @@ export const MetricLane = React.memo(({
               }}
               onMouseMove={onMouseMove}
               onMouseLeave={onMouseLeave}
+              onMouseDown={onMouseDown}
+              onMouseUp={onMouseUp}
               onClick={onClick}
             >
               <defs>
@@ -467,6 +494,22 @@ export const MetricLane = React.memo(({
                   strokeWidth={1}
                   label={{ value: 'BDC 180', fill: 'var(--app-muted)', fontSize: 8, position: 'insideRight' }}
                 />
+              )}
+
+              {/* Active Drag-Zoom Selection Highlight */}
+              {dragSelectionRange &&
+                chartData[dragSelectionRange[0]]?.timestamp &&
+                chartData[dragSelectionRange[1]]?.timestamp && (
+                  <ReferenceAreaAny
+                    yAxisId={metric}
+                    x1={chartData[dragSelectionRange[0]].timestamp}
+                    x2={chartData[dragSelectionRange[1]].timestamp}
+                    fill={METRIC_COLORS.power.hex}
+                    fillOpacity={0.14}
+                    stroke={METRIC_COLORS.power.hex}
+                    strokeOpacity={0.5}
+                    strokeDasharray="3 3"
+                  />
               )}
 
               {/* Active Scrubber Needle */}

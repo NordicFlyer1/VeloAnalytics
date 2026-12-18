@@ -1,6 +1,6 @@
 # Performance Insights & Methodology
 
-*VeloAnalytics v2.0.2 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
+*VeloAnalytics v2.2.0 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
 
 > **Reference Notice:** This in-app guide summarizes core concepts and calculation logic for practical athletic review. For complete mathematical proofs, algorithm specifications, and extended developer documentation, refer to `docs/METHODOLOGY.md` in the project repository.
 
@@ -68,6 +68,12 @@ Real-time tracking of remaining anaerobic work capacity battery expendable above
 - **Formula**: `Decoupling % = ((Ratio_Half1 - Ratio_Half2) ÷ Ratio_Half1) × 100%`
 - **Insight**: A drift greater than 5% signals aerobic fatigue, thermal stress, or dehydration.
 
+### Longitudinal Efficiency, Time-in-Zone &amp; Seasonal Peak Trends
+
+- **Aerobic Efficiency (EF &amp; Pace EF) Trends**: Tracks session `EF` (`xPower ÷ Avg HR`) and `Pace EF` (`M/MIN ÷ Avg HR`) with a rolling 5-session trendline alongside `Pw:HR` / `Pa:HR` decoupling (`<5%` green, `5–10%` amber, `>10%` red) across `30D`, `90D`, `180D`, and `ALL` windows.
+- **Time-in-Zone Distribution**: Aggregates per-session telemetry into `Weekly` or `Monthly` stacked bars across `Power (Z1–Z7)`, `Heart Rate (Z1–Z5)`, and `Pace (Z1–Z5)` in `Hours` or `% Share` to monitor polarized intensity balance (`Base Z1–Z2`, `Tempo/Threshold Z3–Z4`, `High Intensity Z5+`).
+- **Seasonal Peak Power &amp; CP**: Plots monthly or per-session `1M`, `5M`, and `20M` Mean Maximal Power peaks alongside `Session CP` across the season, complementing single-ride drag-to-zoom **Interval Slice Summaries** in Metric Analysis.
+
 ---
 
 ## 2. Multisport Open-Science Load, XC Skiing & Strength
@@ -124,6 +130,7 @@ Approximates physiological readiness using a multi-pillar foundation modified by
   - `Recovery Caps`: Estimated recovery > 48h compresses score toward 25; > 24h caps score at 55.
   - `ACWR Guard`: Acute:Chronic Workload Ratio > 1.4 caps score at 40 to protect against overtraining.
   - `Load Spike Guard`: Single-session Training Load > 5.0× CTL drops the load pillar to 0 to prevent illness flare-ups during recovery.
+- **VRS vs. Form (SB) Overlay**: Correlates daily `VRS` (`0–100`) against Banister `Form (SB)` (`LTS - STS`) on synchronized dual axes in Recovery Status to detect when training overload suppresses autonomic readiness.
 
 ### Health & Systemic Metrics (PulseOX & Respiration)
 
@@ -148,6 +155,11 @@ VeloAnalytics presents dual-sided pedal telemetry (Garmin Rally/Vector, Favero A
 - **Torque Effectiveness (TE)**: `TE = ((Torque_positive + Torque_negative) ÷ Torque_positive) × 100%`
 - **Pedal Smoothness (PS)**: `PS = (Power_average ÷ Power_peak) × 100%`
 - **30s Rolling Trend Baseline**: `Trend_30s(t) = Mean of metric values within [t - 15s, t + 15s]`
+
+### Quadrant Analysis &amp; Climb VAM
+
+- **Crank Torque (Quadrant Analysis)**: Computes Mean Effective Crank Torque via `Torque (N·M) = (Power × 60) ÷ (2 × π × Cadence)` across threshold crosshairs (`CP Force` at `85 RPM` or Session Avg Cadence) to classify every pedal stroke into `Q1 Sprint/Surge`, `Q2 Climb/Force`, `Q3 Recovery`, and `Q4 Tempo Spin`.
+- **Climb VAM (M/H)**: Detects sustained elevation climbs (`≥ 60s` and `≥ 15–25 M` ascent) and computes vertical ascent velocity `VAM = (Ascent_M ÷ Duration_s) × 3600` (`M/H`), average gradient `%`, and climbing power (`W` and `W/KG`).
 
 ---
 

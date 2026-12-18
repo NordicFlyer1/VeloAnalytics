@@ -67,6 +67,43 @@ export const useFileUploader = (
   const isPausedRef = useRef<boolean>(false);
   const pauseTimeoutRef = useRef<any>(null);
 
+  const latestDepsRef = useRef({
+    settings,
+    setSummary,
+    setData,
+    setCpWPrime,
+    setEstimatedCp,
+    setCurrentActivityId,
+    setOriginalFile,
+    setIsEditingName,
+    setEditedName,
+    addToHistory,
+    workerCalculatePowerCurve,
+    workerEstimateCPWPrime,
+    workerCalculateWPrimeBalance,
+    batchWorkers,
+    flushHistoryBuffer,
+    loadFromHistory
+  });
+  latestDepsRef.current = {
+    settings,
+    setSummary,
+    setData,
+    setCpWPrime,
+    setEstimatedCp,
+    setCurrentActivityId,
+    setOriginalFile,
+    setIsEditingName,
+    setEditedName,
+    addToHistory,
+    workerCalculatePowerCurve,
+    workerEstimateCPWPrime,
+    workerCalculateWPrimeBalance,
+    batchWorkers,
+    flushHistoryBuffer,
+    loadFromHistory
+  };
+
   const setUserLockedView = useCallback((locked: boolean) => {
     userLockedViewRef.current = locked;
   }, []);
@@ -344,7 +381,12 @@ export const useFileUploader = (
     }
   };
 
-  const handleFileUpload = async (files: FileList | File[] | null) => {
+  const parseFitFileRef = useRef(parseFitFile);
+  parseFitFileRef.current = parseFitFile;
+  const computeActivityMetricsRef = useRef(computeActivityMetrics);
+  computeActivityMetricsRef.current = computeActivityMetrics;
+
+  const handleFileUpload = useCallback(async (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
     
     // Process input files, unpacking any .zip archives into individual File objects
@@ -442,7 +484,7 @@ export const useFileUploader = (
           if (!isBatch) setUploadQueue(prev => prev.map(item => item.id === id ? { ...item, progress: 20 } : item));
           const buffer = await readFileAsArrayBuffer(file);
           if (!isBatch) setUploadQueue(prev => prev.map(item => item.id === id ? { ...item, progress: 40 } : item));
-          const parsed = await parseFitFile(buffer, file.name, id);
+          const parsed = await parseFitFileRef.current(buffer, file.name, id);
           points = parsed.points;
           laps = parsed.laps;
           sportMeta = parsed.sportMeta;
@@ -455,7 +497,7 @@ export const useFileUploader = (
 
         if (!isBatch) setUploadQueue(prev => prev.map(item => item.id === id ? { ...item, progress: 70 } : item));
 
-        const computed = await computeActivityMetrics(points, file.name, laps, isBatch, sportMeta, file);
+        const computed = await computeActivityMetricsRef.current(points, file.name, laps, isBatch, sportMeta, file);
         if (!computed || !computed.summary) {
           throw new Error("Failed to generate activity summary.");
         }
@@ -463,19 +505,21 @@ export const useFileUploader = (
 
         if (!isBatch) setUploadQueue(prev => prev.map(item => item.id === id ? { ...item, progress: 90 } : item));
 
+        const deps = latestDepsRef.current;
+
         // Immediately persist to IndexedDB. In batch mode, debounce season-level PMC/MMP recalculations!
-        const activityId = await addToHistory(summary, points, file, { debounceCommit: isBatch });
+        const activityId = await deps.addToHistory(summary, points, file, { debounceCommit: isBatch });
 
         if (!isBatch) {
           // Single file upload: immediate save and dashboard activation
-          setCurrentActivityId(activityId);
-          setSummary(summary);
-          setData(points);
-          setCpWPrime(cpWPrimeResult);
-          setEstimatedCp(cpWPrimeResult?.cp ? Math.round(cpWPrimeResult.cp) : null);
-          setIsEditingName(false);
-          setEditedName('');
-          setOriginalFile(file);
+          deps.setCurrentActivityId(activityId);
+          deps.setSummary(summary);
+          deps.setData(points);
+          deps.setCpWPrime(cpWPrimeResult);
+          deps.setEstimatedCp(cpWPrimeResult?.cp ? Math.round(cpWPrimeResult.cp) : null);
+          deps.setIsEditingName(false);
+          deps.setEditedName('');
+          deps.setOriginalFile(file);
         } else {
           lastCompletedActivityId = activityId;
         }
@@ -516,17 +560,19 @@ export const useFileUploader = (
       }
     }
 
+    const finalDeps = latestDepsRef.current;
+
     // Flush any pending buffered activities into history state
-    flushHistoryBuffer?.();
+    finalDeps.flushHistoryBuffer?.();
 
     // In batch mode, activate the last ride if the user did not manually pick one
-    if (isBatch && lastCompletedActivityId && !userLockedViewRef.current && loadFromHistory) {
-      await loadFromHistory(lastCompletedActivityId);
+    if (isBatch && lastCompletedActivityId && !userLockedViewRef.current && finalDeps.loadFromHistory) {
+      await finalDeps.loadFromHistory(lastCompletedActivityId);
     }
     
     setIsProcessingBatch(false);
     resumeBatch();
-  };
+  }, [resumeBatch]);
 
   return { 
     handleFileUpload, 

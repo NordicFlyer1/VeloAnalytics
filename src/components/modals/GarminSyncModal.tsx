@@ -37,7 +37,7 @@ import {
 interface GarminSyncModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onOpenSettings: (tab?: 'general' | 'zones' | 'equipment' | 'intelligence' | 'garmin' | 'maintenance' | 'experimental') => void;
+  onOpenSettings: (tab?: 'general' | 'zones' | 'equipment' | 'intelligence' | 'garmin' | 'maintenance' | 'platforms') => void;
   existingHistory: HistoricalActivity[];
   existingSleep: SleepMetric[];
   existingHrv: HRVMetric[];

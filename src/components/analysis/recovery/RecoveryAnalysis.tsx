@@ -1,10 +1,26 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { RefreshCw, Image, FileText, Zap, Heart } from 'lucide-react';
-import { HRVMetric, SleepMetric, AISettings } from '../../../types';
+import { RefreshCw, Image, FileText } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  ComposedChart,
+  Area,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ReferenceLine,
+} from 'recharts';
+import { HRVMetric, SleepMetric, PMCDataPoint, AISettings } from '../../../types';
 import { SectionHeader, ExportAction } from '../../ui/SectionHeader';
 import { HRVChart } from './HRVChart';
-import { exportHRVToCSV, calculateVeloReadiness } from '../../../services/wellnessService';
+import {
+  exportHRVToCSV,
+  calculateVeloReadiness,
+  safeFormatDate,
+} from '../../../services/wellnessService';
 import { exportComponentAsImage } from '../../../lib/chartExport';
 import { cn } from '../../../lib/utils';
 import { METRIC_COLORS } from '../../../constants/metricColors';
@@ -12,19 +28,25 @@ import { METRIC_COLORS } from '../../../constants/metricColors';
 interface RecoveryAnalysisProps {
   hrvData: HRVMetric[];
   sleepData: SleepMetric[];
+  pmcData?: PMCDataPoint[];
   isExpanded: boolean;
   setIsExpanded: (expanded: boolean) => void;
   aiSettings?: AISettings;
 }
 
-export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({ 
-  hrvData, 
-  sleepData, 
-  isExpanded, 
+type RecoveryViewMode = 'hrv' | 'vrs-sb';
+type OverlayRange = '14d' | '30d' | '60d';
+
+export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
+  hrvData,
+  sleepData,
+  pmcData = [],
+  isExpanded,
   setIsExpanded,
-  aiSettings
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [viewMode, setViewMode] = useState<RecoveryViewMode>('hrv');
+  const [overlayRange, setOverlayRange] = useState<OverlayRange>('30d');
 
   const exportActions: ExportAction[] = [
     {
@@ -35,44 +57,97 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
           const fileName = `Velo_RecoveryStatus_${new Date().getTime()}.png`;
           await exportComponentAsImage(containerRef.current, fileName);
         }
-      }
+      },
     },
     {
       label: 'Data (CSV)',
       icon: FileText,
-      onClick: () => exportHRVToCSV(hrvData)
-    }
+      onClick: () => exportHRVToCSV(hrvData),
+    },
   ];
 
-  const latestHRV = hrvData.length > 0 ? [...hrvData].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
-  const latestSleep = sleepData.length > 0 ? [...sleepData].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
-  const matchingSleep = latestHRV ? sleepData.find(s => s.date === latestHRV.date) : null;
+  const latestHRV =
+    hrvData.length > 0 ? [...hrvData].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
+  const latestSleep =
+    sleepData.length > 0 ? [...sleepData].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
+  const matchingSleep = latestHRV ? sleepData.find((s) => s.date === latestHRV.date) : null;
   const effectiveSleep = matchingSleep || latestSleep;
 
   // Fallback to latest record with a valid RHR if the newest record's RHR is not yet finalized
-  const sleepWithRhr = [...sleepData].sort((a, b) => b.date.localeCompare(a.date)).find(s => s.restingHeartRate > 0);
-  const displayRhr = (effectiveSleep?.restingHeartRate && effectiveSleep.restingHeartRate > 0)
-    ? effectiveSleep.restingHeartRate
-    : (sleepWithRhr?.restingHeartRate || null);
-  const rhrDateLabel = (effectiveSleep?.restingHeartRate && effectiveSleep.restingHeartRate > 0)
-    ? (matchingSleep ? 'Today' : effectiveSleep.date.slice(5))
-    : (sleepWithRhr?.date ? sleepWithRhr.date.slice(5) : '');
+  const sleepWithRhr = [...sleepData]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .find((s) => s.restingHeartRate > 0);
+  const displayRhr =
+    effectiveSleep?.restingHeartRate && effectiveSleep.restingHeartRate > 0
+      ? effectiveSleep.restingHeartRate
+      : sleepWithRhr?.restingHeartRate || null;
+  const rhrDateLabel =
+    effectiveSleep?.restingHeartRate && effectiveSleep.restingHeartRate > 0
+      ? matchingSleep
+        ? 'Today'
+        : effectiveSleep.date.slice(5)
+      : sleepWithRhr?.date
+      ? sleepWithRhr.date.slice(5)
+      : '';
+
+  const vrsSeries = useMemo(() => {
+    if (sleepData.length === 0) return [];
+    const hrvByDate = new Map<string, HRVMetric>();
+    for (const h of hrvData) hrvByDate.set(h.date, h);
+
+    const pmcByDate = new Map<string, PMCDataPoint>();
+    for (const p of pmcData) pmcByDate.set(p.date, p);
+
+    const sleepByDate = new Map<string, SleepMetric>();
+    for (const s of sleepData) sleepByDate.set(s.date, s);
+
+    const sortedDates = Array.from(sleepByDate.keys()).sort((a, b) => a.localeCompare(b));
+    const daysCount = overlayRange === '14d' ? 14 : overlayRange === '30d' ? 30 : 60;
+    const slicedDates = sortedDates.slice(-daysCount);
+
+    return slicedDates.map((date) => {
+      const sleepForDate = sleepByDate.get(date) || null;
+      const hrvForDate = hrvByDate.get(date) || null;
+      const pmcForDate = pmcByDate.get(date);
+      const readiness = calculateVeloReadiness(
+        sleepForDate,
+        hrvForDate,
+        pmcForDate?.sb || 0,
+        pmcForDate?.sts || 0,
+        pmcForDate?.bikeScore || 0
+      );
+      return {
+        date,
+        vrs: readiness.score,
+        sb: pmcForDate !== undefined ? Number(pmcForDate.sb.toFixed(1)) : null,
+        overnightHrv: hrvForDate?.overnightHRV || null,
+        sleepScore: sleepForDate?.score || null,
+      };
+    });
+  }, [hrvData, sleepData, pmcData, overlayRange]);
+
+  const latestVrsPoint = vrsSeries.length > 0 ? vrsSeries[vrsSeries.length - 1] : null;
+  const hasAnyRecoveryData = hrvData.length > 0 || sleepData.length > 0;
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
-      <SectionHeader 
+    <div
+      ref={containerRef}
+      className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8"
+    >
+      <SectionHeader
         icon={RefreshCw}
         title="Recovery Status"
-        description="Physiological readiness based on Heart Rate Variability and Autonomic Nervous System balance"
+        description="Physiological readiness based on Heart Rate Variability, Autonomic balance, and Form (SB)"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
         exportActions={exportActions}
         infoContent={{
-          title: "HRV & Autonomic Recovery",
-          description: "Heart Rate Variability (HRV) measures the variation in time between consecutive heartbeats. It is a powerful proxy for Autonomic Nervous System (ANS) state. A value within your 'Baseline Range' indicates healthy recovery (Parasympathetic activity). Values significantly below baseline suggest systemic fatigue or stress."
+          title: 'HRV, VRS & Form (SB) Recovery',
+          description:
+            "Heart Rate Variability (HRV) reflects Autonomic Nervous System balance. Switch to 'VRS vs Form (SB)' to correlate your 5-pillar Velo Readiness Score (0–100) directly against Training Stress Balance (Form SB), highlighting whether fatigue accumulation is suppressing physiological readiness.",
         }}
       />
-      
+
       <AnimatePresence>
         {isExpanded && (
           <motion.div
@@ -81,7 +156,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
           >
-            {hrvData.length === 0 ? (
+            {!hasAnyRecoveryData ? (
               <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
                 <div
                   className="w-12 h-12 rounded-full flex items-center justify-center"
@@ -93,7 +168,9 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                   <RefreshCw className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-app-text uppercase tracking-widest">No HRV Data</h3>
+                  <h3 className="text-sm font-bold text-app-text uppercase tracking-widest">
+                    No HRV Data
+                  </h3>
                   <p className="text-[10px] text-app-muted uppercase font-bold tracking-tight max-w-[200px]">
                     Upload your Garmin HRV CSV in Settings to see trends
                   </p>
@@ -104,48 +181,276 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                 {/* Metrics Grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-4">
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Overnight HRV</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
+                      Overnight HRV
+                    </span>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.hrv.hex }}>{latestHRV?.overnightHRV || '--'}</span>
-                      <span className="text-[9px] font-bold text-app-muted uppercase">ms</span>
+                      <span
+                        className="text-xl font-black"
+                        style={{ color: METRIC_COLORS.hrv.hex }}
+                      >
+                        {latestHRV?.overnightHRV || '--'}
+                      </span>
+                      <span className="text-[10px] font-bold text-app-muted uppercase">MS</span>
                     </div>
                   </div>
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Baseline</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
+                      Baseline
+                    </span>
                     <div className="flex items-baseline gap-1">
                       <span className="text-sm font-black text-app-text">
                         {latestHRV ? `${latestHRV.baselineMin}-${latestHRV.baselineMax}` : '--'}
                       </span>
-                      <span className="text-[9px] font-bold text-app-muted uppercase">ms</span>
+                      <span className="text-[10px] font-bold text-app-muted uppercase">MS</span>
                     </div>
                   </div>
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">7D Average</span>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
+                      7D Average
+                    </span>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.hrv.hex }}>{latestHRV?.sevenDayAvg || '--'}</span>
-                      <span className="text-[9px] font-bold text-app-muted uppercase">ms</span>
+                      <span
+                        className="text-xl font-black"
+                        style={{ color: METRIC_COLORS.hrv.hex }}
+                      >
+                        {latestHRV?.sevenDayAvg || '--'}
+                      </span>
+                      <span className="text-[10px] font-bold text-app-muted uppercase">MS</span>
                     </div>
                   </div>
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Resting HR</span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
+                        Resting HR
+                      </span>
                       {rhrDateLabel && (
-                        <span className="text-[9px] font-bold text-app-muted uppercase">
+                        <span className="text-[10px] font-bold text-app-muted uppercase">
                           {rhrDateLabel}
                         </span>
                       )}
                     </div>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.restingHeartRate.hex }}>
+                      <span
+                        className="text-xl font-black"
+                        style={{ color: METRIC_COLORS.restingHeartRate.hex }}
+                      >
                         {displayRhr || '--'}
                       </span>
-                      <span className="text-[9px] font-bold text-app-muted uppercase">BPM</span>
+                      <span className="text-[10px] font-bold text-app-muted uppercase">BPM</span>
+                    </div>
+                  </div>
+                  <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
+                        Velo Readiness
+                      </span>
+                      {latestVrsPoint?.sb !== null && latestVrsPoint?.sb !== undefined && (
+                        <span
+                          className="text-[10px] font-bold uppercase"
+                          style={{ color: METRIC_COLORS.formSb.hex }}
+                        >
+                          SB {latestVrsPoint.sb > 0 ? `+${latestVrsPoint.sb}` : latestVrsPoint.sb}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-baseline gap-1">
+                      <span
+                        className="text-xl font-black"
+                        style={{ color: METRIC_COLORS.veloReadiness.hex }}
+                      >
+                        {latestVrsPoint ? latestVrsPoint.vrs : '--'}
+                      </span>
+                      <span className="text-[10px] font-bold text-app-muted uppercase">VRS</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/10 p-4">
-                  <HRVChart data={hrvData} />
+                {/* Chart Controls + Canvas */}
+                <div className="border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/10 p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="inline-flex items-center bg-app-bg/50 p-1 rounded-full border border-app-border">
+                      <button
+                        type="button"
+                        onClick={() => setViewMode('hrv')}
+                        className={cn(
+                          'px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all',
+                          viewMode === 'hrv'
+                            ? 'bg-orange-500 text-black shadow-lg shadow-orange-500/20'
+                            : 'text-app-muted hover:text-app-text'
+                        )}
+                      >
+                        HRV Baseline
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode('vrs-sb')}
+                        className={cn(
+                          'px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all',
+                          viewMode === 'vrs-sb'
+                            ? 'bg-orange-500 text-black shadow-lg shadow-orange-500/20'
+                            : 'text-app-muted hover:text-app-text'
+                        )}
+                      >
+                        VRS vs Form (SB)
+                      </button>
+                    </div>
+
+                    {viewMode === 'vrs-sb' && (
+                      <div className="inline-flex items-center bg-app-bg/50 p-1 rounded-full border border-app-border">
+                        {(['14d', '30d', '60d'] as OverlayRange[]).map((rangeOpt) => (
+                          <button
+                            key={rangeOpt}
+                            type="button"
+                            onClick={() => setOverlayRange(rangeOpt)}
+                            className={cn(
+                              'px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all',
+                              overlayRange === rangeOpt
+                                ? 'bg-orange-500 text-black shadow-lg shadow-orange-500/20'
+                                : 'text-app-muted hover:text-app-text'
+                            )}
+                          >
+                            {rangeOpt.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {viewMode === 'hrv' ? (
+                    hrvData.length === 0 ? (
+                      <div className="h-[300px] flex flex-col items-center justify-center text-center space-y-2">
+                        <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
+                          No HRV Data Available
+                        </p>
+                        <p className="text-[11px] text-app-muted max-w-sm">
+                          Upload your Garmin HRV CSV in Settings to chart overnight HRV against your baseline.
+                        </p>
+                      </div>
+                    ) : (
+                      <HRVChart data={hrvData} />
+                    )
+                  ) : vrsSeries.length === 0 || pmcData.length === 0 ? (
+                    <div className="h-[300px] flex flex-col items-center justify-center text-center space-y-2">
+                      <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
+                        Sleep & Training Load Required
+                      </p>
+                      <p className="text-[11px] text-app-muted max-w-md">
+                        Import Garmin Sleep metrics alongside activity history (PMC) to overlay Velo Readiness (VRS) with daily Form (SB).
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="h-[300px] w-full min-h-[300px] mt-2">
+                      <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={300}>
+                        <ComposedChart
+                          data={vrsSeries}
+                          margin={{ top: 20, right: 16, left: 0, bottom: 0 }}
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            vertical={false}
+                            stroke="var(--app-border)"
+                          />
+                          <XAxis
+                            dataKey="date"
+                            axisLine={false}
+                            tickLine={false}
+                            fontSize={10}
+                            stroke="var(--app-muted)"
+                            dy={10}
+                            tick={{ fill: 'var(--app-muted)' }}
+                            tickFormatter={(d) => safeFormatDate(String(d))}
+                          />
+                          <YAxis
+                            yAxisId="vrs"
+                            axisLine={false}
+                            tickLine={false}
+                            fontSize={10}
+                            stroke="var(--app-muted)"
+                            domain={[0, 100]}
+                            tick={{ fill: 'var(--app-muted)' }}
+                          />
+                          <YAxis
+                            yAxisId="sb"
+                            orientation="right"
+                            axisLine={false}
+                            tickLine={false}
+                            fontSize={10}
+                            stroke="var(--app-muted)"
+                            domain={['auto', 'auto']}
+                            tick={{ fill: 'var(--app-muted)' }}
+                          />
+                          <ReferenceLine
+                            yAxisId="sb"
+                            y={0}
+                            stroke="var(--app-muted)"
+                            strokeDasharray="3 3"
+                            strokeOpacity={0.6}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: 'var(--app-tooltip-bg)',
+                              backdropFilter: 'blur(8px)',
+                              WebkitBackdropFilter: 'blur(8px)',
+                              border: '1px solid var(--app-border)',
+                              borderRadius: '12px',
+                              fontSize: '12px',
+                              color: 'var(--app-text)',
+                              boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                            }}
+                            itemStyle={{ fontSize: '12px', fontWeight: 'bold' }}
+                            labelStyle={{
+                              color: 'var(--app-text)',
+                              fontWeight: 'bold',
+                              marginBottom: '4px',
+                            }}
+                            labelFormatter={(label) => safeFormatDate(String(label), 'MMM dd, yyyy')}
+                            formatter={(value: any, name: any) => {
+                              const num = Number(value);
+                              if (!Number.isFinite(num)) return ['--', String(name)];
+                              if (String(name).includes('VRS')) return [`${Math.round(num)} VRS`, String(name)];
+                              return [`${num > 0 ? `+${num.toFixed(1)}` : num.toFixed(1)}`, String(name)];
+                            }}
+                          />
+                          <Legend
+                            verticalAlign="top"
+                            align="right"
+                            iconType="circle"
+                            wrapperStyle={{
+                              fontSize: '10px',
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.1em',
+                              paddingBottom: '16px',
+                              color: 'var(--app-text)',
+                            }}
+                          />
+                          <Area
+                            yAxisId="vrs"
+                            type="monotone"
+                            dataKey="vrs"
+                            name="VELO READINESS (VRS)"
+                            stroke={METRIC_COLORS.veloReadiness.hex}
+                            fill={METRIC_COLORS.veloReadiness.hex}
+                            fillOpacity={0.14}
+                            strokeWidth={2.5}
+                            dot={{ r: 3, fill: METRIC_COLORS.veloReadiness.hex, strokeWidth: 0 }}
+                            activeDot={{ r: 5, strokeWidth: 0 }}
+                          />
+                          <Line
+                            yAxisId="sb"
+                            type="monotone"
+                            dataKey="sb"
+                            name="FORM (SB)"
+                            stroke={METRIC_COLORS.formSb.hex}
+                            strokeWidth={2}
+                            dot={{ r: 2.5, fill: METRIC_COLORS.formSb.hex, strokeWidth: 0 }}
+                            activeDot={{ r: 5, strokeWidth: 0 }}
+                            connectNulls
+                          />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -155,3 +460,4 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
     </div>
   );
 };
+

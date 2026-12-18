@@ -12,7 +12,6 @@ import {
   ChevronRight,
   History as HistoryIcon,
   Sparkles,
-  Command,
   RefreshCw,
   Loader2,
   PlusCircle
@@ -37,7 +36,6 @@ interface HeaderProps {
   isHistorySidebarOpen: boolean;
   showIntelligence: boolean;
   setShowIntelligence: (show: boolean) => void;
-  onSiriClick?: () => void;
   onSyncGarminClick?: () => void;
   isGarminSyncing?: boolean;
   onQuickLogClick?: () => void;
@@ -61,7 +59,6 @@ export const Header: React.FC<HeaderProps> = ({
   isHistorySidebarOpen,
   showIntelligence,
   setShowIntelligence,
-  onSiriClick,
   onSyncGarminClick,
   isGarminSyncing,
   onQuickLogClick
@@ -189,16 +186,6 @@ export const Header: React.FC<HeaderProps> = ({
                 <Sparkles className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                 <span className="hidden lg:inline text-[9px] font-bold uppercase tracking-widest">Coach</span>
               </button>
-
-              {onSiriClick && (
-                <button 
-                  onClick={onSiriClick}
-                  className="p-1.5 sm:p-2 hover:bg-app-card rounded-full transition-colors text-app-muted hover:text-orange-500"
-                  title="Apple Siri & Intelligence"
-                >
-                  <Command className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
-                </button>
-              )}
 
               <button 
                 onClick={() => setShowSettings(true)}

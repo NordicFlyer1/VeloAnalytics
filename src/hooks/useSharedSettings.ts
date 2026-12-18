@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   ZoneDefinition,
   RidingPosition,
@@ -352,7 +352,7 @@ export function useSharedSettings() {
    */
   const buildConfigPayload = () => ({
     application: 'VeloAnalytics',
-    version: '2.0.2',
+    version: '2.2.0',
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     cp,
@@ -380,13 +380,16 @@ export function useSharedSettings() {
     garminSettings: getGarminSettings()
   });
 
+  const buildConfigPayloadRef = useRef(buildConfigPayload);
+  buildConfigPayloadRef.current = buildConfigPayload;
+
   /**
    * Export Settings (Config Bundle)
    * Serializes user settings, API keys, and Garmin secrets into a lightweight JSON file.
    */
-  const exportSettings = async () => {
+  const exportSettings = useCallback(async () => {
     const config = {
-      ...buildConfigPayload(),
+      ...buildConfigPayloadRef.current(),
       backupType: 'config_bundle'
     };
 
@@ -397,7 +400,7 @@ export function useSharedSettings() {
       description: 'VeloAnalytics Config',
       accept: { 'application/json': ['.json'] }
     });
-  };
+  }, []);
 
   /**
    * Export All .FIT Files as a ZIP Archive
@@ -405,7 +408,7 @@ export function useSharedSettings() {
    * missing Garmin-synced activities when credentials are present), compresses them
    * in memory with fflate, and triggers a download of veloanalytics_fit_archive_YYYY-MM-DD.zip.
    */
-  const exportFitArchiveZip = async (): Promise<{
+  const exportFitArchiveZip = useCallback(async (): Promise<{
     count: number;
     missingCount?: number;
     backfilledCount?: number;
@@ -559,13 +562,13 @@ export function useSharedSettings() {
     });
 
     return { count: uniqueCount, missingCount, backfilledCount };
-  };
+  }, []);
 
   /**
    * Export Full Archive (Legacy JSON Archive)
    * Serializes configuration plus stripped summary records.
    */
-  const exportFullArchive = async (historyData?: any[]) => {
+  const exportFullArchive = useCallback(async (historyData?: any[]) => {
     let resolvedHistory = historyData;
     if (!resolvedHistory) {
       try {
@@ -577,7 +580,7 @@ export function useSharedSettings() {
     }
 
     const archive = {
-      ...buildConfigPayload(),
+      ...buildConfigPayloadRef.current(),
       backupType: 'full_vault_archive',
       history: resolvedHistory || []
     };
@@ -589,14 +592,14 @@ export function useSharedSettings() {
       description: 'VeloAnalytics Full Archive',
       accept: { 'application/json': ['.json'] }
     });
-  };
+  }, []);
 
   /**
    * Import Settings (Universal Restore)
    * Parses either a Config Bundle or a Full Vault Archive, restores application state,
    * Garmin secrets, and activity history to localStorage, then triggers a clean reload.
    */
-  const importSettings = (json: string) => {
+  const importSettings = useCallback((json: string) => {
     try {
       const config = JSON.parse(json);
       
@@ -641,7 +644,7 @@ export function useSharedSettings() {
       console.error('Import failed:', e);
       return false;
     }
-  };
+  }, []);
 
   // Sync to localStorage
   useEffect(() => { localStorage.setItem('veloanalytics_cp', cp.toString()); }, [cp]);
@@ -680,9 +683,9 @@ export function useSharedSettings() {
     else document.documentElement.classList.remove('dark');
   }, [theme]);
 
-  const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
+  const toggleTheme = useCallback(() => setTheme(prev => prev === 'light' ? 'dark' : 'light'), []);
 
-  const updateAiSettings = (updates: Partial<AISettings>) => {
+  const updateAiSettings = useCallback((updates: Partial<AISettings>) => {
     setAiSettings(prev => {
       const next: AISettings = { ...prev, ...updates };
       const targetProvider = next.provider;
@@ -703,25 +706,25 @@ export function useSharedSettings() {
       next.providerPrompts = mergedProviderPrompts;
       return next;
     });
-  };
+  }, []);
 
-  const addBike = (bike: Omit<Equipment, 'id'>) => {
+  const addBike = useCallback((bike: Omit<Equipment, 'id'>) => {
     const id = `bike-${Date.now()}`;
     setEquipment(prev => [...prev, { ...bike, id }]);
-  };
+  }, []);
 
-  const updateBike = (id: string, updates: Partial<Equipment>) => {
+  const updateBike = useCallback((id: string, updates: Partial<Equipment>) => {
     setEquipment(prev => prev.map(e => e.id === id ? { ...e, ...updates } : e));
-  };
+  }, []);
 
-  const removeBike = (id: string) => {
-    if (equipment.length <= 1) return; // Must have at least one
+  const removeBike = useCallback((id: string) => {
     setEquipment(prev => {
+      if (prev.length <= 1) return prev; // Must have at least one
       const filtered = prev.filter(e => e.id !== id);
-      if (activeBikeId === id) setActiveBikeId(filtered[0].id);
+      setActiveBikeId(currentId => currentId === id ? filtered[0].id : currentId);
       return filtered;
     });
-  };
+  }, []);
 
   // Legacy compatibility for components using single fields
   // In a real app we'd refactor them to use activeBike
@@ -729,7 +732,7 @@ export function useSharedSettings() {
   const ridingPosition = activeBike?.ridingPosition || 'hoods';
   const surfaceType = activeBike?.surfaceType || 'road';
 
-  return {
+  return useMemo(() => ({
     cp, setCP,
     autoUpdateCP, setAutoUpdateCP,
     manualCP, setManualCP,
@@ -756,5 +759,40 @@ export function useSharedSettings() {
     strengthTemplates, setStrengthTemplates,
     aiSettings, updateAiSettings,
     exportSettings, exportFitArchiveZip, exportFullArchive, importSettings
-  };
+  }), [
+    cp,
+    autoUpdateCP,
+    manualCP,
+    manualWPrime,
+    userWeight,
+    weightUnit,
+    equipment,
+    addBike,
+    updateBike,
+    removeBike,
+    activeBikeId,
+    activeBike,
+    bikeWeight,
+    ridingPosition,
+    surfaceType,
+    enableVirtualPower,
+    maxHR,
+    theme,
+    toggleTheme,
+    smoothingWindow,
+    cpMode,
+    powerZoneDefinitions,
+    hrZoneDefinitions,
+    sleepHistory,
+    hrvHistory,
+    pmcIncludedSports,
+    multisportThresholds,
+    strengthTemplates,
+    aiSettings,
+    updateAiSettings,
+    exportSettings,
+    exportFitArchiveZip,
+    exportFullArchive,
+    importSettings
+  ]);
 }

@@ -15,10 +15,10 @@ VeloAnalytics is a high-precision, local-first multisport and cycling analysis s
 - **Open-Science Multisport Training Load:** Unified 100 pts/hr threshold scaling across every sport—**BikeScore™** (cycling power), **PaceLoad** (running Minetti GAP & swimming CSS³), **HRSS** (Banister HR-Reserve TRIMP for XC skiing & cardio), and **sRPE** (Foster CR-10 for strength & Quick-Log)—with adaptive per-sport filtering across PMC, Training Load, and Volume Trends.
 - **XC Skiing & Strength & Sets:** Native Garmin/FIT cross-country ski detection (`XC SKI` speed + pace, `HRSS`, `Pa:HR` decoupling), plus a Garmin-aligned Strength & Sets editor with sequential active set numbering, conditional `Time` & `Rest` telemetry, total tonnage, `1–10` CR-10 Session RPE, and `+` Quick-Log templates.
 - **W' Balance & Anaerobic Battery:** Dynamic recovery and expenditure tracking modeled on Critical Power (`CP`) and Skiba mathematical equations with fatigue non-stationarity adjustments.
-- **Power Duration Curve:** High-resolution Mean Maximal Power (MMP) analysis from 1-second sprints to multi-hour endurance efforts, featuring multi-ride comparative overlays.
-- **Cycling Dynamics & Biomechanical Modeling:** Dedicated multi-channel telemetry timelines and polar vector crank dials for Left/Right Balance, Platform Center Offset (`PCO`), Power Phase (`PP`), Peak Power Phase (`PPP`), seated vs. standing transitions, and torque effectiveness.
+- **Interactive Telemetry Zoom, Power Curve &amp; Longitudinal Trends:** Drag-to-zoom synchronized chart slices with live **Interval Slice Summary** telemetry, longitudinal **Efficiency (`EF` / `Pw:HR`)** &amp; **Weekly/Monthly Time-in-Zone** distributions, and **Seasonal Peak Power (`1M` / `5M` / `20M` / `CP`)** tracking.
+- **Biomechanics, Quadrant Analysis &amp; Climb `VAM`:** Dual-sided Cycling Dynamics timelines and 360° crank dials (`L/R Balance`, `PCO`, `PP`, `PPP`, `TE`, `PS`), plus power-meter Torque-Cadence Quadrant analysis (`N·M` vs. `RPM`) and sustained climb `VAM` (`M/H` &amp; `W/KG`).
 - **Velo Coach & Multisport Coaching Context ("Sport CV"):** Context-aware coaching across local (`Apple FM`, `oMLX`, `Ollama`, `LM Studio`) and cloud (`Gemini`, `OpenAI`, `Anthropic`, `Groq`) providers, enriched with your primary sports, strength training goal, training phase, movement-pattern summaries, and custom athlete notes.
-- **Interactive Route Telemetry & Wellness:** Synchronized cross-scrubbing between power/pace, altitude, cadence, and GPS tracks alongside Garmin Connect sync for multisport `.FIT` files, overnight HRV, sleep stages, SpO₂, and respiration rate.
+- **Interactive Route Telemetry & Wellness:** Synchronized cross-scrubbing between power/pace, altitude, cadence, and GPS tracks alongside Garmin Connect sync for multisport `.FIT` files, overnight HRV, sleep stages, `VRS` vs. `Form (SB)` recovery overlay, SpO₂, and respiration rate.
 - **Native Desktop & Web:** Available as a standalone native desktop application for macOS (Apple Silicon & Intel), Windows, and Linux via Tauri v2, as well as a client-side web application.
 
 ---
@@ -48,6 +48,41 @@ Native desktop packages and installers are available directly from the repositor
 ## What's New
 
 <details open>
+<summary><strong>v2.2.0</strong> — Interval Slice Zoom, Longitudinal EF &amp; Time-in-Zone, Seasonal Peak Power, VRS vs. Form &amp; Climb VAM</summary>
+
+<br>
+
+- **Click-and-Drag Interval Zoom &amp; Slice Summary:** Drag directly across any synchronized `MetricAnalysis` telemetry lane (including `Rider Position`) to zoom into intervals, support nested sub-zooms, keep `ActivityMap` and scrubbing synchronized, reset via `Zoom Out` / `Reset Zoom` / double-click, and inspect a live **Interval Slice Summary** (`Duration`, `Distance`, `Avg/xPower &amp; KJ`, `Heart Rate`, `Cadence`, `Pace/Speed`, and `Ascent`).
+- **Longitudinal Efficiency (`EF` / `Pw:HR`) Trends:** Added a collapsible **Efficiency &amp; Decoupling Trends** panel tracking `Power EF` (`xPower ÷ Avg HR`) and `Pace EF` (`M/MIN ÷ Avg HR`) with a 5-session trendline alongside `Pw:HR` / `Pa:HR` decoupling (`<5%`, `5–10%`, `>10%`), `30D`/`90D`/`180D`/`ALL` filters, adaptive sport toggles, and click-to-load session navigation.
+- **Weekly / Monthly Time-in-Zone Distribution:** Added a **Time-in-Zone Distribution** panel charting stacked `Power (Z1–Z7)`, `Heart Rate (Z1–Z5)`, and `Pace (Z1–Z5)` volume in `Hours` or `% Share` with polarization KPIs (`Base Z1–Z2`, `Tempo/Threshold Z3–Z4`, `High Intensity Z5+`) and automatic one-time IndexedDB backfill for existing libraries.
+- **Seasonal Peak Power, `VRS` vs. Form (`SB`), Quadrant Analysis &amp; Climb `VAM`:** Upgraded **Power Duration Curve** with `Seasonal Peak Trend` (`1M`/`5M`/`20M`/`CP` monthly or per-session progression), upgraded **Recovery Status** with a dual-axis `VRS vs Form (SB)` overlay (`14D`/`30D`/`60D`), and introduced **Biomechanics &amp; Climb VAM** featuring `Torque` vs. `Cadence` Quadrant analysis (`Q1`–`Q4`) and automatic climb `VAM` (`M/H`, grade %, and `W/KG`) detection.
+- **Updated Help &amp; Documentation:** Expanded in-app **Help** (`Overview`, `Method`, and searchable `FAQ` with synonyms) and repository `docs/` guides to reflect all `v2.2.0` features.
+
+</details>
+
+<details>
+<summary><strong>v2.1.0</strong> — Workspace Streamlining, Settings Hygiene, Dedicated Platforms Tab &amp; Keyboard Navigation</summary>
+
+<br>
+
+- **Smart Startup Session Selection:** Automatically opens your most recent `.FIT` or logged activity on launch when your library has saved sessions, while preserving the onboarding upload screen when no history exists.
+- **Non-Destructive Workspace Bar:** Added a persistent `<ScrollableCapsules>` workspace switcher (`All Panels`, `Morning / Today`, `Session`, `Season & Load`, `Recovery & Health`) alongside `HistorySidebar` so you can focus on specific views without hiding or deleting panels.
+- **Settings Hygiene &amp; Dedicated `Platforms` Tab:** Reorganized `SettingsModal` to move `OpenWeatherMap API Key` and `Velo Readiness (VRS)` into **General**, added OS-aware macOS AI provider filtering in **Intelligence**, introduced the dedicated **Platforms** tab housing Apple &amp; macOS (`Apple FM`, `oMLX`, Siri `AppIntents`) and Cross-Platform Desktop/Web tools, and standardized the footer action to **Done**.
+- **Header Cleanup &amp; Keyboard Navigation:** Removed the standalone header Siri shortcut button (now accessible via **Settings → Platforms**) and added global `ArrowLeft` / `ArrowRight` session switching and `Escape` modal/pin dismissal.
+
+</details>
+
+<details>
+<summary><strong>v2.0.3</strong> — Startup Garmin Auto-Sync Stability &amp; Persistent Panel Layout State</summary>
+
+<br>
+
+- **Reliable Garmin Launch Auto-Sync (`autoSyncOnLaunch`):** Fixed a startup `useEffect` race condition where post-mount hydration renders cancelled the 1,500ms launch timer before sync executed; stabilized hook callback references in `useSharedSettings` and `useFileUploader` while reading latest `history` and `settings` refs on execution.
+- **Persistent Panel Collapse State:** Saved all 19 dashboard panel expand/collapse booleans (`useDashboardState`) to `localStorage` so collapsed or expanded section preferences survive page reloads and app restarts.
+
+</details>
+
+<details>
 <summary><strong>v2.0.2</strong> — Vercel Serverless Garmin Connect Proxy (`api/garmin.ts`)</summary>
 
 <br>

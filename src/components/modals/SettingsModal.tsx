@@ -4,7 +4,7 @@ import {
   Settings, Zap, Activity, Info, Bike, Plus, Trash2, Check, User, 
   Target, Eye, EyeOff, Brain, Key, Cpu, Globe, MessageSquare, Sparkles,
   Moon, RefreshCw, FlaskConical, ExternalLink, AlertCircle, CheckCircle2,
-  Radio, Loader2, Volume2, Mic, Database, Play, Square
+  Radio, Loader2, Volume2, Mic, Database, Play, Square, Command, Laptop
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { ScrollableCapsules } from '../ui/ScrollableCapsules';
@@ -98,9 +98,12 @@ interface SettingsModalProps {
   setPmcIncludedSports?: React.Dispatch<React.SetStateAction<PmcIncludedSports>>;
   multisportThresholds?: MultisportThresholds;
   setMultisportThresholds?: React.Dispatch<React.SetStateAction<MultisportThresholds>>;
+
+  // Platform Integrations Props
+  onOpenSiriModal?: () => void;
 }
 
-type Tab = 'general' | 'zones' | 'equipment' | 'intelligence' | 'garmin' | 'maintenance' | 'experimental';
+type Tab = 'general' | 'zones' | 'equipment' | 'intelligence' | 'garmin' | 'maintenance' | 'platforms';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   showSettings,
@@ -149,9 +152,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   pmcIncludedSports = DEFAULT_PMC_INCLUDED_SPORTS,
   setPmcIncludedSports,
   multisportThresholds = DEFAULT_MULTISPORT_THRESHOLDS,
-  setMultisportThresholds
+  setMultisportThresholds,
+  onOpenSiriModal
 }) => {
+  const isMacOS = typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
   const [activeTab, setActiveTab] = useState<Tab>(initialTab || 'general');
+  const [showMacProviders, setShowMacProviders] = useState<boolean>(
+    () => isMacOS || aiSettings.provider === 'omlx' || aiSettings.provider === 'apple-fm'
+  );
   const [importStatus, setImportStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [isExportingZip, setIsExportingZip] = useState(false);
   const [zipExportNotice, setZipExportNotice] = useState<string | null>(null);
@@ -469,7 +477,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Tab Navigation - Aligned to Help Modal Capsule style */}
         <div className="px-6 sm:px-8 py-5 border-b border-app-border bg-app-card/30">
           <ScrollableCapsules className="self-start w-fit">
-            {(['general', 'zones', 'equipment', 'intelligence', 'garmin', 'maintenance', 'experimental'] as const).map((tab) => (
+            {(['general', 'zones', 'equipment', 'intelligence', 'garmin', 'maintenance', 'platforms'] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -480,7 +488,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     : "text-app-muted hover:text-app-text"
                 )}
               >
-                {tab === 'garmin' ? 'Garmin Connect' : tab}
+                {tab === 'garmin' ? 'Garmin Connect' : tab === 'platforms' ? 'Platforms' : tab}
               </button>
             ))}
           </ScrollableCapsules>
@@ -797,6 +805,61 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     </div>
                   )}
+
+                  {/* Map Weather Overlay */}
+                  <div className="space-y-3 sm:col-span-2 pt-2 border-t border-app-border">
+                    <div>
+                      <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">Map Weather Overlay</label>
+                      <p className="text-[10px] text-app-muted ml-1 mt-0.5">
+                        Optional OpenWeatherMap key for route weather conditions on the activity map.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 bg-app-bg/50 border border-app-border rounded-full px-5 py-3 focus-within:border-orange-500/50 transition-colors">
+                      <Globe className="w-4 h-4 text-orange-500" />
+                      <input 
+                        type="password" 
+                        placeholder="VITE_OPENWEATHERMAP_API_KEY fallback..."
+                        value={aiSettings.openWeatherMapApiKey || ''} 
+                        onChange={(e) => updateAiSettings({ openWeatherMapApiKey: e.target.value })}
+                        className="bg-transparent w-full text-sm font-bold focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Custom Velo Readiness (VRS) */}
+                  <div className="space-y-4 sm:col-span-2 pt-2 border-t border-app-border">
+                    <div className="bg-app-bg/30 border border-app-border rounded-3xl p-5 sm:p-6 space-y-4">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-2xl bg-orange-500/10 flex items-center justify-center shrink-0">
+                            <FlaskConical className="w-4 h-4 text-orange-500" />
+                          </div>
+                          <div>
+                            <h3 className="text-sm font-bold tracking-tight text-app-text">Velo Readiness (VRS)</h3>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-orange-500/80">Experimental Pillar-Suppression Scoring</p>
+                          </div>
+                        </div>
+                        <button 
+                          type="button"
+                          aria-label="Toggle Velo Readiness (VRS)"
+                          onClick={() => updateAiSettings({ useExperimentalReadiness: !aiSettings.useExperimentalReadiness })}
+                          className={cn(
+                            "w-10 h-5 rounded-full transition-all relative shrink-0",
+                            aiSettings.useExperimentalReadiness ? "bg-orange-500" : "bg-app-border"
+                          )}
+                        >
+                          <div className={cn(
+                            "absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all",
+                            aiSettings.useExperimentalReadiness ? "left-5.5" : "left-0.5"
+                          )} />
+                        </button>
+                      </div>
+
+                      <p className="text-[10px] text-app-muted leading-relaxed">
+                        Uses Pillar Suppression logic: (Base * 0.30) + (Base * 0.70 * SuppressionRatio). Weights: Sleep 35%, Recovery 25%, HRV 20%, Load 20%.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -1095,9 +1158,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex flex-col gap-6">
                   {/* Provider Selection */}
                   <div className="space-y-4">
-                    <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">AI Provider</label>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">AI Provider</label>
+                      {!isMacOS && (
+                        <button
+                          type="button"
+                          onClick={() => setShowMacProviders(!showMacProviders)}
+                          className="text-[10px] font-bold uppercase tracking-widest text-app-muted hover:text-orange-500 transition-colors"
+                        >
+                          {showMacProviders ? 'Hide macOS Providers' : 'Show macOS Providers'}
+                        </button>
+                      )}
+                    </div>
                     <ScrollableCapsules>
-                      {(['gemini', 'openai', 'anthropic', 'groq', 'ollama', 'lm-studio', 'omlx', 'apple-fm'] as const).map(p => (
+                      {(['gemini', 'openai', 'anthropic', 'groq', 'ollama', 'lm-studio', 'omlx', 'apple-fm'] as const)
+                        .filter(p => showMacProviders || (p !== 'omlx' && p !== 'apple-fm'))
+                        .map(p => (
                         <button
                            key={p}
                            onClick={() => updateAiSettings({ provider: p })}
@@ -1785,37 +1861,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <h3 className="text-[10px] font-bold uppercase tracking-widest text-app-text">External Infrastructure</h3>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">Google Maps API Key</label>
-                        <div className="flex items-center gap-3 bg-app-bg/50 border border-app-border rounded-full px-5 py-3 focus-within:border-orange-500/50 transition-colors">
-                          <Globe className="w-4 h-4 text-orange-500" />
-                          <input 
-                            type="password" 
-                            placeholder="VITE_GOOGLE_MAPS_API_KEY fallback..."
-                            value={aiSettings.googleMapsApiKey || ''} 
-                            onChange={(e) => updateAiSettings({ googleMapsApiKey: e.target.value })}
-                            className="bg-transparent w-full text-sm font-bold focus:outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">OpenWeatherMap API Key</label>
-                        <div className="flex items-center gap-3 bg-app-bg/50 border border-app-border rounded-full px-5 py-3 focus-within:border-orange-500/50 transition-colors">
-                          <Plus className="w-4 h-4 text-orange-500" />
-                          <input 
-                            type="password" 
-                            placeholder="VITE_OPENWEATHERMAP_API_KEY fallback..."
-                            value={aiSettings.openWeatherMapApiKey || ''} 
-                            onChange={(e) => updateAiSettings({ openWeatherMapApiKey: e.target.value })}
-                            className="bg-transparent w-full text-sm font-bold focus:outline-none"
-                          />
-                        </div>
+                    <div className="space-y-2">
+                      <label className="text-[10px] text-app-muted uppercase tracking-widest font-bold ml-1">Google Maps API Key</label>
+                      <div className="flex items-center gap-3 bg-app-bg/50 border border-app-border rounded-full px-5 py-3 focus-within:border-orange-500/50 transition-colors">
+                        <Globe className="w-4 h-4 text-orange-500" />
+                        <input 
+                          type="password" 
+                          placeholder="VITE_GOOGLE_MAPS_API_KEY fallback..."
+                          value={aiSettings.googleMapsApiKey || ''} 
+                          onChange={(e) => updateAiSettings({ googleMapsApiKey: e.target.value })}
+                          className="bg-transparent w-full text-sm font-bold focus:outline-none"
+                        />
                       </div>
                     </div>
                     <p className="text-[10px] text-app-muted font-medium ml-1">
-                      These keys prioritize the Settings Panel (Local Storage). If empty, the app falls back to build-time environment variables defined in your .env or the Vercel dashboard.
+                      Prioritizes Settings (Local Storage). If empty, falls back to build-time environment variables. (OpenWeatherMap API Key moved to General.)
                     </p>
                   </div>
 
@@ -2586,83 +2646,127 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </motion.div>
             )}
 
-            {activeTab === 'experimental' && (
+            {activeTab === 'platforms' && (
               <motion.div
-                key="experimental"
+                key="platforms"
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 10 }}
                 className="space-y-8"
               >
                 <div className="flex flex-col gap-2 px-2">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-app-muted">Laboratory Settings</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-app-muted">Platform &amp; Ecosystem Integrations</h3>
+                    <span className={cn(
+                      "text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border",
+                      isMacOS
+                        ? "bg-orange-500/10 text-orange-500 border-orange-500/20"
+                        : "bg-app-bg/60 text-app-muted border-app-border"
+                    )}>
+                      {isMacOS ? 'Detected: macOS / Apple' : 'Detected: Cross-Platform (Windows / Linux / Web)'}
+                    </span>
+                  </div>
                   <p className="text-[11px] text-app-muted leading-relaxed">
-                    Test cutting-edge features that are currently in development. These algorithms are hypothesized abstractions and may change frequently.
+                    OS-specific bridges live here so the core VeloAnalytics interface stays clean and identical across macOS, Windows, Linux, and Web.
                   </p>
                 </div>
 
-                <div className="space-y-6 bg-app-bg/30 border border-app-border rounded-3xl p-6 sm:p-8">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-2xl bg-orange-500/10 flex items-center justify-center">
-                      <FlaskConical className="w-5 h-5 text-orange-500" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold tracking-tight text-app-text">Custom Velo Readiness</h3>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-orange-500/80">Experimental Algorithm</p>
+                {/* Apple / macOS Ecosystem */}
+                <div className={cn(
+                  "space-y-6 bg-app-bg/30 border border-app-border rounded-3xl p-6 sm:p-8",
+                  !isMacOS && "opacity-80"
+                )}>
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-orange-500/10 flex items-center justify-center shrink-0">
+                        <Command className="w-5 h-5 text-orange-500" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold tracking-tight text-app-text">Apple &amp; macOS Ecosystem</h3>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-orange-500/80">
+                          {isMacOS ? 'Siri • Spotlight • Apple FM • oMLX • Native TTS' : 'macOS-only integrations (inactive on Windows/Linux)'}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                  
+
                   <div className="space-y-4">
-                    <div className="bg-app-card/50 border border-app-border/50 rounded-2xl p-5 space-y-4">
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex flex-col">
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-app-text">Enable Hypothesized Weights</span>
-                          <p className="text-[9px] text-app-muted font-medium mt-1 uppercase tracking-tight max-w-[400px] leading-relaxed">
-                            Uses Pillar Suppression logic: (Base * 0.30) + (Base * 0.70 * SuppressionRatio). One "Red" metric suppresses the score without completely zeroing it out.
-                          </p>
-                        </div>
-                        <button 
-                          onClick={() => updateAiSettings({ useExperimentalReadiness: !aiSettings.useExperimentalReadiness })}
-                          className={cn(
-                            "w-10 h-5 rounded-full transition-all relative shrink-0",
-                            aiSettings.useExperimentalReadiness ? "bg-orange-500" : "bg-app-border"
-                          )}
-                        >
-                          <div className={cn(
-                            "absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all",
-                            aiSettings.useExperimentalReadiness ? "left-5.5" : "left-0.5"
-                          )} />
-                        </button>
+                    {/* Siri, Spotlight & Shortcuts */}
+                    <div className="bg-app-card/50 border border-app-border/50 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <span className="text-xs font-bold text-app-text">Apple Siri, Spotlight &amp; Shortcuts</span>
+                        <p className="text-[10px] text-app-muted leading-relaxed max-w-md">
+                          Export live recovery JSON snapshots for macOS Shortcuts.app or configure native Xcode AppIntents in <code className="font-mono text-app-text">/native-macos</code>.
+                        </p>
                       </div>
-                      
-                      <div className="pt-4 border-t border-app-border/30">
-                        <h4 className="text-[9px] font-bold uppercase tracking-widest text-app-muted mb-3">Formula Components</h4>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[9px] text-app-muted uppercase font-bold">Sleep</span>
-                            <span className="text-xs font-bold text-app-text">35%</span>
-                          </div>
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[9px] text-app-muted uppercase font-bold">Recovery</span>
-                            <span className="text-xs font-bold text-app-text">25%</span>
-                          </div>
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[9px] text-app-muted uppercase font-bold">HRV</span>
-                            <span className="text-xs font-bold text-app-text">20%</span>
-                          </div>
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[9px] text-app-muted uppercase font-bold">Load</span>
-                            <span className="text-xs font-bold text-app-text">20%</span>
-                          </div>
-                        </div>
+                      {onOpenSiriModal && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowSettings(false);
+                            onOpenSiriModal();
+                          }}
+                          className="px-5 py-2.5 rounded-full bg-orange-500 text-black text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-orange-500/20 hover:bg-orange-400 transition-all shrink-0 cursor-pointer"
+                        >
+                          Open Siri &amp; Shortcuts Setup
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Apple FM & oMLX */}
+                    <div className="bg-app-card/50 border border-app-border/50 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <span className="text-xs font-bold text-app-text">Apple Foundation Models (Apple FM) &amp; oMLX</span>
+                        <p className="text-[10px] text-app-muted leading-relaxed max-w-md">
+                          Connect Velo Coach to <code className="font-mono text-app-text">fm serve</code> (port <code className="font-mono text-app-text">1976</code>, <code className="font-mono text-app-text">system</code> / <code className="font-mono text-app-text">pcc</code>) or Apple Silicon MLX (<code className="font-mono text-app-text">8000</code>).
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowMacProviders(true);
+                            updateAiSettings({ provider: 'apple-fm' });
+                            setActiveTab('intelligence');
+                          }}
+                          className="px-4 py-2.5 rounded-full bg-app-bg/50 border border-app-border text-[10px] font-bold uppercase tracking-widest text-app-text hover:border-orange-500/40 hover:text-orange-500 transition-all cursor-pointer"
+                        >
+                          Use Apple FM
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowMacProviders(true);
+                            updateAiSettings({ provider: 'omlx' });
+                            setActiveTab('intelligence');
+                          }}
+                          className="px-4 py-2.5 rounded-full bg-app-bg/50 border border-app-border text-[10px] font-bold uppercase tracking-widest text-app-text hover:border-orange-500/40 hover:text-orange-500 transition-all cursor-pointer"
+                        >
+                          Use oMLX
+                        </button>
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-orange-500/5 border border-orange-500/10">
-                      <p className="text-[10px] text-orange-500/80 font-medium leading-relaxed italic">
-                        "This algorithm prioritizes recovery constraints and physiological suppression (HRV) over raw sleep duration. High training load is treated as a negative for readiness."
+                    {/* Native macOS TTS */}
+                    <div className="bg-app-card/50 border border-app-border/50 rounded-2xl p-5 space-y-1">
+                      <span className="text-xs font-bold text-app-text">Native macOS Speech Synthesis</span>
+                      <p className="text-[10px] text-app-muted leading-relaxed">
+                        When running inside the macOS Tauri desktop app, Velo Coach prioritizes native macOS voices automatically and falls back seamlessly to Web Speech on Windows, Linux, and browsers.
                       </p>
                     </div>
+                  </div>
+                </div>
+
+                {/* Cross-Platform Runtime Info */}
+                <div className="bg-app-bg/30 border border-app-border rounded-3xl p-6 sm:p-8 flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-2xl bg-app-card border border-app-border flex items-center justify-center shrink-0">
+                    <Laptop className="w-5 h-5 text-app-muted" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-bold tracking-tight text-app-text">Cross-Platform Desktop &amp; Web</h4>
+                    <p className="text-[11px] text-app-muted leading-relaxed">
+                      All core telemetry (.FIT parsing, W&apos;bal, PMC, Garmin Connect sync, Zone analysis, Ollama, LM Studio, and cloud AI providers) runs identically on macOS, Windows, Linux, and Web browsers without platform lock-in.
+                    </p>
                   </div>
                 </div>
               </motion.div>
@@ -2675,7 +2779,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onClick={() => setShowSettings(false)}
             className="w-full bg-orange-500 hover:bg-orange-600 text-black px-8 py-3.5 sm:py-4 rounded-full font-bold transition-all shadow-xl shadow-orange-500/20 active:scale-[0.98] uppercase tracking-widest text-[11px] sm:text-xs"
           >
-            Save Settings
+            Done
           </button>
         </div>
       </div>

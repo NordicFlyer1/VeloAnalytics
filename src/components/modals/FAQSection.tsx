@@ -90,6 +90,12 @@ const FAQ_DATA: FAQCategory[] = [
         beginnerAnswer: "A single number that tells you how stressful your ride was. A bigger number means you need more rest!",
         technicalAnswer: "BikeScore™ is a training load metric that combines duration, intensity (Relative Intensity), and xPower to quantify total physiological stress. 100 points represents roughly 1 hour of maximal effort.",
         keywords: ["stress", "load", "score", "recovery", "training stress"]
+      },
+      {
+        question: "How do I zoom into a specific interval or climb in Metric Analysis?",
+        beginnerAnswer: "Click and drag directly across any synchronized chart lane in Metric Analysis to zoom into that exact effort. An Interval Slice Summary strip immediately appears above the chart showing Duration, Distance, Avg/xPower & Kilojoules, Avg HR, Cadence, Speed/Pace, and Ascent just for that slice. You can drag again inside a zoomed view to inspect sub-intervals, click 'Zoom Out' or 'Reset Zoom', or double-click any chart to return to the full workout.",
+        technicalAnswer: "MetricAnalysis manages a synchronized zoomRange and zoomHistory stack across all synchronized MetricLane charts (including the custom Rider Position lane via coordinate-mapped X indexing). Selecting an interval slices smoothedData while offsetting localActivePoint indices so Hover/Lock scrubbing remains synced with ActivityMap and Cycling Dynamics panels, and computes time-weighted averages, xPower (25s EWMA 4th-power), KJ work, and ascent across the selected slice.",
+        keywords: ["zoom", "drag", "interval", "slice", "summary", "reset", "double click", "nested", "crop"]
       }
     ]
   },
@@ -119,6 +125,24 @@ const FAQ_DATA: FAQCategory[] = [
         beginnerAnswer: "The chart separates your daily workouts from your long-term fitness trends. The main chart tracks your Fitness (LTS), Fatigue (STS), and Form (SB) over weeks and months. The lower chart displays your daily workout volume (BikeScore) and intensity (Relative Intensity), letting you see exactly how individual hard rides or rest days impact your overall fatigue and form.",
         technicalAnswer: "The PMC decouples continuous physiological state variables from discrete daily training impulses. Fitness (LTS), Fatigue (STS), and Form (SB) model the athlete's cumulative impulse-response using Banister exponentially weighted moving averages. Below, daily training dose (BikeScore) and session Relative Intensity (RI = xPower / CP) are charted chronologically on their own scale with a 1.00 threshold guideline, preventing single high-stress sessions from distorting the vertical scale of the multi-week fitness curves.",
         keywords: ["pmc", "performance management chart", "bikescore", "relative intensity", "ri", "impulse", "lts", "sts", "sb"]
+      },
+      {
+        question: "What do the Efficiency & Decoupling Trends charts show?",
+        beginnerAnswer: "Efficiency & Decoupling Trends tracks whether your aerobic engine is getting stronger over weeks and months. When your Efficiency Factor rises over time and your second-half heart rate drift (Pw:HR or Pa:HR) stays below 5%, your endurance fitness is improving.",
+        technicalAnswer: "EfficiencyTrendsAnalysis (under Season & Load) charts chronological Power EF (xPower ÷ Avg HR) or Pace EF (M/MIN ÷ Avg HR) alongside a 5-session trailing trendline and Pw:HR / Pa:HR Aerobic Decoupling % with dynamic <5% (pass), 5–10% (caution), and >10% (strain) thresholds across 30D, 90D, 180D, and ALL windows with click-to-load session navigation.",
+        keywords: ["ef", "efficiency", "decoupling", "pw:hr", "pa:hr", "trends", "longitudinal", "aerobic", "drift"]
+      },
+      {
+        question: "How does Time-in-Zone Distribution track my training intensity balance?",
+        beginnerAnswer: "Time-in-Zone Distribution stacks your weekly or monthly hours across easy base (Z1–Z2), moderate tempo/threshold (Z3–Z4), and high-intensity intervals (Z5+). Toggle between Power, Heart Rate, and Pace zones—and switch between Hours and % Share—to check if your training follows a polarized 80/20 base-to-intensity mix.",
+        technicalAnswer: "TimeInZoneTrendsAnalysis aggregates persisted powerZoneSeconds (Z1–Z7), hrZoneSeconds (Z1–Z5), and paceZoneSeconds (Z1–Z5) per workout across Weekly or Monthly buckets (12W, 6M, ALL) with adaptive sport filters and automatic background IndexedDB zone backfill for historical libraries.",
+        keywords: ["time in zone", "zones", "polarized", "polarization", "80/20", "weekly", "monthly", "z1", "z2", "z5", "hours"]
+      },
+      {
+        question: "How do Seasonal Peak Power and CP Trends work in the Power Curve panel?",
+        beginnerAnswer: "Switch the Power Curve panel from 'MMP Curve' to 'Seasonal Peak Trend' to see how your best 1-minute, 5-minute, 20-minute power, and Critical Power (CP) evolve across months or individual sessions.",
+        technicalAnswer: "PowerCurveAnalysis supports two views: 'MMP Curve' (full duration-power profile with multi-ride and 90D/All-Time overlays) and 'Seasonal Peak Trend' (Monthly Best or Per Session aggregation across 90D, 180D, 1Y, or ALL for 60s, 300s, 1200s peak power and recorded CP, with click-to-load session selection).",
+        keywords: ["seasonal", "peak power", "1m", "5m", "20m", "cp", "power curve", "mmp", "monthly best"]
       }
     ]
   },
@@ -213,6 +237,18 @@ const FAQ_DATA: FAQCategory[] = [
         beginnerAnswer: "You can export four dedicated CSV spreadsheets: Dynamics Time-Series Data (second-by-second stroke telemetry), Dynamics Rolling Trends (smoothed 30s balance and PCO baselines), Dynamics Summary & Position Breakdown (overall stats and seated vs. standing posture), and Peak Power Window Dynamics (biomechanics during your 5s, 1m, 5m, 20m, or 60m peak power efforts). Both panels also support day and dark mode high-resolution PNG image exports.",
         technicalAnswer: "From the Cycling Dynamics Timeline panel, you can export full second-by-second FIT dynamics time-series or 30-second rolling trend baselines (Balance, Left/Right PCO, and Power Phase start/end/arc angles). From the Cycling Dynamics Biomechanics panel, you can export the ride-wide aggregate and seated vs. standing posture telemetry, or the exact MMP-windowed biomechanics corresponding to the active peak power selection (5s, 1m, 5m, 20m, 60m). All CSV files format ISO timestamps, elapsed seconds, balance percentages, millimeter PCO offsets, and angular degree arcs.",
         keywords: ["csv", "export", "dynamics", "time-series", "trends", "peak power", "seated standing", "biomechanics", "spreadsheet"]
+      },
+      {
+        question: "What is Quadrant Analysis (Torque vs. Cadence) in Biomechanics & Climb VAM?",
+        beginnerAnswer: "Quadrant Analysis plots how hard you push on the pedals (Torque in N·M) versus how fast you spin (Cadence in RPM), split into 4 zones around your threshold CP force: Q1 Sprint/Surge (hard & fast), Q2 Climb/Grind (hard & slow), Q3 Recovery (easy & slow), and Q4 Tempo Spin (easy & fast). It works with any power meter plus cadence sensor—no dual-sided pedals required.",
+        technicalAnswer: "SessionBiomechanicsCard calculates Mean Effective Crank Torque via (Power × 60) ÷ (2 × π × Cadence) across all valid power+cadence samples, centering ReferenceLine crosshairs on either 85 RPM or Session Avg Cadence alongside CP Threshold Torque ((CP × 60) ÷ (2 × π × RefCadence)), computing full-ride Q1–Q4 percentages and downsampling scatter points cleanly.",
+        keywords: ["quadrant", "torque", "cadence", "nm", "rpm", "q1", "q2", "q3", "q4", "grinding", "sprint", "biomechanics"]
+      },
+      {
+        question: "What is Climb VAM (M/H) and how are climbs detected?",
+        beginnerAnswer: "VAM (Velocità Ascensionale Media) measures your vertical climbing speed in meters gained per hour (M/H). VeloAnalytics automatically finds sustained climbs in any workout with elevation data and shows each climb's duration, vertical meters, distance, average grade %, VAM, and climbing watts (W and W/KG).",
+        technicalAnswer: "The Climb VAM detector applies a 5-point moving average filter on barometric/GPS altitude, groups continuous ascending segments tolerating brief <=15s flat/dip interruptions (<8m drop), filters sustained ascents (>=60s and >=25 M, with a 15 M fallback on rolling terrain), and calculates VAM = (Ascent_M ÷ Duration_s) × 3600, average gradient, mean power, and W/KG.",
+        keywords: ["vam", "climb", "climbs", "ascent", "elevation", "grade", "w/kg", "m/h", "hills", "climbing"]
       }
     ]
   },
@@ -358,9 +394,15 @@ const FAQ_DATA: FAQCategory[] = [
       },
       {
         question: "How does the FAQ search in Performance Insights work?",
-        beginnerAnswer: "Type multiple words in any order—like 'omlx cors', 'coach presets', or 'garmin sleep'—and VeloAnalytics finds every FAQ containing all of your words, putting the closest title and keyword matches at the top.",
+        beginnerAnswer: "Type multiple words in any order—like 'omlx cors', 'quadrant torque', or 'garmin sleep'—and VeloAnalytics finds every FAQ containing all of your words, putting the closest title and keyword matches at the top.",
         technicalAnswer: "FAQ search uses multi-word AND token matching with punctuation normalization and weighted relevance ranking across question titles (+10), exact keywords (+12), partial keywords (+6), category names (+4), plain-English answers (+2), technical deep dives (+1), and multi-word exact phrases (+15), then sorts matching categories by highest top item score.",
         keywords: ["faq", "search", "help", "performance insights", "find", "keywords", "multi-word", "ranking", "guide"]
+      },
+      {
+        question: "How do Workspaces and Keyboard Navigation speed up daily review?",
+        beginnerAnswer: "Use the Workspace capsule bar above the dashboard to focus on 'Morning / Today', 'Session', 'Season & Load', or 'Recovery & Health' without losing any panels—and use Left/Right Arrow keys on your keyboard to step backward or forward through saved workouts, or press Escape to unlock a pinned chart scrubber or close modals.",
+        technicalAnswer: "useDashboardState persists activeWorkspace ('all' | 'morning' | 'session' | 'season' | 'recovery') and all panel collapse states in localStorage, while SettingsModal organizes Apple FM, oMLX, Siri AppIntents, and Desktop/Web integrations under the dedicated Platforms tab. Global window keyboard listeners handle ArrowLeft/ArrowRight history traversal and Escape dismissal.",
+        keywords: ["workspace", "workspaces", "morning", "session", "season", "recovery", "keyboard", "shortcuts", "arrow", "escape", "platforms"]
       }
     ]
   },
@@ -455,6 +497,12 @@ const FAQ_DATA: FAQCategory[] = [
         beginnerAnswer: "Standard Garmin Sleep and HRV CSV exports across daily, weekly, and yearly views are supported. The parser detects the format automatically when uploaded.",
         technicalAnswer: "VeloAnalytics automatically parses standard Garmin CSV exports, normalizing timestamps into ISO dates and storing records locally in your browser.",
         keywords: ["garmin", "csv", "format", "sleep", "hrv", "wellness"]
+      },
+      {
+        question: "How do I read the VRS vs. Form (SB) overlay in Recovery Status?",
+        beginnerAnswer: "Inside the Recovery Status panel, click 'VRS vs Form (SB)' to see your Velo Readiness Score (gold, 0–100) plotted alongside your Training Stress Balance / Form SB (green line) over 14, 30, or 60 days. It makes it easy to spot when heavy training load is pulling your morning recovery down or when a taper brings both freshness and readiness into the green.",
+        technicalAnswer: "RecoveryAnalysis computes daily 5-pillar Velo Readiness (VRS) from paired Sleep, HRV, and PMC telemetry via calculateVeloReadiness() and renders a dual-axis ComposedChart (VRS Area on left 0–100 axis, Form SB Line on right axis with y=0 freshness reference line).",
+        keywords: ["vrs", "sb", "form", "overlay", "recovery status", "readiness", "dual axis", "fatigue", "taper"]
       }
     ]
   },
@@ -604,6 +652,11 @@ const FAQ_SYNONYMS: Record<string, string[]> = {
   windows: ['desktop', 'tauri', 'msi', 'exe'],
   linux: ['desktop', 'tauri', 'appimage', 'deb'],
   apple: ['macos', 'siri', 'fm'],
+  vam: ['climb', 'ascent', 'vertical', 'elevation', 'grade'],
+  quadrant: ['torque', 'cadence', 'biomechanics', 'rpm', 'nm'],
+  zoom: ['slice', 'interval', 'drag', 'crop'],
+  tiz: ['zone', 'zones', 'time', 'polarized'],
+  vrs: ['readiness', 'velo', 'sb', 'form'],
 };
 
 const normalizeFaqText = (value: string): string =>
@@ -724,7 +777,7 @@ export const FAQSection: React.FC = () => {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-app-muted" />
           <input 
             type="text"
-            placeholder="Try 'xc ski', 'strength sets', 'sport cv', 'paceload', 'apple fm', or 'garmin sleep'..."
+            placeholder="Try 'quadrant', 'vam', 'zoom', 'time in zone', 'vrs', or 'xc ski'..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-app-bg/50 border border-app-border rounded-2xl py-3 pl-12 pr-10 text-sm focus:outline-none focus:border-orange-500/50 transition-all"

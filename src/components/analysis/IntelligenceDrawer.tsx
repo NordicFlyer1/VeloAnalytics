@@ -8,7 +8,7 @@ import {
 import Markdown from 'react-markdown';
 import { cn, formatLocalDate } from '../../lib/utils';
 import { saveAs } from '../../lib/fileSystem';
-import { AISettings, ChatMessage, ActivitySummary, PMCDataPoint, HistoricalActivity, SleepMetric, HRVMetric, PmcIncludedSports } from '../../types';
+import { AISettings, ChatMessage, ActivitySummary, PMCDataPoint, HistoricalActivity, SleepMetric, HRVMetric, PmcIncludedSports, CyclingDataPoint } from '../../types';
 import { streamCoachResponse, buildCoachContext } from '../../services/intelligenceService';
 import { useVoiceCoach } from '../../hooks/useVoiceCoach';
 
@@ -18,6 +18,7 @@ interface IntelligenceDrawerProps {
   aiSettings: AISettings;
   updateAiSettings: (updates: Partial<AISettings>) => void;
   summary: ActivitySummary | null;
+  data?: CyclingDataPoint[];
   currentPMC: PMCDataPoint | null;
   predictedPMC: PMCDataPoint | null;
   pmcData: PMCDataPoint[];
@@ -26,7 +27,11 @@ interface IntelligenceDrawerProps {
   hrvHistory: HRVMetric[];
   cp: number;
   wPrime: number;
+  userWeight?: number | null;
+  weightUnit?: 'kg' | 'lbs';
   pmcIncludedSports?: PmcIncludedSports;
+  pendingPrompt?: string | null;
+  onClearPendingPrompt?: () => void;
 }
 
 export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
@@ -35,6 +40,7 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
   aiSettings,
   updateAiSettings,
   summary,
+  data,
   currentPMC,
   predictedPMC,
   pmcData,
@@ -43,7 +49,11 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
   hrvHistory,
   cp,
   wPrime,
-  pmcIncludedSports
+  userWeight,
+  weightUnit = 'kg',
+  pmcIncludedSports,
+  pendingPrompt,
+  onClearPendingPrompt,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -138,7 +148,10 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
         wPrime,
         aiSettings,
         aiSettings.wellnessContextDays || 7,
-        pmcIncludedSports
+        pmcIncludedSports,
+        data,
+        userWeight,
+        weightUnit
       );
 
       let latestFullText = '';
@@ -195,6 +208,14 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
     setError(null);
   };
 
+  useEffect(() => {
+    if (isOpen && pendingPrompt && pendingPrompt.trim() && !isTyping) {
+      const promptToSend = pendingPrompt.trim();
+      onClearPendingPrompt?.();
+      void handleSend(promptToSend);
+    }
+  }, [isOpen, pendingPrompt]);
+
   const downloadResponse = async (content: string, timestamp: Date) => {
     const dateStr = formatLocalDate(timestamp);
     const timeStr = timestamp.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit' }).replace(':', '');
@@ -219,7 +240,10 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
       wPrime,
       aiSettings,
       aiSettings.wellnessContextDays || 7,
-      pmcIncludedSports
+      pmcIncludedSports,
+      data,
+      userWeight,
+      weightUnit
     );
     
     const filename = `velo-ai-context-${new Date().toISOString().split('T')[0]}.json`;
@@ -249,9 +273,10 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
       : `Please analyze my latest ${activeSport} session, focusing on pacing, heart rate zones, training stress, and aerobic efficiency.`;
 
   const quickActions = [
+    { label: 'Morning Briefing & Readiness', icon: Sparkle, prompt: 'Give me a concise Morning Briefing based on my latest sleep, HRV, readiness score, Form (SB), 7-day Time-in-Zone polarization, and recent aerobic efficiency trends. What intensity is best today?' },
     { label: sessionLabel, icon: Activity, prompt: sessionPrompt },
-    { label: 'Check 6-Week Trend', icon: TrendingUp, prompt: 'How is my 6-week fitness (LTS) and fatigue (STS) trending across my logged sports? Am I gaining or losing form?' },
-    { label: 'Fatigue Watch', icon: Zap, prompt: 'Looking at my current form (SB) and recovery metrics, am I at risk of overtraining or ready for a hard session?' },
+    { label: 'Check 6-Week Trend', icon: TrendingUp, prompt: 'How is my 6-week fitness (LTS), aerobic efficiency (EF), and weekly Time-in-Zone balance trending across my logged sports?' },
+    { label: 'Fatigue Watch', icon: Zap, prompt: 'Looking at my current form (SB), ACWR, decoupling drift, and recovery metrics, am I at risk of overtraining or ready for a hard session?' },
   ];
 
   return (

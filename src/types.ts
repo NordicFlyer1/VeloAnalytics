@@ -272,6 +272,11 @@ export interface HistoricalActivity {
   totalAscent?: number;
   work?: number;
   aerobicDecoupling?: number;
+  paceEF?: number;
+  paceDecoupling?: number;
+  powerZoneSeconds?: number[];
+  hrZoneSeconds?: number[];
+  paceZoneSeconds?: number[];
   totalVolumeKg?: number;
   totalSets?: number;
   totalReps?: number;

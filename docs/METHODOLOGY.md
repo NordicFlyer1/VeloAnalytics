@@ -2,7 +2,7 @@
 
 ## Overview
 
-VeloAnalytics (`v2.0.2`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
+VeloAnalytics (`v2.2.0`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
 
 ---
 
@@ -245,6 +245,37 @@ VeloAnalytics provides a native export engine that extracts raw biomechanical da
    - `Schema`: Window duration, timestamps, mean power, windowed balance, PCO, and angular power phase metrics.
 5. **High-Resolution Visual PNG Export Pipeline**:
    - High pixel ratio vector rasterization for coaching dossiers, bike fitting reports, and clinical analysis.
+
+### 18. Longitudinal Efficiency, Time-in-Zone &amp; Seasonal Peak Trends
+
+- **Aerobic Efficiency Trends (`EF` &amp; `Pace EF`)**:
+  - **Concept**: Tracks session-level aerobic output per heartbeat over 30D, 90D, 180D, and ALL-time windows alongside a 5-session trailing trendline and `Pw:HR` / `Pa:HR` decoupling percentages (`<5%` nominal, `5–10%` moderate drift, `>10%` elevated strain).
+  - **Formula**: `Power EF = xPower ÷ Avg HR` (`W/BPM`); `Pace EF = Speed (M/MIN) ÷ Avg HR`
+- **Weekly &amp; Monthly Time-in-Zone Distribution**:
+  - **Concept**: Quantifies training intensity distribution across `Power (Z1–Z7)`, `Heart Rate (Z1–Z5)`, and `Pace (Z1–Z5)` in `Hours` or `% Share` to track polarized endurance ratios (`Base Z1–Z2`, `Tempo/Threshold Z3–Z4`, `High Intensity Z5+`).
+  - **Calculation**: Sums per-second zone allocations (`powerZoneSeconds`, `hrZoneSeconds`, `paceZoneSeconds`) indexed cleanly per session in IndexedDB with adaptive sport filtering.
+- **Seasonal Peak Power &amp; Interval Slice Analysis**:
+  - **Concept**: Evaluates longitudinal `1M` (`60s`), `5M` (`300s`), and `20M` (`1200s`) Mean Maximal Power progression alongside `Session CP` across months or individual sessions, paired with interactive drag-to-zoom **Interval Slice Summaries** in Metric Analysis (`Duration`, `Distance`, `Avg Power`, `xPower`, `KJ`, `HR`, `Cadence`, `Pace/Speed`, and `Ascent`).
+
+### 19. VRS vs. Form (`SB`) Correlation &amp; Recovery Overlay
+
+- **Concept**: Pairs the 5-pillar Velo Readiness Score (`VRS`, `0–100`) directly against Banister Stress Balance (`Form (SB) = LTS - STS`) across 14D, 30D, and 60D horizons inside Recovery Status.
+- **Interpretation**: Positive `SB` paired with suppressed `VRS` indicates non-training life stress or sleep debt, whereas deeply negative `SB` paired with rebounding `VRS` confirms productive overload tolerance.
+
+### 20. Torque-Cadence Quadrant Analysis &amp; Climb `VAM`
+
+- **Crank Torque (Quadrant Analysis)**:
+  - **Concept**: Separates power output into neuromuscular force (`Torque`, `N·M`) and contractile speed (`Cadence`, `RPM`) relative to threshold `CP` force crosshairs (`85 RPM` reference or session average cadence).
+  - **Formula**: `Torque (N·M) = (Power × 60) ÷ (2 × π × Cadence)`; `CP Reference Torque = (CP × 60) ÷ (2 × π × RefCadence)`
+  - **Classification**:
+    - `Q1 Sprint / Surge`: `Cadence ≥ RefCadence` and `Torque ≥ RefTorque`
+    - `Q2 Climb / Grinding`: `Cadence < RefCadence` and `Torque ≥ RefTorque`
+    - `Q3 Recovery / Easy`: `Cadence < RefCadence` and `Torque < RefTorque`
+    - `Q4 Tempo Spin`: `Cadence ≥ RefCadence` and `Torque < RefTorque`
+- **Climb `VAM` (Velocità Ascensionale Media)**:
+  - **Concept**: Measures sustained vertical climbing velocity in vertical meters climbed per hour (`M/H`).
+  - **Formula**: `VAM = (Ascent_M ÷ Duration_s) × 3600`; `Avg Grade % = (Ascent_M ÷ Distance_M) × 100`
+  - **Calculation**: Filters barometric/GPS altitude with a 5-point moving average, isolates continuous ascending climbs (`≥ 60s`, `≥ 15–25 M` ascent tolerating brief `≤ 15s` flat/dip interruptions), and computes `VAM (M/H)`, gradient, climbing power (`W`), and weight-normalized `W/KG`.
 
 ---
 
