@@ -21,8 +21,8 @@ Depending on your operating system, install the platform build tools:
 | System | Requirement | Command / Resource |
 | :--- | :--- | :--- |
 | **macOS** | Apple Command Line Tools | `xcode-select --install` |
-| **Windows** | Microsoft C++ Build Tools | [Tauri Windows Prerequisites](https://tauri.app/v1/guides/getting-started/prerequisites#windows) |
-| **Linux** | build-essential, webkit2gtk, libssl | [Tauri Linux Prerequisites](https://tauri.app/v1/guides/getting-started/prerequisites#linux) |
+| **Windows** | Microsoft C++ Build Tools | [Tauri v2 Windows Prerequisites](https://v2.tauri.app/start/prerequisites/#windows) |
+| **Linux** | build-essential, webkit2gtk, libssl | [Tauri v2 Linux Prerequisites](https://v2.tauri.app/start/prerequisites/#linux) |
 
 ---
 
@@ -48,7 +48,7 @@ Depending on your operating system, install the platform build tools:
 
 ### Recommended: Pre-Configured Templates
 
-This repository includes ready-to-use Tauri v2 configuration templates (`v2.2.0`, identical to those used by `.github/workflows/release.yml` for macOS Apple Silicon/Intel, Windows, and Linux builds) under `native-macos/src-tauri-templates/`. Copy them into your `src-tauri` directory:
+This repository includes ready-to-use Tauri v2 configuration templates (`v2.3.0`, identical to those used by `.github/workflows/release.yml` for macOS Apple Silicon/Intel, Windows, and Linux builds) under `native-macos/src-tauri-templates/`. Copy them into your `src-tauri` directory:
 
 ```bash
 mkdir -p src-tauri/src src-tauri/capabilities

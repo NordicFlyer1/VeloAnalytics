@@ -2,7 +2,7 @@
 
 ## Overview
 
-VeloAnalytics (`v2.2.0`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
+VeloAnalytics (`v2.3.0`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
 
 ---
 
@@ -157,7 +157,7 @@ VeloAnalytics implements an automated multi-range ingestion pipeline that accept
   - `ACWR Interpretation`: If Acute:Chronic Workload Ratio > 1.4, score is capped at 40 to reflect heightened overtraining risk.
   - `Relative Intensity Spike Suppression`: If a single session's Training Load (`BikeScore™`, `PaceLoad`, `HRSS`, or `sRPE`) exceeds 5.0× your current CTL (`LTS`), the Load Pillar drops to 0 to prevent excessive load from presenting as positive readiness.
 
-> **Note:** Experimental Velo Readiness must be enabled in Settings > Experimental.
+> **Note:** Experimental Velo Readiness must be enabled in **Settings > General → Velo Readiness (VRS)**.
 
 ### 16. Health & Systemic Metrics (PulseOX & Respiration)
 
@@ -170,7 +170,7 @@ VeloAnalytics implements an automated multi-range ingestion pipeline that accept
 
 - **Concept**: Comprehensive per-stroke biomechanical analysis, bilateral kinetic asymmetry, and pedal cleat pressure distribution derived from dual-sided pedal telemetry (Garmin Rally/Vector, Favero Assioma DUO/PRO).
 
-#### 12.1 Three-Tier Synchronized Architecture
+#### 17.1 Three-Tier Synchronized Architecture
 
 1. **Tier 1 (Metric Analysis Timeline)**: Continuous physiological and environmental time-series (Power, Cadence, Heart Rate, Speed, Elevation, Temperature) with unified cross-hair scrubbing.
 2. **Tier 2 (Cycling Dynamics Timeline)**: High-resolution continuous scatter streams organized by canonical biomechanical hierarchy:
@@ -187,18 +187,18 @@ VeloAnalytics implements an automated multi-range ingestion pipeline that accept
    - Peak sliding window dynamics (5s, 1m, 5m, 20m).
 4. **Global Scrubber Synchronization & State Locking**: A centralized root state cross-wires all three tiers with the GPS Route Map. Freezing the scrubber pins the athlete's exact geographic coordinate and renders single-stroke polar dials.
 
-#### 12.2 30-Second Rolling Trend Baseline Model
+#### 17.2 30-Second Rolling Trend Baseline Model
 
 - **Concept**: Low-pass filtered baseline trend analysis that filters out stochastic pedaling noise from road micro-variations and gear shifts.
 - **Formula**: `Trend_30s(t) = Mean of metric values within [t - 15s, t + 15s] (Window = 30 seconds)`
 - **Biomechanical Significance**: Superimposes smoothed trendlines across L/R Balance, PCO, and Power Phase to identify progressive balance decay or outward cleat drift during sustained threshold intervals.
 
-#### 12.3 Instantaneous Live Stroke vs. Habitual Baseline Overlay
+#### 17.3 Instantaneous Live Stroke vs. Habitual Baseline Overlay
 
 - **Live Stroke Mode**: Renders the exact propulsive Power Phase and Peak Power Phase sectors executed during that specific crank revolution along with instantaneous power, cadence, and rider position.
 - **Habitual Baseline Overlay**: Simultaneously projects the whole-ride mean propulsive arc (mean θ_start to mean θ_end) as a dashed circular baseline along the dial track, enabling immediate visual comparison between transient bursts and habitual baseline pedaling.
 
-#### 12.4 Platform Center Offset (PCO) & Anatomical Coordinate System
+#### 17.4 Platform Center Offset (PCO) & Anatomical Coordinate System
 
 - **Concept**: Measures the lateral deviation of applied force relative to the geometric center of the pedal spindle (in millimeters, mm).
 - **Directional Standard**:
@@ -209,21 +209,21 @@ VeloAnalytics implements an automated multi-range ingestion pipeline that accept
   - Right Pedal: Outboard (+) translates laterally outward; Inboard (-) translates medially inward.
 - **Safety Clamping**: `PCO_visual = max(-15, min(15, PCO_raw))` restricts indicator translation to ±15 mm to prevent visual distortion while preserving 100% numerical fidelity in readouts. Neutral target is 0 ± 2 mm.
 
-#### 12.5 Angular Power Phase (PP) & Peak Power Phase (PPP)
+#### 17.5 Angular Power Phase (PP) & Peak Power Phase (PPP)
 
 - **Power Phase (PP)**: The angular arc of the crank revolution (0°–360° clockwise from Top Dead Center at 0°) where positive propulsive drive torque is produced (typically 10°–25° to 200°–220°).
 - **Peak Power Phase (PPP)**: The angular sector where the concentrated top 50% of propulsive drive torque is produced (typically 65°–115°).
 
-#### 12.6 Torque Effectiveness (TE) & Pedal Smoothness (PS)
+#### 17.6 Torque Effectiveness (TE) & Pedal Smoothness (PS)
 
 - **Torque Effectiveness (TE)**: `TE = ((Torque_positive + Torque_negative) / Torque_positive) × 100%`. Quantifies the ratio of propulsive torque to gross torque generated per revolution (100% indicates zero resistive backstroke drag).
 - **Pedal Smoothness (PS)**: `PS = (Power_average / Power_peak) × 100%`. Quantifies mechanical uniformity of power production throughout the 360° rotation (typical road cyclists: 15–25%).
 
-#### 12.7 Conditional Visibility & Graceful Fallback
+#### 17.7 Conditional Visibility & Graceful Fallback
 
 - Cycling Dynamics requires dual-sided pedal telemetry. When a ride is recorded using single-sided meters or indoor smart trainers, the parser sets `hasDynamics = false`, preserving an uncluttered interface by leaving dynamics charts and lanes unrendered.
 
-#### 12.8 Cycling Dynamics Data Export Architecture
+#### 17.8 Cycling Dynamics Data Export Architecture
 
 VeloAnalytics provides a native export engine that extracts raw biomechanical data into standard RFC 4180 CSV files and high-resolution PNG imagery:
 
@@ -253,14 +253,19 @@ VeloAnalytics provides a native export engine that extracts raw biomechanical da
   - **Formula**: `Power EF = xPower ÷ Avg HR` (`W/BPM`); `Pace EF = Speed (M/MIN) ÷ Avg HR`
 - **Weekly &amp; Monthly Time-in-Zone Distribution**:
   - **Concept**: Quantifies training intensity distribution across `Power (Z1–Z7)`, `Heart Rate (Z1–Z5)`, and `Pace (Z1–Z5)` in `Hours` or `% Share` to track polarized endurance ratios (`Base Z1–Z2`, `Tempo/Threshold Z3–Z4`, `High Intensity Z5+`).
-  - **Calculation**: Sums per-second zone allocations (`powerZoneSeconds`, `hrZoneSeconds`, `paceZoneSeconds`) indexed cleanly per session in IndexedDB with adaptive sport filtering.
+  - **Calculation**: Sums per-second zone allocations (`powerZoneSeconds`, `hrZoneSeconds`, `paceZoneSeconds`) indexed cleanly per session in IndexedDB with adaptive sport filtering. In multisport views (including strength sessions recorded with HR straps), the chart defaults to `Heart Rate` zones so every sport contributes on a unified intensity scale.
 - **Seasonal Peak Power &amp; Interval Slice Analysis**:
   - **Concept**: Evaluates longitudinal `1M` (`60s`), `5M` (`300s`), and `20M` (`1200s`) Mean Maximal Power progression alongside `Session CP` across months or individual sessions, paired with interactive drag-to-zoom **Interval Slice Summaries** in Metric Analysis (`Duration`, `Distance`, `Avg Power`, `xPower`, `KJ`, `HR`, `Cadence`, `Pace/Speed`, and `Ascent`).
 
-### 19. VRS vs. Form (`SB`) Correlation &amp; Recovery Overlay
+### 19. Morning Briefing, ACWR Guardrails &amp; VRS vs. Form (`SB`) Overlay
 
-- **Concept**: Pairs the 5-pillar Velo Readiness Score (`VRS`, `0–100`) directly against Banister Stress Balance (`Form (SB) = LTS - STS`) across 14D, 30D, and 60D horizons inside Recovery Status.
-- **Interpretation**: Positive `SB` paired with suppressed `VRS` indicates non-training life stress or sleep debt, whereas deeply negative `SB` paired with rebounding `VRS` confirms productive overload tolerance.
+- **Morning Briefing (Offline-First Daily Synthesis)**:
+  - **Concept**: Combines overnight Sleep Score, HRV baseline status, Resting Heart Rate, Banister `LTS`/`STS`/`SB`, **Acute:Chronic Workload Ratio (`ACWR`)**, and trailing 7-day Time-in-Zone polarization deterministically on-device without LLM calls.
+  - **Formula**: `ACWR = STS ÷ LTS` (7-day acute EMA ÷ 42-day chronic EMA).
+  - **Guardrails**: `ACWR > 1.35` triggers cautionary Z1/Z2 recovery consolidation guidance in Morning Briefing; `ACWR > 1.4` caps opt-in `VRS` at `40`.
+- **VRS vs. Form (`SB`) Correlation &amp; Recovery Overlay**:
+  - **Concept**: Pairs the 5-pillar Velo Readiness Score (`VRS`, `0–100`) directly against Banister Stress Balance (`Form (SB) = LTS - STS`) across 14D, 30D, and 60D horizons inside Recovery Status.
+  - **Interpretation**: Positive `SB` paired with suppressed `VRS` indicates non-training life stress or sleep debt, whereas deeply negative `SB` paired with rebounding `VRS` confirms productive overload tolerance.
 
 ### 20. Torque-Cadence Quadrant Analysis &amp; Climb `VAM`
 
@@ -283,12 +288,17 @@ VeloAnalytics provides a native export engine that extracts raw biomechanical da
 
 ### Scientific Credit
 
-- **Dr. Philip Friere Skiba (PhysFarm)**: Developer of the `BikeScore™`, `xPower`, and `W' Balance` algorithms. His work provided the foundation for transparent, power-based training stress analysis.
-- **Dr. Eric Banister**: Developed the original `TRIMP` (Training Impulse) model in the 1970s, the mathematical foundation of `HRSS` and impulse-response performance modeling.
-- **Alberto Minetti et al.**: Author of the gradient metabolic cost of running equation powering `PaceLoad` Grade-Adjusted Pace.
-- **Carl Foster et al.**: Developer of the CR-10 Session-RPE (`sRPE`) training load scale.
-- **Monod and Scherrer**: Proposed the original Critical Power two-parameter model in 1960.
-- **Dr. Andrew Coggan & Hunter Allen**: Pioneers of power-based training frameworks whose conceptual contributions popularized quantitative endurance analysis.
+- **Dr. Philip Friere Skiba (PhysFarm)**: Developer of the `BikeScore™`, `xPower`, and `W' Balance` dynamic continuous integral and exponential recovery algorithms.
+- **Dr. Eric Banister**: Developed the original `TRIMP` (Training Impulse) model in the 1970s, the mathematical foundation of `HRSS` and impulse-response (`LTS` / `STS` / `SB`) modeling.
+- **Alberto Minetti et al. (2002)**: Authors of the gradient metabolic cost of running equation powering `PaceLoad` Grade-Adjusted Pace.
+- **Carl Foster et al.**: Developers of the CR-10 Session-RPE (`sRPE`) training load scale.
+- **Monod & Scherrer (1960)**: Proposed the original Critical Power two-parameter linear work-time model.
+- **Dr. Andrew Coggan & Hunter Allen**: Pioneers of power-based training frameworks and **Quadrant Analysis** (`Q1–Q4` effective pedal force vs. cadence) whose conceptual contributions popularized quantitative endurance analysis.
+- **Dr. Michele Ferrari**: Popularized **VAM** (*Velocità Ascensionale Media*, `M/H`) for standardized vertical climbing velocity evaluation.
+- **Dr. Stephen Seiler**: Pioneer of the **Polarized 80/20 Training Intensity Distribution** model (`Z1–Z2` / `Z3–Z4` / `Z5+`) framing Time-in-Zone and Morning Briefing polarization metrics.
+- **Dr. Tim Gabbett**: Developer of the **Acute:Chronic Workload Ratio (`ACWR = STS ÷ LTS`)** framework informing VeloAnalytics workload-spike guardrails (`> 1.35` caution, `> 1.4` VRS cap).
+- **Joe Friel**: Popularized practical **Aerobic Decoupling (`Pw:HR` / `Pa:HR`)** and **Efficiency Factor (`EF`)** endurance benchmarks (`<5%`, `5–10%`, `>10%`).
+- **Wakayoshi et al. (1992)**: Established **Critical Swimming Velocity / Critical Swim Speed (`CSS`)**, powering swimming `PaceLoad` hydrodynamic scaling.
 
 ### Open Source Heritage
 
@@ -298,4 +308,4 @@ VeloAnalytics acknowledges the **GoldenCheetah** project for its leadership in i
 
 ## Technical Implementation
 
-The source code for these calculations lives in `src/services/metrics.ts` and `src/services/sportUtils.ts`. All calculations execute locally on your device; your raw `.FIT` telemetry is never uploaded to a server. Copyright © Bruce H. Kraus. All rights reserved.
+The source code for these calculations lives in `src/services/metrics.ts`, `src/services/sportUtils.ts`, `src/services/biomechanicsService.ts`, and `src/services/intelligence/`. All calculations execute locally on your device; your raw `.FIT` telemetry is never uploaded to a server. Copyright © Bruce H. Kraus. All rights reserved.

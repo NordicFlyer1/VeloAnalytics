@@ -229,8 +229,9 @@ All metric colors are defined in `src/constants/metricColors.ts` (`METRIC_COLORS
 
 ## 17. Licensing, Attribution & Provenance Standards
 - **License Model:** VeloAnalytics is Source-Available, non-commercial software (NOT open source). Commercial use requires a separate written license.
-- **Coggan Attribution:** The conceptual framework of power-based training metrics (NP, IF, TSS) is acknowledged to Dr. Andrew Coggan and Hunter Allen.
-- **Skiba Attribution:** The W' balance dynamic continuous integral and exponential recovery model is attributed to Dr. Philip Skiba et al.
+- **Coggan & Allen Attribution:** The conceptual framework of power-based training metrics (NP, IF, TSS) and **Quadrant Analysis** (`Q1–Q4`) is acknowledged to Dr. Andrew Coggan and Hunter Allen.
+- **Skiba Attribution:** The `BikeScore™`, `xPower`, and W' balance dynamic continuous integral and exponential recovery models are attributed to Dr. Philip Friere Skiba (PhysFarm) et al.
+- **Endurance & Load Modeling Attributions:** **Dr. Eric Banister** (`TRIMP` / `HRSS` / impulse-response `LTS`–`STS`–`SB`), **Alberto Minetti et al. (2002)** (Grade-Adjusted Pace), **Carl Foster et al.** (CR-10 `sRPE`), **Monod & Scherrer (1960)** (Critical Power), **Dr. Michele Ferrari** (`VAM`), **Dr. Stephen Seiler** (Polarized 80/20 distribution), **Dr. Tim Gabbett** (`ACWR`), **Joe Friel** (`EF` / `Pw:HR` decoupling benchmarks), and **Wakayoshi et al. (1992)** (`CSS`).
 - **Author & Copyright:** Copyright © Bruce H. Kraus. All rights reserved.
 
 ---
@@ -240,5 +241,5 @@ When cutting a new release (e.g., `v2.2.0` → `v2.3.0`), update all version ref
 
 - **Application & Manifests:** `package.json`, `package-lock.json` (root and `packages[""]`), `src/hooks/useSharedSettings.ts`, and `src/components/modals/AboutModal.tsx`.
 - **Native Desktop (Tauri v2):** `native-macos/src-tauri-templates/tauri.conf.json` and `native-macos/src-tauri-templates/Cargo.toml`.
-- **Documentation & Help:** `README.md` (with `<details open>` release notes), `src/components/modals/FAQSection.tsx`, `src/content/inAppMethodology.md`, `docs/METHODOLOGY.md`, `docs/INTELLIGENCE.md`, `docs/LOCAL_BUILD.md`, and `docs/index.html`.
+- **Documentation & Help:** `README.md` (with `<details open>` release notes), `src/components/modals/faqData.ts`, `src/components/modals/FAQSection.tsx`, `src/content/inAppMethodology.md`, `docs/METHODOLOGY.md`, `docs/INTELLIGENCE.md`, `docs/LOCAL_BUILD.md`, and `docs/index.html`.
 

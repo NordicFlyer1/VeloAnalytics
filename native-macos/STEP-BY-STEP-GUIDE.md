@@ -44,7 +44,7 @@ All 7 pre-configured desktop template files are provided in:
 Because `native-macos/src-tauri-templates/default.json` permits loopback HTTP connections (`127.0.0.1` and `localhost`) via `tauri-plugin-http`, the macOS desktop build talks directly to Apple's `fm serve` CLI (`http://127.0.0.1:1976`) without WKWebView cross-site `403` rejections.
 
 - **Requirements:** Apple Silicon Mac, **macOS 27 or later**, Apple Intelligence enabled.
-- **Usage:** Run `fm serve` in Terminal, then select **Apple FM** in **Settings > Intelligence** and choose **`system`** (offline on-device) or **`pcc`** (Apple Private Cloud Compute). See [docs/INTELLIGENCE.md](../docs/INTELLIGENCE.md) for full details.
+- **Usage:** Run `fm serve` in Terminal, then select **Apple FM** in **Settings > Intelligence** (also linked under **Settings > Platforms**) and choose **`system`** (offline on-device) or **`pcc`** (Apple Private Cloud Compute). See [docs/INTELLIGENCE.md](../docs/INTELLIGENCE.md) for full details.
 
 ---
 

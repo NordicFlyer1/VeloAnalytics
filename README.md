@@ -18,7 +18,7 @@ VeloAnalytics is a high-precision, local-first multisport and cycling analysis s
 - **Interactive Telemetry Zoom, Power Curve &amp; Longitudinal Trends:** Drag-to-zoom synchronized chart slices with live **Interval Slice Summary** telemetry, longitudinal **Efficiency (`EF` / `Pw:HR`)** &amp; **Weekly/Monthly Time-in-Zone** distributions, and **Seasonal Peak Power (`1M` / `5M` / `20M` / `CP`)** tracking.
 - **Biomechanics, Quadrant Analysis &amp; Climb `VAM`:** Dual-sided Cycling Dynamics timelines and 360° crank dials (`L/R Balance`, `PCO`, `PP`, `PPP`, `TE`, `PS`), plus power-meter Torque-Cadence Quadrant analysis (`N·M` vs. `RPM`) and sustained climb `VAM` (`M/H` &amp; `W/KG`).
 - **Velo Coach & Multisport Coaching Context ("Sport CV"):** Context-aware coaching across local (`Apple FM`, `oMLX`, `Ollama`, `LM Studio`) and cloud (`Gemini`, `OpenAI`, `Anthropic`, `Groq`) providers, enriched with your primary sports, strength training goal, training phase, movement-pattern summaries, and custom athlete notes.
-- **Interactive Route Telemetry & Wellness:** Synchronized cross-scrubbing between power/pace, altitude, cadence, and GPS tracks alongside Garmin Connect sync for multisport `.FIT` files, overnight HRV, sleep stages, `VRS` vs. `Form (SB)` recovery overlay, SpO₂, and respiration rate.
+- **Interactive Route Telemetry, Morning Briefing & Wellness:** Synchronized cross-scrubbing between power/pace, altitude, cadence, and GPS tracks alongside Garmin Connect sync for multisport `.FIT` files, deterministic offline **Morning Briefing** (`Readiness`, `Sleep`, `HRV`, `ACWR`, 7-day zone polarization), `VRS` vs. `Form (SB)` recovery overlay, SpO₂, respiration rate, and a collision-free **58-color metric palette**.
 - **Native Desktop & Web:** Available as a standalone native desktop application for macOS (Apple Silicon & Intel), Windows, and Linux via Tauri v2, as well as a client-side web application.
 
 ---
@@ -48,6 +48,18 @@ Native desktop packages and installers are available directly from the repositor
 ## What's New
 
 <details open>
+<summary><strong>v2.3.0</strong> — Morning Briefing, Multisport Time-in-Zone, 58-Color Metric Registry, Modular Refactor &amp; Attribution Audit</summary>
+
+<br>
+
+- **Morning Briefing &amp; Velo Coach Phase 2 Awareness:** Synthesizes overnight Sleep Score, HRV baseline, Resting Heart Rate, Banister `LTS`/`STS`/`SB`, `ACWR` (`STS ÷ LTS`) guardrails (`> 1.35` caution, `> 1.4` VRS cap), and trailing 7-day zone polarization completely offline on-device, with one-click handoff into Velo Coach.
+- **Multisport Time-in-Zone &amp; Telemetry Polish:** Updated **Time-in-Zone Distribution** to include HR-tracked strength sessions and default to `HR` zones in multisport windows; fixed **Climb VAM** tooltip hover glitches (`cursor={false}`); and standardized **58 globally unique metric colors** (`src/constants/metricColors.ts`) with zero duplicates across Light and Dark themes.
+- **Modular Codebase Streamlining (Zero Behavior Change):** Split large monolithic modules into clean, maintainable components and services: `SettingsModal.tsx` (2,789 → 314 lines across 7 tab modules), `IntelligenceTab.tsx` (1,162 → 116 lines across 4 section modules), `FAQSection.tsx` (893 → 239 lines + `faqData.ts`), and `intelligenceService.ts` (1,521 → 67 lines across 4 focused modules under `src/services/intelligence/`).
+- **Complete Help, FAQ, Docs &amp; Sport-Scientist Attribution Audit:** Updated in-app **Help** (`Overview`, `Method`, and searchable `FAQ` with new entries and synonyms for Morning Briefing, ACWR, Multisport Time-in-Zone, Settings → Platforms, and 58-color metric consistency), fixed stale doc references (`OpenWeatherMap` → General, `Settings > Experimental` → General, Tauri v2 prerequisite URLs, Methodology section `17.1–17.8` numbering, uppercase `.FIT`), and added missing attributions for **Dr. Michele Ferrari** (`VAM`), **Dr. Stephen Seiler** (Polarized 80/20), **Dr. Tim Gabbett** (`ACWR`), **Joe Friel** (`EF` / `Pw:HR`), **Wakayoshi et al. (1992)** (`CSS`), and **Coggan &amp; Allen** (Quadrant Analysis).
+
+</details>
+
+<details>
 <summary><strong>v2.2.0</strong> — Interval Slice Zoom, Longitudinal EF &amp; Time-in-Zone, Seasonal Peak Power, VRS vs. Form &amp; Climb VAM</summary>
 
 <br>

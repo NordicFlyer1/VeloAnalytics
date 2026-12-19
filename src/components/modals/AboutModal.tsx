@@ -45,7 +45,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2 sm:gap-3">
                   <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-orange-500" />
                   <span>Help</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v2.2.0</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v2.3.0</span>
                 </h2>
                 <button 
                   onClick={() => setShowAboutModal(false)}
@@ -159,7 +159,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                             Velo Readiness
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
-                            Experimental weighted readiness score using non-linear inhibitors to model physiological recovery.
+                            Morning Briefing &amp; opt-in Velo Readiness (VRS) combining Sleep, HRV, Recovery, Form (SB), ACWR guardrails, and 7-day zone polarization offline.
                           </p>
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
@@ -186,7 +186,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                             Open-Science Load
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
-                            Unified 100 pts/hr scaling (BikeScore™, PaceLoad, HRSS, sRPE), longitudinal EF &amp; Pw:HR trends, and weekly/monthly Time-in-Zone distributions.
+                            Unified 100 pts/hr scaling (BikeScore™, PaceLoad, HRSS, sRPE), longitudinal EF &amp; Pw:HR trends, and multisport weekly/monthly Time-in-Zone distributions.
                           </p>
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">

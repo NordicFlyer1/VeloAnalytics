@@ -1,6 +1,6 @@
 # Performance Insights & Methodology
 
-*VeloAnalytics v2.2.0 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
+*VeloAnalytics v2.3.0 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
 
 > **Reference Notice:** This in-app guide summarizes core concepts and calculation logic for practical athletic review. For complete mathematical proofs, algorithm specifications, and extended developer documentation, refer to `docs/METHODOLOGY.md` in the project repository.
 
@@ -71,7 +71,7 @@ Real-time tracking of remaining anaerobic work capacity battery expendable above
 ### Longitudinal Efficiency, Time-in-Zone &amp; Seasonal Peak Trends
 
 - **Aerobic Efficiency (EF &amp; Pace EF) Trends**: Tracks session `EF` (`xPower ÷ Avg HR`) and `Pace EF` (`M/MIN ÷ Avg HR`) with a rolling 5-session trendline alongside `Pw:HR` / `Pa:HR` decoupling (`<5%` green, `5–10%` amber, `>10%` red) across `30D`, `90D`, `180D`, and `ALL` windows.
-- **Time-in-Zone Distribution**: Aggregates per-session telemetry into `Weekly` or `Monthly` stacked bars across `Power (Z1–Z7)`, `Heart Rate (Z1–Z5)`, and `Pace (Z1–Z5)` in `Hours` or `% Share` to monitor polarized intensity balance (`Base Z1–Z2`, `Tempo/Threshold Z3–Z4`, `High Intensity Z5+`).
+- **Time-in-Zone Distribution**: Aggregates per-session telemetry into `Weekly` or `Monthly` stacked bars across `Power (Z1–Z7)`, `Heart Rate (Z1–Z5)`, and `Pace (Z1–Z5)` in `Hours` or `% Share` to monitor polarized intensity balance (`Base Z1–Z2`, `Tempo/Threshold Z3–Z4`, `High Intensity Z5+`). In multisport views (including strength sessions with HR telemetry), it defaults to `Heart Rate` zones so every sport contributes on a unified scale.
 - **Seasonal Peak Power &amp; CP**: Plots monthly or per-session `1M`, `5M`, and `20M` Mean Maximal Power peaks alongside `Session CP` across the season, complementing single-ride drag-to-zoom **Interval Slice Summaries** in Metric Analysis.
 
 ---
@@ -131,6 +131,7 @@ Approximates physiological readiness using a multi-pillar foundation modified by
   - `ACWR Guard`: Acute:Chronic Workload Ratio > 1.4 caps score at 40 to protect against overtraining.
   - `Load Spike Guard`: Single-session Training Load > 5.0× CTL drops the load pillar to 0 to prevent illness flare-ups during recovery.
 - **VRS vs. Form (SB) Overlay**: Correlates daily `VRS` (`0–100`) against Banister `Form (SB)` (`LTS - STS`) on synchronized dual axes in Recovery Status to detect when training overload suppresses autonomic readiness.
+- **Morning Briefing & ACWR Guardrails**: Synthesizes overnight Sleep Score, HRV baseline, Resting Heart Rate, Banister `LTS`/`STS`/`SB`, **Acute:Chronic Workload Ratio (`ACWR = STS ÷ LTS`)**, and trailing 7-day Time-in-Zone polarization completely offline on-device. Values of `ACWR > 1.35` trigger cautionary recovery guidance inside Morning Briefing, while `ACWR > 1.4` caps `VRS` at `40`.
 
 ### Health & Systemic Metrics (PulseOX & Respiration)
 
@@ -165,10 +166,15 @@ VeloAnalytics presents dual-sided pedal telemetry (Garmin Rally/Vector, Favero A
 
 ## Scientific Attribution
 
-- **Dr. Philip Friere Skiba (PhysFarm)**: Developer of the **BikeScore™**, **xPower**, and **W' Balance** algorithms. His work provided the foundation for transparent, power-based training stress analysis.
-- **Dr. Eric Banister**: Developer of the original **TRIMP** (Training Impulse) model, the mathematical ancestor of HRSS and modern impulse-response modeling.
-- **Alberto Minetti et al.**: Author of the energy-cost-of-running gradient polynomial powering VeloAnalytics Grade-Adjusted Pace (`PaceLoad`).
-- **Carl Foster et al.**: Developer of the CR-10 Session-RPE (`sRPE`) training load quantification methodology.
-- **Monod & Scherrer**: Developers of the foundational **Critical Power** two-parameter work-time relationship.
-- **Dr. Andrew Coggan & Hunter Allen**: Pioneers of power-based training frameworks whose conceptual contributions popularized quantitative endurance analytics.
+- **Dr. Philip Friere Skiba (PhysFarm)**: Developer of the **BikeScore™**, **xPower**, and **W' Balance** dynamic continuous integral and exponential recovery algorithms.
+- **Dr. Eric Banister**: Developer of the original **TRIMP** (Training Impulse) model, the mathematical foundation of `HRSS` and impulse-response (`LTS` / `STS` / `SB`) modeling.
+- **Alberto Minetti et al. (2002)**: Authors of the gradient metabolic energy cost of running polynomial powering VeloAnalytics Grade-Adjusted Pace (`PaceLoad`).
+- **Carl Foster et al.**: Developers of the CR-10 Session-RPE (`sRPE`) training load quantification methodology.
+- **Monod & Scherrer (1960)**: Developers of the foundational **Critical Power** two-parameter linear work-time relationship.
+- **Dr. Andrew Coggan & Hunter Allen**: Pioneers of power-based training frameworks and **Quadrant Analysis** (`Q1–Q4` effective pedal force vs. cadence) whose conceptual contributions popularized quantitative endurance analytics.
+- **Dr. Michele Ferrari**: Popularized **VAM** (*Velocità Ascensionale Media*, `M/H`) for standardized vertical climbing velocity evaluation.
+- **Dr. Stephen Seiler**: Pioneer of the **Polarized 80/20 Training Intensity Distribution** model (`Z1–Z2` / `Z3–Z4` / `Z5+`) framing Time-in-Zone and Morning Briefing polarization metrics.
+- **Dr. Tim Gabbett**: Developer of the **Acute:Chronic Workload Ratio (`ACWR = STS ÷ LTS`)** framework informing VeloAnalytics workload-spike guardrails (`> 1.35` caution, `> 1.4` VRS cap).
+- **Joe Friel**: Popularized practical **Aerobic Decoupling (`Pw:HR` / `Pa:HR`)** and **Efficiency Factor (`EF`)** endurance benchmarks (`<5%`, `5–10%`, `>10%`).
+- **Wakayoshi et al. (1992)**: Established **Critical Swimming Velocity / Critical Swim Speed (`CSS`)**, powering swimming `PaceLoad` hydrodynamic scaling.
 - **GoldenCheetah Project**: Pioneer in open-source performance modeling and transparent algorithm verification.

@@ -11,7 +11,7 @@ VeloAnalytics integrates a context-aware AI Coaching engine designed to act as a
 VeloAnalytics utilizes a multi-layered priority system for managing API keys (Gemini, Google Maps, OpenWeatherMap, etc.). This ensures maximum flexibility for both hosted (Vercel) and local (Tauri/Dev) environments.
 
 ### Priority 1: Settings Panel (Local Storage)
-- **Location:** Settings > Intelligence Tab
+- **Location:** Settings > Intelligence Tab (AI & Google Maps keys) and Settings > General Tab (OpenWeatherMap key)
 - **Behavior:** Any key pasted here takes absolute precedence (**BYOK** - Bring Your Own Key).
 - **Security:** Keys are stored strictly within the user's browser `localStorage`. They are never sent to our servers.
 
@@ -101,7 +101,7 @@ VeloAnalytics includes first-class support for Apple's Foundation Models CLI (`/
 - **Fully User-Editable:** Select any preset from the scrollable capsule strip, edit text directly in place, and click **Update Preset** to persist changes back to the preset—or **Rename**, **Save As** to create new custom presets, **Restore** built-in defaults, **Delete** custom presets, or **Reset Default** for the active provider. All per-provider prompts, custom presets, and your Sport CV export and import atomically in Config JSON backups.
 
 ### Real-Time Token Streaming & KV Cache Alignment
-- **Universal Token Streaming:** Velo Coach streams responses live token-by-token across all 8 providers (`Apple FM`, `oMLX`, `Ollama`, `LM Studio`, `Google Gemini`, `OpenAI`, `Anthropic`, and `Groq`) via `streamCoachResponse()`.
+- **Universal Token Streaming:** Velo Coach streams responses live token-by-token across all 8 providers (`Apple FM`, `oMLX`, `Ollama`, `LM Studio`, `Google Gemini`, `OpenAI`, `Anthropic`, and `Groq`) via `streamCoachResponse()` (organized under `src/services/intelligence/` into `rustLoopbackTransport.ts`, `strengthCoachAnalysis.ts`, `coachContextBuilder.ts`, and `providerStreams.ts`).
   - **Gemini:** Uses `ai.models.generateContentStream()` from `@google/genai`.
   - **Anthropic:** Parses Server-Sent Events (`content_block_delta` / `text_delta`).
   - **OpenAI, Groq, Apple FM, oMLX, Ollama & LM Studio:** Stream OpenAI-compatible SSE (`stream: true`) via native Rust HTTP in Tauri desktop or `fetch()` in browsers, with automatic JSON fallback if a local server returns a single payload.
@@ -169,12 +169,12 @@ The coach understands your naming conventions and historical data.
 
 - **Functionality:** Found in Settings > Maintenance under "Data Portability".
 - **Two-Tier Portability Architecture:**
-  - **Config Bundle (`Download Config`):** Captures application configuration, secret API keys (AI, Garmin, Maps, Weather), per-provider Coach Personas, editable prompt presets, Multisport Coaching Context (`multisportCoaching`), `pmcIncludedSports`, `multisportThresholds`, `strengthTemplates`, Garmin sync rules, physiological thresholds, and equipment profiles into `veloanalytics_config_backup_YYYY-MM-DD.json` (`v2.2.0`).
+  - **Config Bundle (`Download Config`):** Captures application configuration, secret API keys (AI, Garmin, Maps, Weather), per-provider Coach Personas, editable prompt presets, Multisport Coaching Context (`multisportCoaching`), `pmcIncludedSports`, `multisportThresholds`, `strengthTemplates`, Garmin sync rules, physiological thresholds, and equipment profiles into `veloanalytics_config_backup_YYYY-MM-DD.json` (`v2.3.0`).
   - **FIT Files Archive (`Export .FIT Archive (ZIP)`):** Extracts all raw `.FIT` files directly from IndexedDB, compresses them in memory via `fflate`, and downloads `veloanalytics_fit_archive_YYYY-MM-DD.zip`.
-  - **Content & Signature Deduplication:** Uses byte content fingerprinting and session timestamps (`startTime`, duration, distance) during export to eliminate duplicate files and prevent spurious `_2.fit` suffixes.
+  - **Content & Signature Deduplication:** Uses byte content fingerprinting and session timestamps (`startTime`, duration, distance) during export to eliminate duplicate files and prevent spurious `_2.FIT` suffixes.
 - **Clean Migration Flow:**
   - Step 1: Import the Config JSON in Settings > Maintenance to restore all settings, thresholds, and API keys atomically.
-  - Step 2: Drag and drop the `.fit` ZIP archive directly into the application dropzone. The background processor decompresses the archive in memory via `unzipSync()`, runs batch Web Worker parsing with idempotent deduplication, and populates IndexedDB with full second-by-second telemetry, maps, and intervals.
+  - Step 2: Drag and drop the `.FIT` ZIP archive directly into the application dropzone. The background processor decompresses the archive in memory via `unzipSync()`, runs batch Web Worker parsing with idempotent deduplication, and populates IndexedDB with full second-by-second telemetry, maps, and intervals.
 
 ### Garmin Wellness Data Ingestion (Sleep & HRV)
 - **Functionality:** Found in Settings > Maintenance under "Wellness Data (Garmin Exports)".
@@ -203,7 +203,7 @@ VeloAnalytics provides deep native integration with macOS Apple Intelligence, Si
 - **Spotlight Search (`Cmd + Space`)** — Type `velo readiness` or `velo coach` into macOS Spotlight to view quick action cards.
 
 ### Setup & Architecture
-- **Web App (Browser):** Go to **Settings > Intelligence > Apple Intelligence & Siri** to export or copy ready-to-use Apple Shortcut JSON definitions.
+- **Web App (Browser):** Go to **Settings > Platforms** (or **Settings > Intelligence > Apple Intelligence & Siri**) to export or copy ready-to-use Apple Shortcut JSON definitions.
 - **Tauri Desktop:** Native Swift `AppIntents` and `AppShortcutsProvider` are located in `/native-macos/VeloAppIntents.swift` and communicate with Tauri via local file caches with zero cloud latency.
 
 ---
@@ -249,7 +249,7 @@ A: Use your voice or press `Command + Spacebar` (`Cmd + Space`) to type to Siri 
 A: Yes. Apple unifies typing and voice Siri under the same AppIntents framework. Simply press `Cmd + Space` and type your query.
 
 **Q: How do I set up External API Keys (Maps/Weather)?**  
-A: Paste your Google Maps and OpenWeatherMap keys into the Intelligence tab in Settings. If empty, the app falls back to build-time environment variables in your `.env` or Vercel dashboard.
+A: Paste your **OpenWeatherMap** key into **Settings > General** and your **Google Maps** key into **Settings > Intelligence**. If empty, the app falls back to build-time environment variables in your `.env` or Vercel dashboard.
 
 **Q: Is my data used to train models?**  
 A: If using Cloud Providers (OpenAI/Google), they may use data according to their API Terms of Service (usually API data is *not* used for training). If using Local Providers (`Apple FM system`, `oMLX`, `Ollama`, `LM Studio`), training is impossible as data remains offline.
