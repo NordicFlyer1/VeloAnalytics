@@ -112,7 +112,6 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
 
     return history.filter((item) => {
       const sport = (item.sportCategory || 'cycling') as SportCategory;
-      if (sport === 'strength') return false;
       if (pmcSportFilter === 'included') {
         if (pmcIncludedSports && pmcIncludedSports[sport] === false) return false;
       } else if (sport !== pmcSportFilter) {
@@ -147,19 +146,41 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
     return { hasPower, hasHr, hasPace };
   }, [scopedHistory]);
 
+  const isMultisportWindow = useMemo(() => {
+    const sports = new Set<SportCategory>();
+    for (const item of scopedHistory) {
+      sports.add((item.sportCategory || 'cycling') as SportCategory);
+      if (sports.size > 1) return true;
+    }
+    return false;
+  }, [scopedHistory]);
+
   const activeChannel: ZoneChannel = useMemo(() => {
     if (selectedChannel === 'power' && channelAvailability.hasPower) return 'power';
     if (selectedChannel === 'hr' && channelAvailability.hasHr) return 'hr';
     if (selectedChannel === 'pace' && channelAvailability.hasPace) return 'pace';
-    if (pmcSportFilter === 'running' || pmcSportFilter === 'swimming') {
+
+    if (pmcSportFilter === 'cycling') {
+      if (channelAvailability.hasPower) return 'power';
+      if (channelAvailability.hasHr) return 'hr';
+      if (channelAvailability.hasPace) return 'pace';
+    } else if (pmcSportFilter === 'running' || pmcSportFilter === 'swimming') {
       if (channelAvailability.hasPace) return 'pace';
       if (channelAvailability.hasHr) return 'hr';
+      if (channelAvailability.hasPower) return 'power';
+    } else if (pmcSportFilter !== 'included') {
+      if (channelAvailability.hasHr) return 'hr';
+      if (channelAvailability.hasPace) return 'pace';
+      if (channelAvailability.hasPower) return 'power';
+    } else if (isMultisportWindow && channelAvailability.hasHr) {
+      return 'hr';
     }
+
     if (channelAvailability.hasPower) return 'power';
     if (channelAvailability.hasHr) return 'hr';
     if (channelAvailability.hasPace) return 'pace';
-    return selectedChannel || 'power';
-  }, [selectedChannel, channelAvailability, pmcSportFilter]);
+    return selectedChannel || 'hr';
+  }, [selectedChannel, channelAvailability, pmcSportFilter, isMultisportWindow]);
 
   const zoneSeries = useMemo<ZoneSeriesDef[]>(() => {
     if (activeChannel === 'power') {
@@ -429,9 +450,7 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
                     >
                       INCLUDED
                     </button>
-                    {availableSports
-                      .filter((s) => s !== 'strength')
-                      .map((sport) => {
+                    {availableSports.map((sport) => {
                         const meta = SPORT_CONFIG[sport];
                         const active = pmcSportFilter === sport;
                         return (
