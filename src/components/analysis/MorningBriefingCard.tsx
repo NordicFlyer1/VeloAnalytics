@@ -629,18 +629,20 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                   <div className="flex items-baseline gap-2">
                     <span
                       className="text-2xl font-bold tracking-tight tabular-nums"
-                      style={{
-                        color:
-                          briefing.sb < -25
-                            ? METRIC_COLORS.fatigueSts.hex
-                            : METRIC_COLORS.formSb.hex,
-                      }}
+                      style={{ color: METRIC_COLORS.formSb.hex }}
                     >
                       {briefing.latestPMC
                         ? `${briefing.sb >= 0 ? '+' : ''}${briefing.sb.toFixed(1)}`
                         : '--'}
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
+                    <span
+                      className={cn(
+                        'text-[10px] font-bold uppercase tracking-widest',
+                        briefing.acwr !== null && briefing.acwr > 1.35
+                          ? 'text-amber-500'
+                          : 'text-app-muted'
+                      )}
+                    >
                       {briefing.acwr !== null ? `ACWR ${briefing.acwr.toFixed(2)}` : 'PTS'}
                     </span>
                   </div>
@@ -733,31 +735,22 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                       <div className="h-3 w-full rounded-full overflow-hidden flex bg-app-card border border-app-border">
                         {briefing.zonePolarization.basePct > 0 && (
                           <div
-                            className="h-full transition-all"
-                            style={{
-                              width: `${briefing.zonePolarization.basePct}%`,
-                              backgroundColor: '#22c55e',
-                            }}
+                            className="h-full bg-emerald-500 transition-all"
+                            style={{ width: `${briefing.zonePolarization.basePct}%` }}
                             title={`Base Z1–Z2: ${briefing.zonePolarization.basePct}%`}
                           />
                         )}
                         {briefing.zonePolarization.tempoPct > 0 && (
                           <div
-                            className="h-full transition-all"
-                            style={{
-                              width: `${briefing.zonePolarization.tempoPct}%`,
-                              backgroundColor: '#f59e0b',
-                            }}
+                            className="h-full bg-amber-500 transition-all"
+                            style={{ width: `${briefing.zonePolarization.tempoPct}%` }}
                             title={`Tempo/Threshold Z3–Z4: ${briefing.zonePolarization.tempoPct}%`}
                           />
                         )}
                         {briefing.zonePolarization.highPct > 0 && (
                           <div
-                            className="h-full transition-all"
-                            style={{
-                              width: `${briefing.zonePolarization.highPct}%`,
-                              backgroundColor: '#ef4444',
-                            }}
+                            className="h-full bg-red-500 transition-all"
+                            style={{ width: `${briefing.zonePolarization.highPct}%` }}
                             title={`High Intensity Z5+: ${briefing.zonePolarization.highPct}%`}
                           />
                         )}

@@ -308,25 +308,25 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                           <Scatter
                             name="Q1 SPRINT / SURGE"
                             data={quadrantStats.q1}
-                            fill={METRIC_COLORS.power.hex}
+                            fill={METRIC_COLORS.quadrantQ1.hex}
                             fillOpacity={0.75}
                           />
                           <Scatter
                             name="Q2 CLIMB / FORCE"
                             data={quadrantStats.q2}
-                            fill={METRIC_COLORS.trainingStress.hex}
+                            fill={METRIC_COLORS.quadrantQ2.hex}
                             fillOpacity={0.75}
                           />
                           <Scatter
                             name="Q3 RECOVERY"
                             data={quadrantStats.q3}
-                            fill={METRIC_COLORS.fitnessLts.hex}
+                            fill={METRIC_COLORS.quadrantQ3.hex}
                             fillOpacity={0.55}
                           />
                           <Scatter
                             name="Q4 TEMPO SPIN"
                             data={quadrantStats.q4}
-                            fill={METRIC_COLORS.cadence.hex}
+                            fill={METRIC_COLORS.quadrantQ4.hex}
                             fillOpacity={0.7}
                           />
                         </ScatterChart>
@@ -339,7 +339,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                       <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
                         Q1 • Sprint / Surge
                       </span>
-                      <div className="text-xl font-black" style={{ color: METRIC_COLORS.power.hex }}>
+                      <div className="text-xl font-black" style={{ color: METRIC_COLORS.quadrantQ1.hex }}>
                         {quadrantStats.q1Pct}%
                       </div>
                       <span className="text-[10px] font-bold uppercase text-app-muted">
@@ -352,7 +352,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                       </span>
                       <div
                         className="text-xl font-black"
-                        style={{ color: METRIC_COLORS.trainingStress.hex }}
+                        style={{ color: METRIC_COLORS.quadrantQ2.hex }}
                       >
                         {quadrantStats.q2Pct}%
                       </div>
@@ -366,7 +366,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                       </span>
                       <div
                         className="text-xl font-black"
-                        style={{ color: METRIC_COLORS.fitnessLts.hex }}
+                        style={{ color: METRIC_COLORS.quadrantQ3.hex }}
                       >
                         {quadrantStats.q3Pct}%
                       </div>
@@ -380,7 +380,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                       </span>
                       <div
                         className="text-xl font-black"
-                        style={{ color: METRIC_COLORS.cadence.hex }}
+                        style={{ color: METRIC_COLORS.quadrantQ4.hex }}
                       >
                         {quadrantStats.q4Pct}%
                       </div>
@@ -416,7 +416,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                     <div className="flex items-baseline gap-1">
                       <span
                         className="text-xl font-black"
-                        style={{ color: METRIC_COLORS.altitude.hex }}
+                        style={{ color: METRIC_COLORS.climbVam.hex }}
                       >
                         {bestClimbVam}
                       </span>
@@ -463,6 +463,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                           unit=" M/H"
                         />
                         <Tooltip
+                          cursor={false}
                           contentStyle={{
                             backgroundColor: 'var(--app-tooltip-bg)',
                             backdropFilter: 'blur(8px)',
@@ -490,7 +491,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                         <Bar
                           dataKey="vam"
                           name="CLIMB VAM (M/H)"
-                          fill={METRIC_COLORS.altitude.hex}
+                          fill={METRIC_COLORS.climbVam.hex}
                           radius={[6, 6, 0, 0]}
                           maxBarSize={48}
                         />
@@ -530,7 +531,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                           </td>
                           <td
                             className="py-3 px-4 tabular-nums font-black"
-                            style={{ color: METRIC_COLORS.altitude.hex }}
+                            style={{ color: METRIC_COLORS.climbVam.hex }}
                           >
                             {climb.vam} M/H
                           </td>

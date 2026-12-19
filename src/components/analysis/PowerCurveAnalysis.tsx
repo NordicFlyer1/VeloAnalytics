@@ -378,7 +378,7 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
                         />
                         <Line type="monotone" dataKey="current" name="CURRENT ACTIVITY" stroke={METRIC_COLORS.power.hex} strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                         <Line type="monotone" dataKey="allTime" name="ALL-TIME BEST" stroke={theme === 'dark' ? '#f8fafc' : '#1e293b'} strokeWidth={1.5} strokeDasharray="3 3" dot={false} />
-                        <Line type="monotone" dataKey="ninetyDay" name="90-DAY BEST" stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="5 5" dot={false} />
+                        <Line type="monotone" dataKey="ninetyDay" name="90-DAY BEST" stroke={METRIC_COLORS.powerCurve90d.hex} strokeWidth={1.5} strokeDasharray="5 5" dot={false} />
                         
                         {getComparisonCurves().map((comp, i) => (
                           <Line 
@@ -386,7 +386,12 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
                             type="monotone" 
                             dataKey={comp.id} 
                             name={comp.name} 
-                            stroke={['#3b82f6', '#10b981', '#a855f7', '#f43f5e'][i % 4]} 
+                            stroke={[
+                              METRIC_COLORS.comparisonSlot1.hex,
+                              METRIC_COLORS.comparisonSlot2.hex,
+                              METRIC_COLORS.comparisonSlot3.hex,
+                              METRIC_COLORS.comparisonSlot4.hex,
+                            ][i % 4]} 
                             strokeWidth={1.5} 
                             strokeDasharray="2 2"
                             dot={false} 
@@ -473,10 +478,10 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
                               color: 'var(--app-text)',
                             }}
                           />
-                          <Line type="monotone" dataKey="p1m" name="1M PEAK" stroke={METRIC_COLORS.relativeIntensity.hex} strokeWidth={1.75} dot={{ r: 2.5 }} connectNulls />
-                          <Line type="monotone" dataKey="p5m" name="5M PEAK" stroke={METRIC_COLORS.power.hex} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls />
-                          <Line type="monotone" dataKey="p20m" name="20M PEAK" stroke={METRIC_COLORS.trainingStress.hex} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls />
-                          <Line type="monotone" dataKey="cp" name="SESSION CP" stroke={METRIC_COLORS.fitnessLts.hex} strokeWidth={1.75} strokeDasharray="4 4" dot={false} connectNulls />
+                          <Line type="monotone" dataKey="p1m" name="1M PEAK" stroke={METRIC_COLORS.peakPower1m.hex} strokeWidth={1.75} dot={{ r: 2.5 }} connectNulls />
+                          <Line type="monotone" dataKey="p5m" name="5M PEAK" stroke={METRIC_COLORS.peakPower5m.hex} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls />
+                          <Line type="monotone" dataKey="p20m" name="20M PEAK" stroke={METRIC_COLORS.peakPower20m.hex} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls />
+                          <Line type="monotone" dataKey="cp" name="SESSION CP" stroke={METRIC_COLORS.criticalPower.hex} strokeWidth={1.75} strokeDasharray="4 4" dot={false} connectNulls />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
@@ -485,25 +490,25 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div className="bg-app-card/50 border border-app-border rounded-xl p-3 text-center">
                       <div className="text-[10px] text-app-muted uppercase tracking-widest mb-1">1M Peak</div>
-                      <div className="text-sm font-bold" style={{ color: METRIC_COLORS.relativeIntensity.hex }}>
+                      <div className="text-sm font-bold" style={{ color: METRIC_COLORS.peakPower1m.hex }}>
                         {seasonalBests.best1m ? `${seasonalBests.best1m} W` : '—'}
                       </div>
                     </div>
                     <div className="bg-app-card/50 border border-app-border rounded-xl p-3 text-center">
                       <div className="text-[10px] text-app-muted uppercase tracking-widest mb-1">5M Peak</div>
-                      <div className="text-sm font-bold" style={{ color: METRIC_COLORS.power.hex }}>
+                      <div className="text-sm font-bold" style={{ color: METRIC_COLORS.peakPower5m.hex }}>
                         {seasonalBests.best5m ? `${seasonalBests.best5m} W` : '—'}
                       </div>
                     </div>
                     <div className="bg-app-card/50 border border-app-border rounded-xl p-3 text-center">
                       <div className="text-[10px] text-app-muted uppercase tracking-widest mb-1">20M Peak</div>
-                      <div className="text-sm font-bold" style={{ color: METRIC_COLORS.trainingStress.hex }}>
+                      <div className="text-sm font-bold" style={{ color: METRIC_COLORS.peakPower20m.hex }}>
                         {seasonalBests.best20m ? `${seasonalBests.best20m} W` : '—'}
                       </div>
                     </div>
                     <div className="bg-app-card/50 border border-app-border rounded-xl p-3 text-center">
                       <div className="text-[10px] text-app-muted uppercase tracking-widest mb-1">Peak CP</div>
-                      <div className="text-sm font-bold" style={{ color: METRIC_COLORS.fitnessLts.hex }}>
+                      <div className="text-sm font-bold" style={{ color: METRIC_COLORS.criticalPower.hex }}>
                         {seasonalBests.peakCp ? `${seasonalBests.peakCp} W` : '—'}
                       </div>
                     </div>

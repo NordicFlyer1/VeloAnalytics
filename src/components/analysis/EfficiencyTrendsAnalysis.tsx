@@ -554,7 +554,7 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
                               value: '5% OPTIMAL',
                               position: 'insideTopRight',
                               fill: '#16a34a',
-                              fontSize: 9,
+                              fontSize: 10,
                             }}
                           />
                           <ReferenceLine
@@ -567,7 +567,7 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
                               value: '10% DRIFT',
                               position: 'insideTopRight',
                               fill: '#ef4444',
-                              fontSize: 9,
+                              fontSize: 10,
                             }}
                           />
                         </>

@@ -46,13 +46,29 @@ export type MetricColorKey =
   | 'restingHeartRate'
   | 'sleepQuality'
   | 'standardReadiness'
-  | 'veloReadiness';
+  | 'veloReadiness'
+  // Power Profile & Comparison
+  | 'peakPower1m'
+  | 'peakPower5m'
+  | 'peakPower20m'
+  | 'criticalPower'
+  | 'powerCurve90d'
+  | 'comparisonSlot1'
+  | 'comparisonSlot2'
+  | 'comparisonSlot3'
+  | 'comparisonSlot4'
+  // Biomechanics & Climbing
+  | 'climbVam'
+  | 'quadrantQ1'
+  | 'quadrantQ2'
+  | 'quadrantQ3'
+  | 'quadrantQ4';
 
 export interface MetricColorEntry {
   id: MetricColorKey;
   label: string;
   hex: string;
-  category: 'core' | 'dynamics' | 'load' | 'recovery';
+  category: 'core' | 'dynamics' | 'load' | 'recovery' | 'powerProfile' | 'biomechanics';
 }
 
 export const METRIC_COLORS: Record<MetricColorKey, MetricColorEntry> = {
@@ -107,6 +123,24 @@ export const METRIC_COLORS: Record<MetricColorKey, MetricColorEntry> = {
   sleepQuality: { id: 'sleepQuality', label: 'Sleep Quality / Duration', hex: '#4f46e5', category: 'recovery' },
   standardReadiness: { id: 'standardReadiness', label: 'Standard Readiness', hex: '#0891b2', category: 'recovery' },
   veloReadiness: { id: 'veloReadiness', label: 'Velo Readiness (VRS)', hex: '#ca8a04', category: 'recovery' },
+
+  // Power Profile & Comparison
+  peakPower1m: { id: 'peakPower1m', label: '1M Peak Power', hex: '#b91c1c', category: 'powerProfile' },
+  peakPower5m: { id: 'peakPower5m', label: '5M Peak Power', hex: '#f9844a', category: 'powerProfile' },
+  peakPower20m: { id: 'peakPower20m', label: '20M Peak Power', hex: '#7e22ce', category: 'powerProfile' },
+  criticalPower: { id: 'criticalPower', label: 'Critical Power (CP)', hex: '#0277bd', category: 'powerProfile' },
+  powerCurve90d: { id: 'powerCurve90d', label: '90-Day Best Curve', hex: '#6b7280', category: 'powerProfile' },
+  comparisonSlot1: { id: 'comparisonSlot1', label: 'Comparison Curve 1', hex: '#059669', category: 'powerProfile' },
+  comparisonSlot2: { id: 'comparisonSlot2', label: 'Comparison Curve 2', hex: '#00a896', category: 'powerProfile' },
+  comparisonSlot3: { id: 'comparisonSlot3', label: 'Comparison Curve 3', hex: '#b7791f', category: 'powerProfile' },
+  comparisonSlot4: { id: 'comparisonSlot4', label: 'Comparison Curve 4', hex: '#9d174d', category: 'powerProfile' },
+
+  // Biomechanics & Climbing
+  climbVam: { id: 'climbVam', label: 'Climb VAM', hex: '#c85a17', category: 'biomechanics' },
+  quadrantQ1: { id: 'quadrantQ1', label: 'Quadrant Q1 (Sprint / Surge)', hex: '#f43f5e', category: 'biomechanics' },
+  quadrantQ2: { id: 'quadrantQ2', label: 'Quadrant Q2 (Climb / Force)', hex: '#5b21b6', category: 'biomechanics' },
+  quadrantQ3: { id: 'quadrantQ3', label: 'Quadrant Q3 (Recovery)', hex: '#475569', category: 'biomechanics' },
+  quadrantQ4: { id: 'quadrantQ4', label: 'Quadrant Q4 (Tempo Spin)', hex: '#15803d', category: 'biomechanics' },
 };
 
 // Guardrail: enforce global color uniqueness across all metrics in development

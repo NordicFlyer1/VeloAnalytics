@@ -31,7 +31,8 @@ This document serves as the authoritative source of truth ("Design Bible") for t
   - Blur: `backdrop-filter: blur(8px)`
   - Border: `1px solid var(--app-border)`
   - Shadow: `shadow-xl`
-- **Grid Lines:** `stroke="var(--app-border)"`, `vertical={false}`, `strokeDasharray="3 3"`
+- **Grid Lines:** `stroke="var(--app-border)"`, `vertical={false}`, `strokeDasharray="3 3"` for time-series and bar charts.
+  - **Exception (2D XY Scatter Plots):** Charts mapping two continuous numeric axes (e.g., Torque vs. Cadence Quadrant Analysis) may retain vertical grid lines with `strokeDasharray="3 3"`.
 - **Axes:** `axisLine={false}`, `tickLine={false}`, `fontSize={10}`, `stroke="var(--app-muted)"`
 - **Legends:** `fontSize: '10px'`, `textTransform: 'uppercase'`, `letterSpacing: '0.1em'`, `color: 'var(--app-text)'`
 
@@ -43,6 +44,8 @@ This document serves as the authoritative source of truth ("Design Bible") for t
 - **Responsive Grids:** 
   - Summary Cards: `grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5` to accommodate growth.
   - Main Layout: `max-w-7xl mx-auto px-4 sm:px-6`.
+- **Workspace Switcher:** Non-destructive `<ScrollableCapsules>` view selector offering `All Panels`, `Morning / Today`, `Session`, `Season & Load`, and `Recovery & Health`.
+- **Readiness Status Tiers:** `Green Light` (`≥80`), `Steady State` (`60–79`), `Caution` (`40–59`), and `Red Flag` (`<40`).
 
 ---
 
@@ -76,7 +79,7 @@ This document serves as the authoritative source of truth ("Design Bible") for t
 ## 9. Chart Consistency
 - **Tooltips:** MUST use `{ backgroundColor: 'var(--app-tooltip-bg)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', border: '1px solid var(--app-border)', borderRadius: '12px', fontSize: '12px', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }`.
 - **Legends:** MUST use `verticalAlign="top"`, `fontSize: '10px'`, `textTransform: 'uppercase'`, `letterSpacing: '0.1em'`.
-- **Grid:** `stroke="var(--app-border)"`, `vertical={false}`, `strokeDasharray="3 3"`.
+- **Grid:** `stroke="var(--app-border)"`, `vertical={false}`, `strokeDasharray="3 3"` (vertical grid lines permitted on 2D XY scatter charts only).
 
 ---
 
@@ -139,10 +142,28 @@ All metric colors are defined in `src/constants/metricColors.ts` (`METRIC_COLORS
   - **Sleep Quality / Duration:** Royal Indigo (`#4f46e5`)
   - **Standard Readiness:** Ocean Cyan (`#0891b2`)
   - **Velo Readiness (VRS):** Rich Gold (`#ca8a04`)
+- **Power Profile & Comparison:**
+  - **1M Peak Power:** Deep Red (`#b91c1c`)
+  - **5M Peak Power:** Warm Coral (`#f9844a`)
+  - **20M Peak Power:** Rich Purple (`#7e22ce`)
+  - **Critical Power (CP):** Steel Azure (`#0277bd`)
+  - **90-Day Best Curve:** Neutral Gray (`#6b7280`)
+  - **Comparison Curve 1:** Jade Green (`#059669`)
+  - **Comparison Curve 2:** Mint Teal (`#00a896`)
+  - **Comparison Curve 3:** Antique Gold (`#b7791f`)
+  - **Comparison Curve 4:** Berry Wine (`#9d174d`)
+- **Biomechanics & Climbing:**
+  - **Climb VAM (`M/H`):** Copper (`#c85a17`)
+  - **Quadrant Q1 (Sprint / Surge):** Rose Red (`#f43f5e`)
+  - **Quadrant Q2 (Climb / Force):** Deep Violet (`#5b21b6`)
+  - **Quadrant Q3 (Recovery):** Deep Slate (`#475569`)
+  - **Quadrant Q4 (Tempo Spin):** Forest Green (`#15803d`)
 - **Color Scope Boundaries:**
-  - **Intensity Zones (Z1–Z7):** Discrete training-zone bands (`Z1`–`Z7`) use a traffic-light progression scale rather than metric identity colors.
-  - **Semantic Status Badges:** Threshold states (e.g., Decoupling `<5% / 5–10% / >10%` or Sleep Score quality tiers) indicate physiological pass/caution/alert status.
+  - **Strict One-Color-Per-Metric Rule:** Never reuse an existing metric's hex for a different metric or status shift (for example, keep `Form (SB)` colored strictly with `#16a34a` even when negative; express risk via semantic status badges).
+  - **Intensity Zones (Z1–Z7) & 3-Tier Polarization:** Discrete training-zone bands (`Z1`–`Z7`) and the 3-tier polarization summary (`Base Z1–Z2`, `Tempo/Threshold Z3–Z4`, `High Z5+`) use a traffic-light progression scale (`emerald-500` / `amber-500` / `red-500`) rather than metric identity colors.
+  - **Semantic Status Badges:** Threshold states (e.g., Decoupling `<5% / 5–10% / >10%`, `ACWR` risk bands, Readiness tiers, or Sleep Score quality tiers) indicate physiological pass/caution/alert status.
   - **Sport Discipline Badges (`SPORT_CONFIG`):** Categorize workout activity types (Cycling, Running, Swimming, Strength, Rowing, Hiking, XC Skiing, Cross-Train) rather than individual numerical metrics.
+  - **All-Time Reference Curve:** Theme-adaptive neutral ink (`#f8fafc` dark / `#1e293b` light) may be used for the All-Time Best dashed reference line.
 
 ---
 
@@ -188,6 +209,10 @@ All metric colors are defined in `src/constants/metricColors.ts` (`METRIC_COLORS
 - **Efficiency Factor (EF):** Ratio of `xPower` to average Heart Rate.
 - **Aerobic Decoupling (Pw:HR):** Percentage drift between first and second half efficiency.
 - **Velo Readiness (VRS):** The 5-in-1 composite physiological readiness index.
+- **Morning Briefing:** Deterministic offline-first daily synthesis combining Readiness tier, Sleep/HRV baselines, Form/ACWR, and 7-day zone polarization.
+- **ACWR (Acute:Chronic Workload Ratio):** Ratio of `STS` to `LTS` (`STS ÷ LTS`) used for injury-risk and spike suppression guardrails.
+- **Climb VAM (`M/H`):** Mean ascent velocity in vertical meters per hour across sustained detected climbs.
+- **Quadrant Analysis (`Q1–Q4`):** Effective pedal force (`N·M`) versus cadence (`RPM`) scatter breakdown referenced to `CP` force and `85 RPM` (or session average cadence).
 - **Training Load Metrics:** LTS (Fitness, 42-day rolling EMA), STS (Fatigue, 7-day rolling EMA), and SB (Form, LTS - STS).
 - **File Format:** Always write as `.FIT` (uppercase with dot) or `FIT file`. Never write as `.fit` or `Fit file`.
 
@@ -207,3 +232,13 @@ All metric colors are defined in `src/constants/metricColors.ts` (`METRIC_COLORS
 - **Coggan Attribution:** The conceptual framework of power-based training metrics (NP, IF, TSS) is acknowledged to Dr. Andrew Coggan and Hunter Allen.
 - **Skiba Attribution:** The W' balance dynamic continuous integral and exponential recovery model is attributed to Dr. Philip Skiba et al.
 - **Author & Copyright:** Copyright © Bruce H. Kraus. All rights reserved.
+
+---
+
+## 18. Release & Version-Lock Checklist
+When cutting a new release (e.g., `v2.2.0` → `v2.3.0`), update all version references in lockstep before tagging so Web, Desktop (Tauri v2), and documentation remain synchronized:
+
+- **Application & Manifests:** `package.json`, `package-lock.json` (root and `packages[""]`), `src/hooks/useSharedSettings.ts`, and `src/components/modals/AboutModal.tsx`.
+- **Native Desktop (Tauri v2):** `native-macos/src-tauri-templates/tauri.conf.json` and `native-macos/src-tauri-templates/Cargo.toml`.
+- **Documentation & Help:** `README.md` (with `<details open>` release notes), `src/components/modals/FAQSection.tsx`, `src/content/inAppMethodology.md`, `docs/METHODOLOGY.md`, `docs/INTELLIGENCE.md`, `docs/LOCAL_BUILD.md`, and `docs/index.html`.
+
