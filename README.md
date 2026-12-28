@@ -19,7 +19,7 @@ VeloAnalytics is a high-precision, local-first multisport and cycling analysis s
 - **Biomechanics, Quadrant Analysis &amp; Climb `VAM`:** Dual-sided Cycling Dynamics timelines and 360° crank dials (`L/R Balance`, `PCO`, `PP`, `PPP`, `TE`, `PS`), plus power-meter Torque-Cadence Quadrant analysis (`N·M` vs. `RPM`) and sustained climb `VAM` (`M/H` &amp; `W/KG`).
 - **Velo Coach & Multisport Coaching Context ("Sport CV"):** Context-aware coaching across local (`Apple FM`, `oMLX`, `Ollama`, `LM Studio`) and cloud (`Gemini`, `OpenAI`, `Anthropic`, `Groq`) providers, enriched with your primary sports, strength training goal, training phase, movement-pattern summaries, and custom athlete notes.
 - **Interactive Route Telemetry, Morning Briefing & Wellness:** Synchronized cross-scrubbing between power/pace, altitude, cadence, and GPS tracks alongside Garmin Connect sync for multisport `.FIT` files, deterministic offline **Morning Briefing** (`Readiness`, `Sleep`, `HRV`, `ACWR`, 7-day zone polarization), `VRS` vs. `Form (SB)` recovery overlay, SpO₂, respiration rate, and a collision-free **58-color metric palette**.
-- **Native Desktop & Web:** Available as a standalone native desktop application for macOS (Apple Silicon & Intel), Windows, and Linux via Tauri v2, as well as a client-side web application.
+- **Native Desktop & Web:** Available as a standalone native desktop application for macOS (Apple Silicon & Intel), Windows, and Linux (x64 & ARM64) via Tauri v2, as well as a client-side web application.
 
 ---
 
@@ -48,6 +48,17 @@ Native desktop packages and installers are available directly from the repositor
 ## What's New
 
 <details open>
+<summary><strong>v2.3.1</strong> — Native Linux ARM64 Release Builds &amp; Tauri Action Hardening</summary>
+
+<br>
+
+- **Native Linux ARM64 (`aarch64` / `arm64`) Desktop Releases:** Added the native `ubuntu-22.04-arm` runner to `.github/workflows/release.yml` (labeling x64 and ARM64 clearly as **Linux (x64)** and **Linux (ARM64)**) to publish native ARM64 `.AppImage` and `.deb` packages alongside macOS (Apple Silicon &amp; Intel), Windows, and Linux x64.
+- **ARM64 Ubuntu Bundling Hardening:** Added `xdg-utils`, `libfuse2`, and `libgtk-3-dev` to the Linux CI dependency setup, set `NO_STRIP=true` and `APPIMAGE_EXTRACT_AND_RUN=1` for reliable AppImage bundling, and upgraded `tauri-apps/tauri-action` from `@v0` to `@v1` for improved multi-matrix release asset publishing.
+- **Documentation &amp; Help Sync:** Updated in-app **Help** (`AboutModal`, `Method`, `FAQ` &amp; `arm`/`arm64`/`ubuntu` search synonyms), `docs/DESKTOP_INSTALL.md` (x64 &amp; ARM64 download names), `docs/LOCAL_BUILD.md`, `docs/METHODOLOGY.md`, `docs/INTELLIGENCE.md`, `docs/index.html`, and Tauri v2 version manifests to **v2.3.1**.
+
+</details>
+
+<details>
 <summary><strong>v2.3.0</strong> — Morning Briefing, Multisport Time-in-Zone, 58-Color Metric Registry, Modular Refactor &amp; Attribution Audit</summary>
 
 <br>

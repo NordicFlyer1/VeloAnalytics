@@ -535,9 +535,9 @@ export const FAQ_DATA: FAQCategory[] = [
       },
       {
         question: "Can I build VeloAnalytics as a desktop app with Tauri?",
-        beginnerAnswer: "Yes! If you want a standalone app on your Windows or Mac computer that doesn't need a browser, you can use a tool called Tauri to build it. This is great for privacy and speed.",
-        technicalAnswer: "Tauri allows you to bundle this web application into a native binary. A detailed Step-by-Step guide for installing the Rust toolchain and running the build command is available in 'docs/LOCAL_BUILD.md'.",
-        keywords: ["tauri", "desktop", "app", "exe", "dmg", "local", "rust", "windows", "mac"]
+        beginnerAnswer: "Yes! If you want a standalone app on macOS (Apple Silicon & Intel), Windows, or Linux (x64 & ARM64) that doesn't need a browser, you can download pre-built Tauri v2 installers from GitHub Releases or build it locally yourself for privacy and speed.",
+        technicalAnswer: "Tauri v2 bundles this web application into native binaries for macOS (.dmg), Windows (.msi / .exe), and Linux x64 & ARM64 (.AppImage / .deb). Automated builds run on GitHub Actions (.github/workflows/release.yml), and local Rust/Tauri build instructions are available in 'docs/LOCAL_BUILD.md'.",
+        keywords: ["tauri", "desktop", "app", "exe", "dmg", "appimage", "deb", "local", "rust", "windows", "mac", "linux", "arm", "arm64", "aarch64", "ubuntu"]
       },
       {
         question: "How do I backup my data and settings?",
@@ -668,7 +668,10 @@ export const FAQ_SYNONYMS: Record<string, string[]> = {
   mac: ['macos', 'apple', 'dmg', 'desktop', 'tauri'],
   win: ['windows', 'msi', 'exe', 'desktop'],
   windows: ['desktop', 'tauri', 'msi', 'exe'],
-  linux: ['desktop', 'tauri', 'appimage', 'deb'],
+  linux: ['desktop', 'tauri', 'appimage', 'deb', 'ubuntu', 'arm', 'arm64', 'aarch64'],
+  arm: ['arm64', 'aarch64', 'linux', 'ubuntu', 'apple'],
+  arm64: ['arm', 'aarch64', 'linux', 'ubuntu', 'desktop'],
+  ubuntu: ['linux', 'deb', 'appimage', 'arm64', 'desktop'],
   apple: ['macos', 'siri', 'fm'],
   vam: ['climb', 'ascent', 'vertical', 'elevation', 'grade'],
   quadrant: ['torque', 'cadence', 'biomechanics', 'rpm', 'nm'],

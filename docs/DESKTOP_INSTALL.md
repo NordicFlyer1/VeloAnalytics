@@ -52,14 +52,14 @@ Because VeloAnalytics is an independent release without an EV Code Signing certi
 
 ---
 
-## 3. Linux Installation (Ubuntu, Debian, Fedora, Arch, Mint)
+## 3. Linux Installation (Ubuntu, Debian, Fedora, Arch, Mint — x64 & ARM64)
 
-VeloAnalytics provides two Linux release packages: an **AppImage** (universal portable binary) and a **.deb** package (for Debian, Ubuntu, and derivatives).
+VeloAnalytics provides native Linux release packages for both **x64 (`amd64`)** and **ARM64 (`aarch64` / `arm64`)** in two formats: an **AppImage** (universal portable binary) and a **.deb** package (for Debian, Ubuntu, and derivatives).
 
 ### Option A: AppImage (Universal — Recommended)
 The AppImage requires no package installation and runs directly on almost any modern Linux distribution:
 
-1. Download `VeloAnalytics_*_amd64.AppImage` from [GitHub Releases](https://github.com/NordicFlyer1/VeloAnalytics/releases).
+1. Download the matching AppImage for your CPU architecture (`VeloAnalytics_*_amd64.AppImage` for x64 or `VeloAnalytics_*_aarch64.AppImage` for ARM64) from [GitHub Releases](https://github.com/NordicFlyer1/VeloAnalytics/releases).
 2. Open terminal in the download folder and grant execution rights:
   ```bash
   chmod +x VeloAnalytics*.AppImage
@@ -73,10 +73,10 @@ The AppImage requires no package installation and runs directly on almost any mo
 ### Option B: Debian / Ubuntu Package (.deb)
 To install VeloAnalytics system-wide on Debian, Ubuntu, or Pop!_OS:
 
-1. Download `velo-analytics_*_amd64.deb` from [GitHub Releases](https://github.com/NordicFlyer1/VeloAnalytics/releases).
+1. Download the matching package for your architecture (`_amd64.deb` for x64 or `_arm64.deb` for ARM64) from [GitHub Releases](https://github.com/NordicFlyer1/VeloAnalytics/releases).
 2. Open terminal and run:
   ```bash
-  sudo dpkg -i velo-analytics*_amd64.deb
+  sudo dpkg -i velo-analytics*.deb
   ```
 3. If any dependencies are missing, resolve them automatically:
   ```bash

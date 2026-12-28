@@ -45,7 +45,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2 sm:gap-3">
                   <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-orange-500" />
                   <span>Help</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v2.3.0</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v2.3.1</span>
                 </h2>
                 <button 
                   onClick={() => setShowAboutModal(false)}
@@ -231,7 +231,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                             💻 Native Desktop App
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed mb-3">
-                            Native Tauri v2 builds for macOS (.dmg), Windows (.msi / .exe), and Linux (.AppImage / .deb).
+                            Native Tauri v2 builds for macOS (.dmg), Windows (.msi / .exe), and Linux x64 &amp; ARM64 (.AppImage / .deb).
                           </p>
                           <p className="text-[9px] font-bold uppercase tracking-widest text-orange-500">
                             See docs/DESKTOP_INSTALL.md
