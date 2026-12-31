@@ -257,15 +257,15 @@ VeloAnalytics provides a native export engine that extracts raw biomechanical da
 - **Seasonal Peak Power &amp; Interval Slice Analysis**:
   - **Concept**: Evaluates longitudinal `1M` (`60s`), `5M` (`300s`), and `20M` (`1200s`) Mean Maximal Power progression alongside `Session CP` across months or individual sessions, paired with interactive drag-to-zoom **Interval Slice Summaries** in Metric Analysis (`Duration`, `Distance`, `Avg Power`, `xPower`, `KJ`, `HR`, `Cadence`, `Pace/Speed`, and `Ascent`).
 
-### 19. Morning Briefing, ACWR Guardrails &amp; VRS vs. Form (`SB`) Overlay
+### 19. Morning Briefing, ACWR Guardrails &amp; Readiness / VRS vs. Form (`SB`) Overlay
 
 - **Morning Briefing (Offline-First Daily Synthesis)**:
   - **Concept**: Combines overnight Sleep Score, HRV baseline status, Resting Heart Rate, Banister `LTS`/`STS`/`SB`, **Acute:Chronic Workload Ratio (`ACWR`)**, and trailing 7-day Time-in-Zone polarization deterministically on-device without LLM calls.
   - **Formula**: `ACWR = STS ÷ LTS` (7-day acute EMA ÷ 42-day chronic EMA).
   - **Guardrails**: `ACWR > 1.35` triggers cautionary Z1/Z2 recovery consolidation guidance in Morning Briefing; `ACWR > 1.4` caps opt-in `VRS` at `40`.
-- **VRS vs. Form (`SB`) Correlation &amp; Recovery Overlay**:
-  - **Concept**: Pairs the 5-pillar Velo Readiness Score (`VRS`, `0–100`) directly against Banister Stress Balance (`Form (SB) = LTS - STS`) across 14D, 30D, and 60D horizons inside Recovery Status.
-  - **Interpretation**: Positive `SB` paired with suppressed `VRS` indicates non-training life stress or sleep debt, whereas deeply negative `SB` paired with rebounding `VRS` confirms productive overload tolerance.
+- **Readiness / VRS vs. Form (`SB`) Correlation &amp; Recovery Overlay**:
+  - **Concept**: Pairs your active daily readiness score (`0–100` — Standard Readiness by default, or opt-in 5-pillar `VRS` when enabled in Settings → General) directly against Banister Stress Balance (`Form (SB) = LTS - STS`) across 14D, 30D, and 60D horizons inside Recovery Status.
+  - **Interpretation**: Positive `SB` paired with suppressed readiness indicates non-training life stress or sleep debt, whereas deeply negative `SB` paired with rebounding readiness confirms productive overload tolerance.
 
 ### 20. Torque-Cadence Quadrant Analysis &amp; Climb `VAM`
 

@@ -511,10 +511,10 @@ export const FAQ_DATA: FAQCategory[] = [
         keywords: ["garmin", "csv", "format", "sleep", "hrv", "wellness"]
       },
       {
-        question: "How do I read the VRS vs. Form (SB) overlay in Recovery Status?",
-        beginnerAnswer: "Inside the Recovery Status panel, click 'VRS vs Form (SB)' to see your Velo Readiness Score (gold, 0–100) plotted alongside your Training Stress Balance / Form SB (green line) over 14, 30, or 60 days. It makes it easy to spot when heavy training load is pulling your morning recovery down or when a taper brings both freshness and readiness into the green.",
-        technicalAnswer: "RecoveryAnalysis computes daily 5-pillar Velo Readiness (VRS) from paired Sleep, HRV, and PMC telemetry via calculateVeloReadiness() and renders a dual-axis ComposedChart (VRS Area on left 0–100 axis, Form SB Line on right axis with y=0 freshness reference line).",
-        keywords: ["vrs", "sb", "form", "overlay", "recovery status", "readiness", "dual axis", "fatigue", "taper"]
+        question: "How do I read the Readiness / VRS vs. Form (SB) overlay in Recovery Status?",
+        beginnerAnswer: "Inside the Recovery Status panel, click 'Readiness vs Form (SB)' (or 'VRS vs Form (SB)' when experimental Velo Readiness is enabled in Settings → General) to plot your daily readiness score (0–100) alongside your Training Stress Balance / Form SB (green line) over 14, 30, or 60 days. It makes it easy to spot when heavy training load is pulling your morning recovery down or when a taper brings both freshness and readiness up.",
+        technicalAnswer: "RecoveryAnalysis honors aiSettings.useExperimentalReadiness: by default it plots Standard Readiness (Garmin readinessScore when present, otherwise calculateStandardReadiness(), cyan #0891b2); when VRS is enabled it plots calculateVeloReadiness() (gold #ca8a04) in a dual-axis ComposedChart (Readiness Area on left 0–100 axis, Form SB Line on right axis with y=0 freshness reference line).",
+        keywords: ["vrs", "sb", "form", "overlay", "recovery status", "readiness", "standard readiness", "dual axis", "fatigue", "taper"]
       },
       {
         question: "How does Morning Briefing synthesize my readiness, load, and zone polarization?",

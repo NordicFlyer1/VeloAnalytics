@@ -19,6 +19,7 @@ import { HRVChart } from './HRVChart';
 import {
   exportHRVToCSV,
   calculateVeloReadiness,
+  calculateStandardReadiness,
   safeFormatDate,
 } from '../../../services/wellnessService';
 import { exportComponentAsImage } from '../../../lib/chartExport';
@@ -34,7 +35,7 @@ interface RecoveryAnalysisProps {
   aiSettings?: AISettings;
 }
 
-type RecoveryViewMode = 'hrv' | 'vrs-sb';
+type RecoveryViewMode = 'hrv' | 'readiness-sb';
 type OverlayRange = '14d' | '30d' | '60d';
 
 export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
@@ -43,10 +44,19 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
   pmcData = [],
   isExpanded,
   setIsExpanded,
+  aiSettings,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<RecoveryViewMode>('hrv');
   const [overlayRange, setOverlayRange] = useState<OverlayRange>('30d');
+  const isVrsMode = Boolean(aiSettings?.useExperimentalReadiness);
+  const readinessColor = isVrsMode
+    ? METRIC_COLORS.veloReadiness.hex
+    : METRIC_COLORS.standardReadiness.hex;
+  const readinessLabel = isVrsMode ? 'Velo Readiness' : 'Readiness';
+  const readinessUnit = isVrsMode ? 'VRS' : 'PTS';
+  const readinessSeriesName = isVrsMode ? 'VELO READINESS (VRS)' : 'READINESS SCORE';
+  const overlayToggleLabel = isVrsMode ? 'VRS vs Form (SB)' : 'Readiness vs Form (SB)';
 
   const exportActions: ExportAction[] = [
     {
@@ -90,7 +100,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
       ? sleepWithRhr.date.slice(5)
       : '';
 
-  const vrsSeries = useMemo(() => {
+  const readinessSeries = useMemo(() => {
     if (sleepData.length === 0) return [];
     const hrvByDate = new Map<string, HRVMetric>();
     for (const h of hrvData) hrvByDate.set(h.date, h);
@@ -109,24 +119,31 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
       const sleepForDate = sleepByDate.get(date) || null;
       const hrvForDate = hrvByDate.get(date) || null;
       const pmcForDate = pmcByDate.get(date);
-      const readiness = calculateVeloReadiness(
-        sleepForDate,
-        hrvForDate,
-        pmcForDate?.sb || 0,
-        pmcForDate?.sts || 0,
-        pmcForDate?.bikeScore || 0
-      );
+      const score = !sleepForDate
+        ? null
+        : isVrsMode
+        ? calculateVeloReadiness(
+            sleepForDate,
+            hrvForDate,
+            pmcForDate?.sb || 0,
+            pmcForDate?.sts || 0,
+            pmcForDate?.bikeScore || 0
+          ).score
+        : sleepForDate.readinessScore > 0
+        ? sleepForDate.readinessScore
+        : calculateStandardReadiness(sleepForDate, hrvForDate, pmcForDate?.sb || 0);
       return {
         date,
-        vrs: readiness.score,
+        readiness: score,
         sb: pmcForDate !== undefined ? Number(pmcForDate.sb.toFixed(1)) : null,
         overnightHrv: hrvForDate?.overnightHRV || null,
         sleepScore: sleepForDate?.score || null,
       };
     });
-  }, [hrvData, sleepData, pmcData, overlayRange]);
+  }, [hrvData, sleepData, pmcData, overlayRange, isVrsMode]);
 
-  const latestVrsPoint = vrsSeries.length > 0 ? vrsSeries[vrsSeries.length - 1] : null;
+  const latestReadinessPoint =
+    readinessSeries.length > 0 ? readinessSeries[readinessSeries.length - 1] : null;
   const hasAnyRecoveryData = hrvData.length > 0 || sleepData.length > 0;
 
   return (
@@ -142,9 +159,12 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
         onToggle={() => setIsExpanded(!isExpanded)}
         exportActions={exportActions}
         infoContent={{
-          title: 'HRV, VRS & Form (SB) Recovery',
-          description:
-            "Heart Rate Variability (HRV) reflects Autonomic Nervous System balance. Switch to 'VRS vs Form (SB)' to correlate your 5-pillar Velo Readiness Score (0–100) directly against Training Stress Balance (Form SB), highlighting whether fatigue accumulation is suppressing physiological readiness.",
+          title: isVrsMode
+            ? 'HRV, VRS & Form (SB) Recovery'
+            : 'HRV, Readiness & Form (SB) Recovery',
+          description: isVrsMode
+            ? "Heart Rate Variability (HRV) reflects Autonomic Nervous System balance. Switch to 'VRS vs Form (SB)' to correlate your experimental 5-pillar Velo Readiness Score (0–100) directly against Training Stress Balance (Form SB), highlighting whether fatigue accumulation is suppressing physiological readiness."
+            : "Heart Rate Variability (HRV) reflects Autonomic Nervous System balance. Switch to 'Readiness vs Form (SB)' to correlate your daily Readiness Score (0–100) directly against Training Stress Balance (Form SB), highlighting whether fatigue accumulation is suppressing physiological readiness.",
         }}
       />
 
@@ -243,25 +263,30 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
-                        Velo Readiness
+                        {readinessLabel}
                       </span>
-                      {latestVrsPoint?.sb !== null && latestVrsPoint?.sb !== undefined && (
+                      {latestReadinessPoint?.sb !== null && latestReadinessPoint?.sb !== undefined && (
                         <span
                           className="text-[10px] font-bold uppercase"
                           style={{ color: METRIC_COLORS.formSb.hex }}
                         >
-                          SB {latestVrsPoint.sb > 0 ? `+${latestVrsPoint.sb}` : latestVrsPoint.sb}
+                          SB{' '}
+                          {latestReadinessPoint.sb > 0
+                            ? `+${latestReadinessPoint.sb}`
+                            : latestReadinessPoint.sb}
                         </span>
                       )}
                     </div>
                     <div className="flex items-baseline gap-1">
                       <span
                         className="text-xl font-black"
-                        style={{ color: METRIC_COLORS.veloReadiness.hex }}
+                        style={{ color: readinessColor }}
                       >
-                        {latestVrsPoint ? latestVrsPoint.vrs : '--'}
+                        {latestReadinessPoint?.readiness ?? '--'}
                       </span>
-                      <span className="text-[10px] font-bold text-app-muted uppercase">VRS</span>
+                      <span className="text-[10px] font-bold text-app-muted uppercase">
+                        {readinessUnit}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -284,19 +309,19 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setViewMode('vrs-sb')}
+                        onClick={() => setViewMode('readiness-sb')}
                         className={cn(
                           'px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all',
-                          viewMode === 'vrs-sb'
+                          viewMode === 'readiness-sb'
                             ? 'bg-orange-500 text-black shadow-lg shadow-orange-500/20'
                             : 'text-app-muted hover:text-app-text'
                         )}
                       >
-                        VRS vs Form (SB)
+                        {overlayToggleLabel}
                       </button>
                     </div>
 
-                    {viewMode === 'vrs-sb' && (
+                    {viewMode === 'readiness-sb' && (
                       <div className="inline-flex items-center bg-app-bg/50 p-1 rounded-full border border-app-border">
                         {(['14d', '30d', '60d'] as OverlayRange[]).map((rangeOpt) => (
                           <button
@@ -330,20 +355,21 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                     ) : (
                       <HRVChart data={hrvData} />
                     )
-                  ) : vrsSeries.length === 0 || pmcData.length === 0 ? (
+                  ) : readinessSeries.length === 0 || pmcData.length === 0 ? (
                     <div className="h-[300px] flex flex-col items-center justify-center text-center space-y-2">
                       <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
                         Sleep & Training Load Required
                       </p>
                       <p className="text-[11px] text-app-muted max-w-md">
-                        Import Garmin Sleep metrics alongside activity history (PMC) to overlay Velo Readiness (VRS) with daily Form (SB).
+                        Import Garmin Sleep metrics alongside activity history (PMC) to overlay{' '}
+                        {isVrsMode ? 'Velo Readiness (VRS)' : 'Readiness'} with daily Form (SB).
                       </p>
                     </div>
                   ) : (
                     <div className="h-[300px] w-full min-h-[300px] mt-2">
                       <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={300}>
                         <ComposedChart
-                          data={vrsSeries}
+                          data={readinessSeries}
                           margin={{ top: 20, right: 16, left: 0, bottom: 0 }}
                         >
                           <CartesianGrid
@@ -362,7 +388,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                             tickFormatter={(d) => safeFormatDate(String(d))}
                           />
                           <YAxis
-                            yAxisId="vrs"
+                            yAxisId="readiness"
                             axisLine={false}
                             tickLine={false}
                             fontSize={10}
@@ -405,10 +431,12 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                               marginBottom: '4px',
                             }}
                             labelFormatter={(label) => safeFormatDate(String(label), 'MMM dd, yyyy')}
-                            formatter={(value: any, name: any) => {
+                            formatter={(value: any, name: any, item: any) => {
                               const num = Number(value);
                               if (!Number.isFinite(num)) return ['--', String(name)];
-                              if (String(name).includes('VRS')) return [`${Math.round(num)} VRS`, String(name)];
+                              if (item?.dataKey === 'readiness') {
+                                return [`${Math.round(num)} ${readinessUnit}`, String(name)];
+                              }
                               return [`${num > 0 ? `+${num.toFixed(1)}` : num.toFixed(1)}`, String(name)];
                             }}
                           />
@@ -425,15 +453,15 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                             }}
                           />
                           <Area
-                            yAxisId="vrs"
+                            yAxisId="readiness"
                             type="monotone"
-                            dataKey="vrs"
-                            name="VELO READINESS (VRS)"
-                            stroke={METRIC_COLORS.veloReadiness.hex}
-                            fill={METRIC_COLORS.veloReadiness.hex}
+                            dataKey="readiness"
+                            name={readinessSeriesName}
+                            stroke={readinessColor}
+                            fill={readinessColor}
                             fillOpacity={0.14}
                             strokeWidth={2.5}
-                            dot={{ r: 3, fill: METRIC_COLORS.veloReadiness.hex, strokeWidth: 0 }}
+                            dot={{ r: 3, fill: readinessColor, strokeWidth: 0 }}
                             activeDot={{ r: 5, strokeWidth: 0 }}
                           />
                           <Line

@@ -130,7 +130,7 @@ Approximates physiological readiness using a multi-pillar foundation modified by
   - `Recovery Caps`: Estimated recovery > 48h compresses score toward 25; > 24h caps score at 55.
   - `ACWR Guard`: Acute:Chronic Workload Ratio > 1.4 caps score at 40 to protect against overtraining.
   - `Load Spike Guard`: Single-session Training Load > 5.0× CTL drops the load pillar to 0 to prevent illness flare-ups during recovery.
-- **VRS vs. Form (SB) Overlay**: Correlates daily `VRS` (`0–100`) against Banister `Form (SB)` (`LTS - STS`) on synchronized dual axes in Recovery Status to detect when training overload suppresses autonomic readiness.
+- **Readiness / VRS vs. Form (SB) Overlay**: Correlates your active daily readiness score (`0–100` — Standard Readiness by default, or `VRS` when enabled in Settings → General) against Banister `Form (SB)` (`LTS - STS`) on synchronized dual axes in Recovery Status to detect when training overload suppresses autonomic readiness.
 - **Morning Briefing & ACWR Guardrails**: Synthesizes overnight Sleep Score, HRV baseline, Resting Heart Rate, Banister `LTS`/`STS`/`SB`, **Acute:Chronic Workload Ratio (`ACWR = STS ÷ LTS`)**, and trailing 7-day Time-in-Zone polarization completely offline on-device. Values of `ACWR > 1.35` trigger cautionary recovery guidance inside Morning Briefing, while `ACWR > 1.4` caps `VRS` at `40`.
 
 ### Health & Systemic Metrics (PulseOX & Respiration)
