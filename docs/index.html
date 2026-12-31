@@ -649,27 +649,123 @@
             margin-left: 2px;
         }
 
+        .console-kpis-5 {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+
+        .lane-stack {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--bg-subtle);
+        }
+
+        .lane-item {
+            padding: 8px 10px 4px;
+            position: relative;
+        }
+
+        .lane-item + .lane-item {
+            border-top: 1px solid var(--border);
+        }
+
+        .lane-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 2px;
+            font-family: var(--font-mono);
+            font-size: 9.5px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .lane-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .lane-bar {
+            width: 3px;
+            height: 10px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .lane-avg {
+            color: var(--text-secondary);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .pmc-divider {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px 12px;
+            margin: 10px 0 6px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+            font-family: var(--font-mono);
+            font-size: 9.5px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
         .dynamics-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
+            gap: 14px;
             align-items: center;
-            padding: 8px 0 4px;
+            padding: 6px 0 4px;
         }
 
         .dial-card {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 6px;
+            gap: 4px;
         }
 
         .dial-meta {
             font-family: var(--font-mono);
-            font-size: 10px;
+            font-size: 9.5px;
             color: var(--text-secondary);
             letter-spacing: 0.05em;
             text-transform: uppercase;
+            text-align: center;
+        }
+
+        .tiz-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            font-family: var(--font-mono);
+            font-size: 9.5px;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .tiz-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .tiz-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 2px;
+            flex-shrink: 0;
         }
 
         /* Section spacing */
@@ -1221,6 +1317,7 @@
                 padding: 18px;
             }
             .console-kpis,
+            .console-kpis-5,
             .briefing-row {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
@@ -1376,245 +1473,323 @@
                 <div class="console-frame" aria-label="Interactive VeloAnalytics telemetry preview">
                     <div class="console-top">
                         <div class="console-session">
-                            <span class="console-title" id="console-title">Threshold Surge Intervals</span>
-                            <span class="console-sub" id="console-sub">Cycling · 1H 12M · 41.8 KM · Illustrated Preview</span>
+                            <span class="console-title" id="console-title">Metric Analysis</span>
+                            <span class="console-sub" id="console-sub">Synchronized Lanes · Cycling · Illustrated Preview</span>
                         </div>
                         <div class="capsule-group" role="tablist" aria-label="Preview view switcher">
-                            <button type="button" class="capsule-btn" role="tab" id="tab-session" aria-selected="true" aria-controls="panel-session" data-title="Threshold Surge Intervals" data-sub="Cycling · 1H 12M · 41.8 KM · Illustrated Preview">Session</button>
-                            <button type="button" class="capsule-btn" role="tab" id="tab-pmc" aria-selected="false" aria-controls="panel-pmc" data-title="Performance Management" data-sub="Multisport · 90D Window · Illustrated Preview">PMC</button>
-                            <button type="button" class="capsule-btn" role="tab" id="tab-dynamics" aria-selected="false" aria-controls="panel-dynamics" data-title="Cycling Dynamics" data-sub="Dual-Sided Pedals · 5M Peak · Illustrated Preview">Dynamics</button>
+                            <button type="button" class="capsule-btn" role="tab" id="tab-session" aria-selected="true" aria-controls="panel-session" data-title="Metric Analysis" data-sub="Synchronized Lanes · Cycling · Illustrated Preview">Metrics</button>
+                            <button type="button" class="capsule-btn" role="tab" id="tab-pmc" aria-selected="false" aria-controls="panel-pmc" data-title="PMC Analysis" data-sub="Impulse-Response &amp; Daily Dose · Illustrated Preview">PMC</button>
+                            <button type="button" class="capsule-btn" role="tab" id="tab-dynamics" aria-selected="false" aria-controls="panel-dynamics" data-title="Cycling Dynamics" data-sub="Dual-Sided Pedals · Peak 5M · Illustrated Preview">Dynamics</button>
                         </div>
                     </div>
 
-                    <!-- Panel 1: Session Telemetry -->
+                    <!-- Panel 1: Metric Analysis (Real Stacked Synchronized Lanes) -->
                     <div class="console-panel active" id="panel-session" role="tabpanel" aria-labelledby="tab-session">
-                        <div class="chart-legend">
-                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-power);"></span>Power (W)</span>
-                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-wbal);"></span>W' Bal (KJ)</span>
-                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-hr);"></span>HR (BPM)</span>
-                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-cp);"></span>CP 265 W</span>
+                        <div class="lane-stack">
+                            <!-- Lane 1: Power -->
+                            <div class="lane-item">
+                                <div class="lane-header">
+                                    <span class="lane-title"><span class="lane-bar" style="background: var(--m-power);"></span>Power (W)</span>
+                                    <span class="lane-avg">Avg: 242 W · CP 265 W</span>
+                                </div>
+                                <svg class="console-svg" viewBox="0 0 520 62" role="img" aria-label="Power lane with CP reference line and drag-zoom interval highlight">
+                                    <defs>
+                                        <linearGradient id="grad-power-lane" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#f97316" stop-opacity="0.22" />
+                                            <stop offset="100%" stop-color="#f97316" stop-opacity="0.01" />
+                                        </linearGradient>
+                                    </defs>
+                                    <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="0.9">
+                                        <line x1="4" y1="14" x2="486" y2="14" />
+                                        <line x1="4" y1="36" x2="486" y2="36" />
+                                        <line x1="4" y1="56" x2="486" y2="56" />
+                                    </g>
+                                    <!-- Muted dashed CP reference line matching MetricLane.tsx -->
+                                    <line x1="4" y1="26" x2="486" y2="26" stroke="var(--text-muted)" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="4 4" />
+                                    <!-- Drag-zoom interval slice highlight -->
+                                    <rect x="202" y="2" width="90" height="58" fill="#f97316" fill-opacity="0.12" stroke="#f97316" stroke-opacity="0.5" stroke-dasharray="3 3" />
+                                    <path d="M4,46 L38,42 L72,40 L96,18 L118,12 L138,20 L158,41 L182,38 L206,12 L228,8 L250,11 L272,16 L292,42 L326,38 L356,36 L380,14 L402,10 L422,20 L446,42 L486,47 L486,58 L4,58 Z" fill="url(#grad-power-lane)" />
+                                    <path d="M4,46 L38,42 L72,40 L96,18 L118,12 L138,20 L158,41 L182,38 L206,12 L228,8 L250,11 L272,16 L292,42 L326,38 L356,36 L380,14 L402,10 L422,20 L446,42 L486,47" fill="none" stroke="#f97316" stroke-width="1.7" stroke-linejoin="round" />
+                                    <!-- Synced scrubber -->
+                                    <line x1="248" y1="0" x2="248" y2="62" stroke="var(--text-muted)" stroke-opacity="0.8" stroke-width="1" />
+                                    <circle cx="248" cy="11" r="3" fill="#f97316" stroke="var(--surface)" stroke-width="1.2" />
+                                    <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">
+                                        <text x="492" y="16">360</text>
+                                        <text x="492" y="39">220</text>
+                                        <text x="492" y="58">80</text>
+                                    </g>
+                                </svg>
+                            </div>
+
+                            <!-- Lane 2: W' Balance -->
+                            <div class="lane-item">
+                                <div class="lane-header">
+                                    <span class="lane-title"><span class="lane-bar" style="background: var(--m-wbal);"></span>W' Balance (KJ)</span>
+                                    <span class="lane-avg">Min: 6.4 KJ</span>
+                                </div>
+                                <svg class="console-svg" viewBox="0 0 520 58" role="img" aria-label="W prime balance lane showing anaerobic depletion and exponential recovery">
+                                    <defs>
+                                        <linearGradient id="grad-wbal-lane" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.24" />
+                                            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.02" />
+                                        </linearGradient>
+                                    </defs>
+                                    <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="0.9">
+                                        <line x1="4" y1="12" x2="486" y2="12" />
+                                        <line x1="4" y1="33" x2="486" y2="33" />
+                                        <line x1="4" y1="54" x2="486" y2="54" />
+                                    </g>
+                                    <rect x="202" y="0" width="90" height="58" fill="#f97316" fill-opacity="0.12" stroke="#f97316" stroke-opacity="0.5" stroke-dasharray="3 3" />
+                                    <path d="M4,12 L74,12 L94,14 L114,27 L138,34 L168,23 L202,16 L228,36 L252,48 L286,38 L322,26 L356,17 L384,30 L414,40 L446,25 L486,18 L486,56 L4,56 Z" fill="url(#grad-wbal-lane)" />
+                                    <path d="M4,12 L74,12 L94,14 L114,27 L138,34 L168,23 L202,16 L228,36 L252,48 L286,38 L322,26 L356,17 L384,30 L414,40 L446,25 L486,18" fill="none" stroke="#a855f7" stroke-width="1.7" stroke-linejoin="round" />
+                                    <line x1="248" y1="0" x2="248" y2="58" stroke="var(--text-muted)" stroke-opacity="0.8" stroke-width="1" />
+                                    <circle cx="248" cy="46" r="3" fill="#a855f7" stroke="var(--surface)" stroke-width="1.2" />
+                                    <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">
+                                        <text x="492" y="15">20.0</text>
+                                        <text x="492" y="36">12.0</text>
+                                        <text x="492" y="55">4.0</text>
+                                    </g>
+                                </svg>
+                            </div>
+
+                            <!-- Lane 3: Heart Rate (with X-Axis on bottom lane) -->
+                            <div class="lane-item">
+                                <div class="lane-header">
+                                    <span class="lane-title"><span class="lane-bar" style="background: var(--m-hr);"></span>Heart Rate (BPM)</span>
+                                    <span class="lane-avg">Avg: 158 BPM</span>
+                                </div>
+                                <svg class="console-svg" viewBox="0 0 520 70" role="img" aria-label="Heart rate lane with time axis">
+                                    <defs>
+                                        <linearGradient id="grad-hr-lane" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.20" />
+                                            <stop offset="100%" stop-color="#ef4444" stop-opacity="0.01" />
+                                        </linearGradient>
+                                    </defs>
+                                    <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="0.9">
+                                        <line x1="4" y1="12" x2="486" y2="12" />
+                                        <line x1="4" y1="32" x2="486" y2="32" />
+                                        <line x1="4" y1="52" x2="486" y2="52" />
+                                    </g>
+                                    <rect x="202" y="0" width="90" height="54" fill="#f97316" fill-opacity="0.12" stroke="#f97316" stroke-opacity="0.5" stroke-dasharray="3 3" />
+                                    <path d="M4,44 L54,37 L94,31 L122,20 L152,24 L186,28 L214,17 L246,11 L278,14 L310,23 L348,28 L382,19 L416,13 L452,25 L486,33 L486,54 L4,54 Z" fill="url(#grad-hr-lane)" />
+                                    <path d="M4,44 L54,37 L94,31 L122,20 L152,24 L186,28 L214,17 L246,11 L278,14 L310,23 L348,28 L382,19 L416,13 L452,25 L486,33" fill="none" stroke="#ef4444" stroke-width="1.7" stroke-linejoin="round" />
+                                    <line x1="248" y1="0" x2="248" y2="54" stroke="var(--text-muted)" stroke-opacity="0.8" stroke-width="1" />
+                                    <circle cx="248" cy="11" r="3" fill="#ef4444" stroke="var(--surface)" stroke-width="1.2" />
+                                    <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">
+                                        <text x="492" y="15">180</text>
+                                        <text x="492" y="35">150</text>
+                                        <text x="492" y="54">120</text>
+                                        <text x="4" y="66">0:00</text>
+                                        <text x="124" y="66" text-anchor="middle">0:18</text>
+                                        <text x="245" y="66" text-anchor="middle">0:36</text>
+                                        <text x="366" y="66" text-anchor="middle">0:54</text>
+                                        <text x="486" y="66" text-anchor="end">1:12</text>
+                                    </g>
+                                </svg>
+                            </div>
                         </div>
-                        <svg class="console-svg" viewBox="0 0 560 218" role="img" aria-label="Synchronized power, W prime balance, and heart rate chart">
-                            <defs>
-                                <linearGradient id="grad-wbal" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#a855f7" stop-opacity="0.28" />
-                                    <stop offset="100%" stop-color="#a855f7" stop-opacity="0.02" />
-                                </linearGradient>
-                                <linearGradient id="grad-power" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#f97316" stop-opacity="0.22" />
-                                    <stop offset="100%" stop-color="#f97316" stop-opacity="0.01" />
-                                </linearGradient>
-                            </defs>
-
-                            <!-- Grid lines -->
-                            <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="1">
-                                <line x1="36" y1="24" x2="546" y2="24" />
-                                <line x1="36" y1="70" x2="546" y2="70" />
-                                <line x1="36" y1="116" x2="546" y2="116" />
-                                <line x1="36" y1="162" x2="546" y2="162" />
-                            </g>
-
-                            <!-- Axis labels -->
-                            <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">
-                                <text x="28" y="27" text-anchor="end">400</text>
-                                <text x="28" y="73" text-anchor="end">280</text>
-                                <text x="28" y="119" text-anchor="end">160</text>
-                                <text x="28" y="165" text-anchor="end">40</text>
-                                <text x="36" y="198">0:00</text>
-                                <text x="164" y="198" text-anchor="middle">0:18</text>
-                                <text x="291" y="198" text-anchor="middle">0:36</text>
-                                <text x="418" y="198" text-anchor="middle">0:54</text>
-                                <text x="546" y="198" text-anchor="end">1:12</text>
-                            </g>
-
-                            <!-- Zoom slice highlight band -->
-                            <rect x="242" y="16" width="96" height="162" rx="4" fill="#f97316" fill-opacity="0.08" stroke="#f97316" stroke-opacity="0.35" stroke-dasharray="3 3" />
-
-                            <!-- CP reference line -->
-                            <line x1="36" y1="76" x2="546" y2="76" stroke="#0277bd" stroke-width="1.2" stroke-dasharray="5 4" />
-
-                            <!-- W' Balance filled area (depleting during surges) -->
-                            <path d="M36,36 L110,36 L132,38 L152,66 L176,84 L208,60 L242,46 L268,94 L298,128 L330,108 L368,72 L404,48 L434,86 L466,112 L500,74 L546,54 L546,178 L36,178 Z" fill="url(#grad-wbal)" />
-                            <path d="M36,36 L110,36 L132,38 L152,66 L176,84 L208,60 L242,46 L268,94 L298,128 L330,108 L368,72 L404,48 L434,86 L466,112 L500,74 L546,54" fill="none" stroke="#a855f7" stroke-width="2" stroke-linejoin="round" />
-
-                            <!-- Power curve -->
-                            <path d="M36,128 L72,118 L108,112 L134,54 L156,42 L176,56 L196,114 L224,108 L248,38 L272,30 L294,40 L316,52 L338,118 L374,108 L406,102 L430,44 L452,36 L474,56 L500,116 L546,132 L546,178 L36,178 Z" fill="url(#grad-power)" />
-                            <path d="M36,128 L72,118 L108,112 L134,54 L156,42 L176,56 L196,114 L224,108 L248,38 L272,30 L294,40 L316,52 L338,118 L374,108 L406,102 L430,44 L452,36 L474,56 L500,116 L546,132" fill="none" stroke="#f97316" stroke-width="2" stroke-linejoin="round" />
-
-                            <!-- Heart Rate line -->
-                            <path d="M36,142 L90,126 L132,112 L162,88 L192,94 L228,100 L256,74 L288,62 L322,68 L354,88 L398,98 L434,76 L468,66 L506,96 L546,114" fill="none" stroke="#ef4444" stroke-width="1.9" stroke-linejoin="round" />
-
-                            <!-- Scrubber line & nodes -->
-                            <line x1="290" y1="16" x2="290" y2="178" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="2 2" />
-                            <circle cx="290" cy="39" r="3.5" fill="#f97316" stroke="var(--surface)" stroke-width="1.5" />
-                            <circle cx="290" cy="62" r="3.5" fill="#ef4444" stroke="var(--surface)" stroke-width="1.5" />
-                            <circle cx="290" cy="118" r="3.5" fill="#a855f7" stroke="var(--surface)" stroke-width="1.5" />
-                        </svg>
-                        <div class="console-kpis">
+                        <div class="console-kpis" aria-label="Interval slice summary strip metrics">
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: var(--m-power);">xPower</span>
-                                <span class="kpi-value">258<span class="kpi-unit">W</span></span>
+                                <span class="kpi-label" style="color: #8957e5;">Slice Time</span>
+                                <span class="kpi-value">12:00<span class="kpi-unit">MIN</span></span>
                             </div>
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: var(--m-wbal);">W' Bal Min</span>
-                                <span class="kpi-value">6.4<span class="kpi-unit">KJ</span></span>
+                                <span class="kpi-label" style="color: var(--m-power);">Avg / xPower</span>
+                                <span class="kpi-value">284<span class="kpi-unit">W</span></span>
                             </div>
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: var(--m-stress);">BikeScore™</span>
-                                <span class="kpi-value">114<span class="kpi-unit">PTS</span></span>
+                                <span class="kpi-label" style="color: var(--m-hr);">Heart Rate</span>
+                                <span class="kpi-value">171<span class="kpi-unit">BPM</span></span>
                             </div>
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: var(--m-ef);">Efficiency</span>
-                                <span class="kpi-value">1.62<span class="kpi-unit">EF</span></span>
+                                <span class="kpi-label" style="color: var(--m-cadence);">Cadence</span>
+                                <span class="kpi-value">92<span class="kpi-unit">RPM</span></span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Panel 2: PMC & Load -->
+                    <!-- Panel 2: PMC Analysis (Real Two-Canvas Split: Banister Curves + Daily Dose & RI Sub-Lane) -->
                     <div class="console-panel" id="panel-pmc" role="tabpanel" aria-labelledby="tab-pmc">
                         <div class="chart-legend">
                             <span class="legend-item"><span class="legend-swatch" style="background: var(--m-lts);"></span>Fitness (LTS)</span>
                             <span class="legend-item"><span class="legend-swatch" style="background: var(--m-sts);"></span>Fatigue (STS)</span>
                             <span class="legend-item"><span class="legend-swatch" style="background: var(--m-sb);"></span>Form (SB)</span>
-                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-stress);"></span>Daily Load</span>
                         </div>
-                        <svg class="console-svg" viewBox="0 0 560 218" role="img" aria-label="Performance management chart showing LTS, STS, SB, and daily training load bars">
+                        <svg class="console-svg" viewBox="0 0 560 126" role="img" aria-label="PMC top chart showing Fitness LTS, Fatigue STS, and Form SB area">
                             <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="1">
-                                <line x1="36" y1="24" x2="546" y2="24" />
-                                <line x1="36" y1="70" x2="546" y2="70" />
-                                <line x1="36" y1="116" x2="546" y2="116" />
-                                <line x1="36" y1="162" x2="546" y2="162" />
+                                <line x1="30" y1="16" x2="530" y2="16" />
+                                <line x1="30" y1="48" x2="530" y2="48" />
+                                <line x1="30" y1="80" x2="530" y2="80" />
+                                <line x1="30" y1="108" x2="530" y2="108" />
                             </g>
                             <!-- Zero form baseline -->
-                            <line x1="36" y1="138" x2="546" y2="138" stroke="var(--text-muted)" stroke-opacity="0.35" stroke-width="1" />
-
-                            <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">
-                                <text x="28" y="27" text-anchor="end">90</text>
-                                <text x="28" y="73" text-anchor="end">60</text>
-                                <text x="28" y="119" text-anchor="end">30</text>
-                                <text x="28" y="141" text-anchor="end">0</text>
-                                <text x="36" y="198">OCT</text>
-                                <text x="206" y="198" text-anchor="middle">NOV</text>
-                                <text x="376" y="198" text-anchor="middle">DEC</text>
-                                <text x="546" y="198" text-anchor="end">TODAY</text>
-                            </g>
-
-                            <!-- Daily Stress Impulse bars -->
-                            <g fill="#7c3aed" fill-opacity="0.42">
-                                <rect x="46" y="144" width="6" height="34" rx="2" />
-                                <rect x="74" y="128" width="6" height="50" rx="2" />
-                                <rect x="108" y="150" width="6" height="28" rx="2" />
-                                <rect x="142" y="120" width="6" height="58" rx="2" />
-                                <rect x="172" y="138" width="6" height="40" rx="2" />
-                                <rect x="202" y="114" width="6" height="64" rx="2" />
-                                <rect x="234" y="132" width="6" height="46" rx="2" />
-                                <rect x="266" y="108" width="6" height="70" rx="2" />
-                                <rect x="298" y="146" width="6" height="32" rx="2" />
-                                <rect x="330" y="118" width="6" height="60" rx="2" />
-                                <rect x="362" y="126" width="6" height="52" rx="2" />
-                                <rect x="394" y="104" width="6" height="74" rx="2" />
-                                <rect x="424" y="136" width="6" height="42" rx="2" />
-                                <rect x="454" y="148" width="6" height="30" rx="2" />
-                                <rect x="488" y="158" width="6" height="20" rx="2" />
-                                <rect x="524" y="140" width="6" height="38" rx="2" />
-                            </g>
-
+                            <line x1="30" y1="86" x2="530" y2="86" stroke="var(--text-muted)" stroke-opacity="0.4" stroke-dasharray="3 3" stroke-width="1" />
+                            <!-- Form (SB) shaded area -->
+                            <path d="M30,90 L86,94 L142,100 L198,82 L254,104 L310,80 L366,92 L422,100 L478,76 L530,78 L530,86 L30,86 Z" fill="#16a34a" fill-opacity="0.16" />
+                            <path d="M30,90 L86,94 L142,100 L198,82 L254,104 L310,80 L366,92 L422,100 L478,76 L530,78" fill="none" stroke="#16a34a" stroke-width="1.5" stroke-linejoin="round" />
                             <!-- LTS (Fitness) -->
-                            <path d="M36,108 Q120,98 206,84 T376,62 T546,56" fill="none" stroke="#3b82f6" stroke-width="2.4" stroke-linecap="round" />
-
+                            <path d="M30,68 Q140,60 250,48 T470,34 L530,31" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" />
                             <!-- STS (Fatigue) -->
-                            <path d="M36,112 L90,94 L144,78 L196,86 L248,54 L298,74 L350,52 L404,38 L458,64 L506,74 L546,66" fill="none" stroke="#ec4899" stroke-width="2" stroke-linejoin="round" />
-
-                            <!-- SB (Form) -->
-                            <path d="M36,144 L90,148 L144,154 L196,138 L248,158 L298,136 L350,148 L404,156 L458,134 L506,124 L546,128" fill="none" stroke="#16a34a" stroke-width="2" stroke-linejoin="round" />
+                            <path d="M30,72 L86,58 L142,46 L198,54 L254,30 L310,44 L366,28 L422,18 L478,38 L530,36" fill="none" stroke="#ec4899" stroke-width="1.8" stroke-linejoin="round" />
+                            <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">
+                                <text x="24" y="19" text-anchor="end">90</text>
+                                <text x="24" y="51" text-anchor="end">60</text>
+                                <text x="24" y="83" text-anchor="end">30</text>
+                                <text x="536" y="48">+20</text>
+                                <text x="536" y="89">0</text>
+                                <text x="536" y="110">-20</text>
+                            </g>
                         </svg>
-                        <div class="console-kpis">
+                        <div class="pmc-divider">
+                            <span>Daily Training Dose &amp; Intensity</span>
+                            <span style="display: inline-flex; gap: 10px;">
+                                <span class="legend-item"><span class="legend-swatch" style="background: var(--m-stress); height: 6px; width: 6px;"></span>BikeScore</span>
+                                <span class="legend-item"><span class="legend-swatch" style="background: #ea580c; border-radius: 99px; height: 6px; width: 6px;"></span>RI</span>
+                            </span>
+                        </div>
+                        <svg class="console-svg" viewBox="0 0 560 76" role="img" aria-label="PMC daily impulse sub-lane with BikeScore bars and Relative Intensity RI line">
+                            <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="0.9">
+                                <line x1="30" y1="12" x2="530" y2="12" />
+                                <line x1="30" y1="36" x2="530" y2="36" />
+                                <line x1="30" y1="58" x2="530" y2="58" />
+                            </g>
+                            <!-- 1.00 RI Threshold dashed line -->
+                            <line x1="30" y1="22" x2="530" y2="22" stroke="#ea580c" stroke-opacity="0.45" stroke-dasharray="3 3" stroke-width="1" />
+                            <!-- BikeScore Dose bars -->
+                            <g fill="#7c3aed" fill-opacity="0.72">
+                                <rect x="44" y="34" width="10" height="24" rx="2" />
+                                <rect x="80" y="24" width="10" height="34" rx="2" />
+                                <rect x="116" y="40" width="10" height="18" rx="2" />
+                                <rect x="152" y="18" width="10" height="40" rx="2" />
+                                <rect x="188" y="30" width="10" height="28" rx="2" />
+                                <rect x="224" y="16" width="10" height="42" rx="2" />
+                                <rect x="260" y="28" width="10" height="30" rx="2" />
+                                <rect x="296" y="14" width="10" height="44" rx="2" />
+                                <rect x="332" y="36" width="10" height="22" rx="2" />
+                                <rect x="368" y="20" width="10" height="38" rx="2" />
+                                <rect x="404" y="12" width="10" height="46" rx="2" />
+                                <rect x="440" y="32" width="10" height="26" rx="2" />
+                                <rect x="476" y="42" width="10" height="16" rx="2" />
+                                <rect x="512" y="28" width="10" height="30" rx="2" />
+                            </g>
+                            <!-- Relative Intensity (RI) dashed line & dots -->
+                            <path d="M49,38 L85,31 L121,42 L157,24 L193,34 L229,26 L265,33 L301,20 L337,39 L373,27 L409,19 L445,35 L481,43 L517,30" fill="none" stroke="#ea580c" stroke-width="1.4" stroke-dasharray="2 2" />
+                            <g fill="#ea580c">
+                                <circle cx="49" cy="38" r="2.6" />
+                                <circle cx="85" cy="31" r="2.6" />
+                                <circle cx="121" cy="42" r="2.6" />
+                                <circle cx="157" cy="24" r="2.6" />
+                                <circle cx="193" cy="34" r="2.6" />
+                                <circle cx="229" cy="26" r="2.6" />
+                                <circle cx="265" cy="33" r="2.6" />
+                                <circle cx="301" cy="20" r="2.6" />
+                                <circle cx="337" cy="39" r="2.6" />
+                                <circle cx="373" cy="27" r="2.6" />
+                                <circle cx="409" cy="19" r="2.6" />
+                                <circle cx="445" cy="35" r="2.6" />
+                                <circle cx="481" cy="43" r="2.6" />
+                                <circle cx="517" cy="30" r="2.6" />
+                            </g>
+                            <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">
+                                <text x="24" y="15" text-anchor="end">120</text>
+                                <text x="24" y="58" text-anchor="end">0</text>
+                                <text x="536" y="25">1.0</text>
+                                <text x="536" y="58">0.5</text>
+                                <text x="30" y="72">OCT</text>
+                                <text x="200" y="72" text-anchor="middle">NOV</text>
+                                <text x="370" y="72" text-anchor="middle">DEC</text>
+                                <text x="530" y="72" text-anchor="end">TODAY</text>
+                            </g>
+                        </svg>
+                        <div class="console-kpis console-kpis-5">
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: var(--m-lts);">Fitness LTS</span>
-                                <span class="kpi-value">68.4<span class="kpi-unit">PTS</span></span>
+                                <span class="kpi-label" style="color: var(--m-stress);">BikeScore</span>
+                                <span class="kpi-value">84</span>
                             </div>
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: var(--m-sts);">Fatigue STS</span>
-                                <span class="kpi-value">61.2<span class="kpi-unit">PTS</span></span>
+                                <span class="kpi-label" style="color: #ea580c;">RI</span>
+                                <span class="kpi-value">0.88</span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-lts);">Fitness</span>
+                                <span class="kpi-value">68</span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-sts);">Fatigue</span>
+                                <span class="kpi-value">61</span>
                             </div>
                             <div class="kpi-cell">
                                 <span class="kpi-label" style="color: var(--m-sb);">Form SB</span>
-                                <span class="kpi-value">+7.2<span class="kpi-unit">PTS</span></span>
-                            </div>
-                            <div class="kpi-cell">
-                                <span class="kpi-label" style="color: var(--m-vrs);">Readiness</span>
-                                <span class="kpi-value">82<span class="kpi-unit">VRS</span></span>
+                                <span class="kpi-value">+7</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Panel 3: Cycling Dynamics -->
+                    <!-- Panel 3: Cycling Dynamics (Real PedalClock Dials + Separate L/R PCO & Seated/Standing) -->
                     <div class="console-panel" id="panel-dynamics" role="tabpanel" aria-labelledby="tab-dynamics">
                         <div class="chart-legend">
                             <span class="legend-item"><span class="legend-swatch" style="background: var(--m-left-pedal);"></span>Left PP</span>
                             <span class="legend-item"><span class="legend-swatch" style="background: var(--m-right-pedal);"></span>Right PP</span>
-                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-peak-pp);"></span>Peak Phase</span>
-                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-pco-left);"></span>PCO (MM)</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-peak-pp);"></span>Peak Torque</span>
                         </div>
                         <div class="dynamics-grid">
                             <!-- Left Crank Dial -->
                             <div class="dial-card">
                                 <svg width="166" height="166" viewBox="0 0 180 180" role="img" aria-label="Left crank power phase dial">
                                     <circle cx="90" cy="90" r="64" fill="none" stroke="var(--grid-line)" stroke-width="14" />
-                                    <!-- Left Power Phase ~12 deg to 206 deg -->
+                                    <!-- Left Power Phase 12 deg to 206 deg (194 deg sweep, large-arc=1) -->
                                     <path d="M103.3,27.4 A64,64 0 1,1 61.9,147.5" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" />
-                                    <!-- Peak Power Phase ~64 deg to 116 deg -->
-                                    <path d="M147.5,61.9 A64,64 0 0,1 147.5,118.1" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round" />
-                                    <!-- Cardinal ticks -->
-                                    <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">
-                                        <text x="90" y="13">0°</text>
-                                        <text x="170" y="93">90°</text>
-                                        <text x="90" y="174">180°</text>
-                                        <text x="12" y="93">270°</text>
+                                    <!-- Peak Power Phase 64 deg to 116 deg -->
+                                    <path d="M147.5,61.9 A64,64 0 0,1 147.5,118.1" fill="none" stroke="#fbbf24" stroke-width="8" stroke-linecap="round" />
+                                    <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5" text-anchor="middle">
+                                        <text x="90" y="13">12 (TDC 0°)</text>
+                                        <text x="169" y="93">3</text>
+                                        <text x="90" y="174">6 (BDC 180°)</text>
+                                        <text x="11" y="93">9</text>
                                     </g>
                                     <text x="90" y="84" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono, monospace" font-size="22" font-weight="600">49%</text>
-                                    <text x="90" y="102" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">LEFT · 12°–206°</text>
-                                    <text x="90" y="116" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">PCO +1.4 MM</text>
+                                    <text x="90" y="101" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">LEFT BALANCE</text>
+                                    <text x="90" y="116" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">ARC SPAN: 194°</text>
                                 </svg>
-                                <span class="dial-meta">Peak 64°–116° · TE 78%</span>
+                                <span class="dial-meta">Drive 12°–206° · Peak 64°–116°</span>
                             </div>
                             <!-- Right Crank Dial -->
                             <div class="dial-card">
                                 <svg width="166" height="166" viewBox="0 0 180 180" role="img" aria-label="Right crank power phase dial">
                                     <circle cx="90" cy="90" r="64" fill="none" stroke="var(--grid-line)" stroke-width="14" />
-                                    <!-- Right Power Phase ~15 deg to 212 deg -->
+                                    <!-- Right Power Phase 15 deg to 212 deg (197 deg sweep, large-arc=1) -->
                                     <path d="M106.6,28.2 A64,64 0 1,1 56.1,144.3" fill="none" stroke="#fb7185" stroke-width="14" stroke-linecap="round" />
-                                    <!-- Peak Power Phase ~66 deg to 120 deg -->
-                                    <path d="M148.5,64.0 A64,64 0 0,1 145.4,122.0" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round" />
-                                    <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">
-                                        <text x="90" y="13">0°</text>
-                                        <text x="170" y="93">90°</text>
-                                        <text x="90" y="174">180°</text>
-                                        <text x="12" y="93">270°</text>
+                                    <!-- Peak Power Phase 66 deg to 120 deg -->
+                                    <path d="M148.5,64.0 A64,64 0 0,1 145.4,122.0" fill="none" stroke="#fbbf24" stroke-width="8" stroke-linecap="round" />
+                                    <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5" text-anchor="middle">
+                                        <text x="90" y="13">12 (TDC 0°)</text>
+                                        <text x="169" y="93">3</text>
+                                        <text x="90" y="174">6 (BDC 180°)</text>
+                                        <text x="11" y="93">9</text>
                                     </g>
                                     <text x="90" y="84" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono, monospace" font-size="22" font-weight="600">51%</text>
-                                    <text x="90" y="102" text-anchor="middle" fill="#fb7185" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">RIGHT · 15°–212°</text>
-                                    <text x="90" y="116" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">PCO -0.8 MM</text>
+                                    <text x="90" y="101" text-anchor="middle" fill="#fb7185" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">RIGHT BALANCE</text>
+                                    <text x="90" y="116" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">ARC SPAN: 197°</text>
                                 </svg>
-                                <span class="dial-meta">Peak 66°–120° · PS 23%</span>
+                                <span class="dial-meta">Drive 15°–212° · Peak 66°–120°</span>
                             </div>
                         </div>
                         <div class="console-kpis">
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: #c026d3;">L/R Balance</span>
-                                <span class="kpi-value">49/51<span class="kpi-unit">%</span></span>
+                                <span class="kpi-label" style="color: var(--m-pco-left);">PCO Left</span>
+                                <span class="kpi-value">+1.4<span class="kpi-unit">MM</span></span>
                             </div>
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: var(--m-pco-left);">PCO Avg</span>
-                                <span class="kpi-value">+0.3<span class="kpi-unit">MM</span></span>
+                                <span class="kpi-label" style="color: #0d9488;">PCO Right</span>
+                                <span class="kpi-value">-0.8<span class="kpi-unit">MM</span></span>
                             </div>
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: #65a30d;">Torque Eff</span>
-                                <span class="kpi-value">78<span class="kpi-unit">%</span></span>
+                                <span class="kpi-label" style="color: #94a3b8;">Seated</span>
+                                <span class="kpi-value">56<span class="kpi-unit">MIN</span></span>
                             </div>
                             <div class="kpi-cell">
-                                <span class="kpi-label" style="color: #8b5cf6;">Smoothness</span>
-                                <span class="kpi-value">23<span class="kpi-unit">%</span></span>
+                                <span class="kpi-label" style="color: #e85d04;">Standing</span>
+                                <span class="kpi-value">8<span class="kpi-unit">MIN</span></span>
                             </div>
                         </div>
                     </div>
@@ -1637,29 +1812,29 @@
                         <div class="bento-copy">
                             <span class="bento-index">01. Readiness &amp; Recovery</span>
                             <h3>Morning Briefing, VRS &amp; ACWR Guardrails</h3>
-                            <p>Deterministic, 100% offline synthesis of overnight Sleep Score, 7-day HRV baselines, Resting Heart Rate, Banister Form (SB), Acute:Chronic Workload Ratio (ACWR), and trailing 7-day zone polarization—with one-click handoff into Velo Coach and a dual-axis VRS vs. Form (SB) overlay.</p>
+                            <p>Deterministic, 100% offline synthesis of overnight Sleep Score, 7-day HRV baselines, Resting Heart Rate, Banister Form (SB), Acute:Chronic Workload Ratio (ACWR), 7-day load, and trailing 7D zone polarization—with one-click handoff into Velo Coach and a dual-axis VRS vs. Form (SB) overlay.</p>
                         </div>
                         <div class="briefing-visual" aria-label="Illustrated Morning Briefing readout">
                             <div class="briefing-row">
                                 <div class="briefing-metric">
                                     <span class="lbl" style="color: var(--m-vrs);">Readiness</span>
                                     <span class="val tabular">82 / 100</span>
-                                    <span class="sub">VRS · Ready</span>
+                                    <span class="sub">VRS · Green Light</span>
                                 </div>
                                 <div class="briefing-metric">
-                                    <span class="lbl" style="color: var(--m-sleep);">Sleep</span>
-                                    <span class="val tabular">8H 04M</span>
-                                    <span class="sub">Score 86 · RHR 47</span>
+                                    <span class="lbl" style="color: var(--m-sleep);">Overnight Sleep</span>
+                                    <span class="val tabular">86 · 8H 04M</span>
+                                    <span class="sub">RHR 47 BPM</span>
                                 </div>
                                 <div class="briefing-metric">
-                                    <span class="lbl" style="color: var(--m-hrv);">HRV RMSSD</span>
+                                    <span class="lbl" style="color: var(--m-hrv);">Overnight HRV</span>
                                     <span class="val tabular">64 MS</span>
                                     <span class="sub">Within 7D baseline</span>
                                 </div>
                                 <div class="briefing-metric">
-                                    <span class="lbl" style="color: var(--m-sb);">ACWR</span>
-                                    <span class="val tabular">1.12</span>
-                                    <span class="sub">Nominal (&le; 1.35)</span>
+                                    <span class="lbl" style="color: var(--m-sb);">Form (SB) &amp; ACWR</span>
+                                    <span class="val tabular">+7.2</span>
+                                    <span class="sub">ACWR 1.12 (Nominal)</span>
                                 </div>
                             </div>
                             <div>
@@ -1682,7 +1857,7 @@
                         <div class="bento-copy">
                             <span class="bento-index">02. Biomechanics &amp; Climbing</span>
                             <h3>Quadrant Analysis &amp; Climb VAM</h3>
-                            <p>Separates power into effective crank torque (N·M) and cadence (RPM) around CP force crosshairs, paired with automatic sustained climb detection reporting VAM (M/H), gradient, and W/KG.</p>
+                            <p>Two focused tabs inside one card: Torque-Cadence Quadrant plots effective crank torque (N·M) vs. cadence (RPM) around CP force crosshairs, while Climb VAM detects sustained ascents reporting VAM (M/H), gradient, and W/KG.</p>
                         </div>
                         <div class="briefing-visual" style="padding: 14px;">
                             <svg class="console-svg" viewBox="0 0 320 176" role="img" aria-label="Torque versus cadence quadrant scatter plot">
@@ -1694,15 +1869,15 @@
                                 <!-- Axes -->
                                 <line x1="30" y1="84" x2="304" y2="84" stroke="var(--border-strong)" stroke-dasharray="4 3" />
                                 <line x1="160" y1="12" x2="160" y2="156" stroke="var(--border-strong)" stroke-dasharray="4 3" />
-                                <!-- Labels -->
-                                <g font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">
-                                    <text x="296" y="26" text-anchor="end" fill="#f43f5e">Q1 SPRINT</text>
-                                    <text x="38" y="26" fill="#5b21b6">Q2 CLIMB</text>
-                                    <text x="38" y="148" fill="#64748b">Q3 EASY</text>
-                                    <text x="296" y="148" text-anchor="end" fill="#15803d">Q4 SPIN</text>
+                                <!-- Exact Quadrant labels matching SessionBiomechanicsCard.tsx -->
+                                <g font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="600">
+                                    <text x="296" y="26" text-anchor="end" fill="#f43f5e">Q1 SPRINT / SURGE</text>
+                                    <text x="38" y="26" fill="#5b21b6">Q2 CLIMB / FORCE</text>
+                                    <text x="38" y="148" fill="#64748b">Q3 RECOVERY</text>
+                                    <text x="296" y="148" text-anchor="end" fill="#15803d">Q4 TEMPO SPIN</text>
                                 </g>
                                 <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">
-                                    <text x="160" y="170" text-anchor="middle">85 RPM REF</text>
+                                    <text x="160" y="170" text-anchor="middle">85 RPM REF · CP FORCE CROSSHAIR</text>
                                 </g>
                                 <!-- Sample clustered dots -->
                                 <g fill-opacity="0.82">
@@ -1729,7 +1904,7 @@
                                 </g>
                             </svg>
                             <div class="polar-labels">
-                                <span style="color: var(--m-vam); font-weight: 600;">Climb VAM 1,140 M/H</span>
+                                <span style="color: var(--m-vam); font-weight: 600;">Climb VAM Tab · 1,140 M/H</span>
                                 <span>7.4% AVG · 4.6 W/KG</span>
                             </div>
                         </div>
@@ -1740,68 +1915,93 @@
                         <div class="bento-copy">
                             <span class="bento-index">03. Trends &amp; Precision Zoom</span>
                             <h3>Time-in-Zone, EF &amp; Interval Slices</h3>
-                            <p>Drag across any telemetry lane to inspect nested interval slices. Track longitudinal Efficiency Factor (EF), Pw:HR / Pa:HR decoupling, Seasonal Peak Power (1M/5M/20M/CP), and multisport Time-in-Zone—defaulting to HR zones so strength sessions count too.</p>
+                            <p>Drag across any Metric Analysis lane to inspect nested interval slices. Track Efficiency Factor (EF), Pw:HR / Pa:HR decoupling, Seasonal Peak Power (1M/5M/20M/CP), and individual-zone Time-in-Zone (Power Z1–Z7, HR Z1–Z5, Pace Z1–Z5), defaulting to HR in multi-sport scope.</p>
                         </div>
                         <div class="briefing-visual" style="padding: 14px;">
-                            <svg class="console-svg" viewBox="0 0 320 156" role="img" aria-label="9-week stacked multisport Time-in-Zone bar chart">
+                            <div class="tiz-legend" aria-hidden="true">
+                                <span><i class="tiz-dot" style="background: #94a3b8;"></i>Z1</span>
+                                <span><i class="tiz-dot" style="background: #22c55e;"></i>Z2</span>
+                                <span><i class="tiz-dot" style="background: #eab308;"></i>Z3</span>
+                                <span><i class="tiz-dot" style="background: #f97316;"></i>Z4</span>
+                                <span><i class="tiz-dot" style="background: #ef4444;"></i>Z5</span>
+                            </div>
+                            <svg class="console-svg" viewBox="0 0 320 144" role="img" aria-label="9-week stacked HR zone distribution bar chart showing Z1 through Z5">
                                 <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="1">
-                                    <line x1="26" y1="20" x2="308" y2="20" />
-                                    <line x1="26" y1="60" x2="308" y2="60" />
-                                    <line x1="26" y1="100" x2="308" y2="100" />
-                                    <line x1="26" y1="136" x2="308" y2="136" />
+                                    <line x1="26" y1="14" x2="308" y2="14" />
+                                    <line x1="26" y1="50" x2="308" y2="50" />
+                                    <line x1="26" y1="86" x2="308" y2="86" />
+                                    <line x1="26" y1="122" x2="308" y2="122" />
                                 </g>
                                 <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">
-                                    <text x="20" y="23" text-anchor="end">12H</text>
-                                    <text x="20" y="63" text-anchor="end">8H</text>
-                                    <text x="20" y="103" text-anchor="end">4H</text>
-                                    <text x="20" y="139" text-anchor="end">0</text>
-                                    <text x="44" y="151" text-anchor="middle">W1</text>
-                                    <text x="102" y="151" text-anchor="middle">W3</text>
-                                    <text x="160" y="151" text-anchor="middle">W5</text>
-                                    <text x="218" y="151" text-anchor="middle">W7</text>
-                                    <text x="276" y="151" text-anchor="middle">W9</text>
+                                    <text x="20" y="17" text-anchor="end">12H</text>
+                                    <text x="20" y="53" text-anchor="end">8H</text>
+                                    <text x="20" y="89" text-anchor="end">4H</text>
+                                    <text x="20" y="125" text-anchor="end">0</text>
+                                    <text x="44" y="138" text-anchor="middle">W1</text>
+                                    <text x="102" y="138" text-anchor="middle">W3</text>
+                                    <text x="160" y="138" text-anchor="middle">W5</text>
+                                    <text x="218" y="138" text-anchor="middle">W7</text>
+                                    <text x="276" y="138" text-anchor="middle">W9</text>
                                 </g>
-                                <!-- Stacked Bars: Z1-Z2 (#16a34a), Z3-Z4 (#f59e0b), Z5+ (#ef4444) -->
+                                <!-- Exact DEFAULT_HR_ZONES colors: Z1 #94a3b8, Z2 #22c55e, Z3 #eab308, Z4 #f97316, Z5 #ef4444 -->
                                 <g>
                                     <!-- W1 -->
-                                    <rect x="35" y="76" width="18" height="60" fill="#16a34a" rx="1" />
-                                    <rect x="35" y="58" width="18" height="17" fill="#f59e0b" rx="1" />
-                                    <rect x="35" y="50" width="18" height="7" fill="#ef4444" rx="1" />
+                                    <rect x="35" y="106" width="18" height="16" fill="#94a3b8" />
+                                    <rect x="35" y="66" width="18" height="40" fill="#22c55e" />
+                                    <rect x="35" y="56" width="18" height="10" fill="#eab308" />
+                                    <rect x="35" y="48" width="18" height="8" fill="#f97316" />
+                                    <rect x="35" y="42" width="18" height="6" fill="#ef4444" rx="1" />
                                     <!-- W2 -->
-                                    <rect x="64" y="66" width="18" height="70" fill="#16a34a" rx="1" />
-                                    <rect x="64" y="48" width="18" height="17" fill="#f59e0b" rx="1" />
-                                    <rect x="64" y="39" width="18" height="8" fill="#ef4444" rx="1" />
+                                    <rect x="64" y="102" width="18" height="20" fill="#94a3b8" />
+                                    <rect x="64" y="56" width="18" height="46" fill="#22c55e" />
+                                    <rect x="64" y="46" width="18" height="10" fill="#eab308" />
+                                    <rect x="64" y="37" width="18" height="9" fill="#f97316" />
+                                    <rect x="64" y="31" width="18" height="6" fill="#ef4444" rx="1" />
                                     <!-- W3 -->
-                                    <rect x="93" y="56" width="18" height="80" fill="#16a34a" rx="1" />
-                                    <rect x="93" y="38" width="18" height="17" fill="#f59e0b" rx="1" />
-                                    <rect x="93" y="28" width="18" height="9" fill="#ef4444" rx="1" />
+                                    <rect x="93" y="98" width="18" height="24" fill="#94a3b8" />
+                                    <rect x="93" y="48" width="18" height="50" fill="#22c55e" />
+                                    <rect x="93" y="37" width="18" height="11" fill="#eab308" />
+                                    <rect x="93" y="28" width="18" height="9" fill="#f97316" />
+                                    <rect x="93" y="21" width="18" height="7" fill="#ef4444" rx="1" />
                                     <!-- W4 Deload -->
-                                    <rect x="122" y="88" width="18" height="48" fill="#16a34a" rx="1" />
-                                    <rect x="122" y="78" width="18" height="9" fill="#f59e0b" rx="1" />
+                                    <rect x="122" y="106" width="18" height="16" fill="#94a3b8" />
+                                    <rect x="122" y="76" width="18" height="30" fill="#22c55e" />
+                                    <rect x="122" y="69" width="18" height="7" fill="#eab308" />
+                                    <rect x="122" y="65" width="18" height="4" fill="#f97316" rx="1" />
                                     <!-- W5 -->
-                                    <rect x="151" y="62" width="18" height="74" fill="#16a34a" rx="1" />
-                                    <rect x="151" y="44" width="18" height="17" fill="#f59e0b" rx="1" />
-                                    <rect x="151" y="34" width="18" height="9" fill="#ef4444" rx="1" />
+                                    <rect x="151" y="102" width="18" height="20" fill="#94a3b8" />
+                                    <rect x="151" y="54" width="18" height="48" fill="#22c55e" />
+                                    <rect x="151" y="43" width="18" height="11" fill="#eab308" />
+                                    <rect x="151" y="34" width="18" height="9" fill="#f97316" />
+                                    <rect x="151" y="27" width="18" height="7" fill="#ef4444" rx="1" />
                                     <!-- W6 -->
-                                    <rect x="180" y="54" width="18" height="82" fill="#16a34a" rx="1" />
-                                    <rect x="180" y="36" width="18" height="17" fill="#f59e0b" rx="1" />
-                                    <rect x="180" y="24" width="18" height="11" fill="#ef4444" rx="1" />
+                                    <rect x="180" y="98" width="18" height="24" fill="#94a3b8" />
+                                    <rect x="180" y="46" width="18" height="52" fill="#22c55e" />
+                                    <rect x="180" y="36" width="18" height="10" fill="#eab308" />
+                                    <rect x="180" y="26" width="18" height="10" fill="#f97316" />
+                                    <rect x="180" y="18" width="18" height="8" fill="#ef4444" rx="1" />
                                     <!-- W7 -->
-                                    <rect x="209" y="58" width="18" height="78" fill="#16a34a" rx="1" />
-                                    <rect x="209" y="42" width="18" height="15" fill="#f59e0b" rx="1" />
-                                    <rect x="209" y="30" width="18" height="11" fill="#ef4444" rx="1" />
+                                    <rect x="209" y="100" width="18" height="22" fill="#94a3b8" />
+                                    <rect x="209" y="50" width="18" height="50" fill="#22c55e" />
+                                    <rect x="209" y="40" width="18" height="10" fill="#eab308" />
+                                    <rect x="209" y="31" width="18" height="9" fill="#f97316" />
+                                    <rect x="209" y="23" width="18" height="8" fill="#ef4444" rx="1" />
                                     <!-- W8 Deload -->
-                                    <rect x="238" y="84" width="18" height="52" fill="#16a34a" rx="1" />
-                                    <rect x="238" y="72" width="18" height="11" fill="#f59e0b" rx="1" />
-                                    <rect x="238" y="66" width="18" height="5" fill="#ef4444" rx="1" />
+                                    <rect x="238" y="105" width="18" height="17" fill="#94a3b8" />
+                                    <rect x="238" y="72" width="18" height="33" fill="#22c55e" />
+                                    <rect x="238" y="64" width="18" height="8" fill="#eab308" />
+                                    <rect x="238" y="59" width="18" height="5" fill="#f97316" />
+                                    <rect x="238" y="55" width="18" height="4" fill="#ef4444" rx="1" />
                                     <!-- W9 -->
-                                    <rect x="267" y="60" width="18" height="76" fill="#16a34a" rx="1" />
-                                    <rect x="267" y="44" width="18" height="15" fill="#f59e0b" rx="1" />
-                                    <rect x="267" y="34" width="18" height="9" fill="#ef4444" rx="1" />
+                                    <rect x="267" y="102" width="18" height="20" fill="#94a3b8" />
+                                    <rect x="267" y="52" width="18" height="50" fill="#22c55e" />
+                                    <rect x="267" y="42" width="18" height="10" fill="#eab308" />
+                                    <rect x="267" y="33" width="18" height="9" fill="#f97316" />
+                                    <rect x="267" y="26" width="18" height="7" fill="#ef4444" rx="1" />
                                 </g>
                             </svg>
                             <div class="polar-labels">
-                                <span>Multisport HR Default</span>
+                                <span>Power / HR / Pace Channels</span>
                                 <span>Hours or % Share</span>
                             </div>
                         </div>
