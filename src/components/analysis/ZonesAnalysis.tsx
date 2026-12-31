@@ -95,7 +95,7 @@ export const ZonesAnalysis: React.FC<ZonesAnalysisProps> = ({
                   }
                 >
                   {hasPrimary && (
-                    <div className={cn('space-y-6', isFullscreen && 'flex flex-col justify-center')}>
+                    <div className="space-y-6">
                       <h4 className={cn('font-bold uppercase tracking-widest text-app-muted', isFullscreen ? 'text-xs' : 'text-[10px]')}>{primaryTitle}</h4>
                       <div className={isFullscreen ? 'space-y-5' : 'space-y-3'}>
                         {primaryZones!.map((z) => (
@@ -119,7 +119,7 @@ export const ZonesAnalysis: React.FC<ZonesAnalysisProps> = ({
                     </div>
                   )}
 
-                  <div className={cn('space-y-6', isFullscreen && 'flex flex-col justify-center')}>
+                  <div className="space-y-6">
                     <h4 className={cn('font-bold uppercase tracking-widest text-app-muted', isFullscreen ? 'text-xs' : 'text-[10px]')}>Heart Rate Zones</h4>
                     {hasHR ? (
                       <div className={isFullscreen ? 'space-y-5' : 'space-y-3'}>
