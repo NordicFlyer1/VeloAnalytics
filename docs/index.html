@@ -1,375 +1,2217 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="Vj588A8TBkPvHo-DWXXGjmuMVA3oWrHVLxUMUcuCmtA" />
-    <title>VeloAnalytics | High-Performance Multisport & Cycling Analytics</title>
-    <meta name="description" content="A standalone, local-first engine for high-resolution .FIT file analysis, physiological modeling, XC skiing, strength tracking, and AI-powered performance coaching.">
+    <title>VeloAnalytics | Local-First Multisport &amp; Cycling Analytics</title>
+    <meta name="description" content="Local-first, source-available multisport and cycling telemetry analytics for .FIT files, W' Balance, open-science training load, Morning Briefing, Cycling Dynamics, XC skiing, strength tracking, and private AI coaching." />
     <link rel="canonical" href="https://nordicflyer1.github.io/VeloAnalytics/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="VeloAnalytics" />
-    <meta property="og:title" content="VeloAnalytics | High-Performance Multisport & Cycling Analytics" />
-    <meta property="og:description" content="A standalone, local-first engine for high-resolution .FIT file analysis, physiological modeling, XC skiing, strength tracking, and AI-powered performance coaching." />
+    <meta property="og:title" content="VeloAnalytics | Local-First Multisport &amp; Cycling Analytics" />
+    <meta property="og:description" content="High-resolution .FIT analysis, open-science multisport training load, Morning Briefing, Cycling Dynamics, and private AI coaching on macOS, Windows, Linux (x64 &amp; ARM64), and Web." />
     <meta property="og:url" content="https://nordicflyer1.github.io/VeloAnalytics/" />
-    <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;600&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="VeloAnalytics | Local-First Multisport &amp; Cycling Analytics" />
+    <meta name="twitter:description" content="Local-first multisport &amp; cycling performance modeling for macOS, Windows, Linux (x64 &amp; ARM64), and Web." />
+    <meta name="theme-color" content="#0a0a0a" id="meta-theme-color" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f97316'/%3E%3Cpath d='M8 21l4.5-9L16 17l3.5-6L24 21' fill='none' stroke='%230a0a0a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+    <!-- Prevent theme flash before first paint -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('velo_site_theme');
+                var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+                document.documentElement.setAttribute('data-theme', theme);
+                var meta = document.getElementById('meta-theme-color');
+                if (meta) meta.setAttribute('content', theme === 'light' ? '#f8f9fa' : '#0a0a0a');
+            } catch (e) {}
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
     <style>
-        @theme {
-          --font-display: "Anton", sans-serif;
-          --font-sans: "Inter", sans-serif;
-          --font-mono: "JetBrains Mono", monospace;
-          --font-serif: "Playfair Display", serif;
-          --color-orange-500: #f97316;
-          --color-app-bg: #0a0a0a;
+        /* Design tokens aligned with VeloAnalytics AGENTS.md */
+        :root {
+            --bg: #0a0a0a;
+            --bg-subtle: #111111;
+            --surface: #141414;
+            --surface-elevated: #191919;
+            --surface-hover: #1e1e1e;
+            --nav-bg: rgba(10, 10, 10, 0.88);
+            --border: rgba(255, 255, 255, 0.10);
+            --border-strong: rgba(255, 255, 255, 0.18);
+            --grid-line: rgba(255, 255, 255, 0.08);
+            --text: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --text-muted: #787882;
+            --accent: #f97316;
+            --accent-hover: #fb923c;
+            --accent-soft: rgba(249, 115, 22, 0.12);
+            --accent-contrast: #0a0a0a;
+            --shadow-frame: 0 24px 60px rgba(0, 0, 0, 0.45);
+            --nav-height: 68px;
+
+            /* Canonical METRIC_COLORS from src/constants/metricColors.ts */
+            --m-power: #f97316;
+            --m-wbal: #a855f7;
+            --m-hr: #ef4444;
+            --m-cadence: #22c55e;
+            --m-speed: #06b6d4;
+            --m-pace: #2563eb;
+            --m-altitude: #f59e0b;
+            --m-ef: #be185d;
+            --m-decoupling: #a21caf;
+            --m-left-pedal: #38bdf8;
+            --m-right-pedal: #fb7185;
+            --m-peak-pp: #fbbf24;
+            --m-pco-left: #14b8a6;
+            --m-stress: #7c3aed;
+            --m-lts: #3b82f6;
+            --m-sts: #ec4899;
+            --m-sb: #16a34a;
+            --m-tonnage: #b45309;
+            --m-hrv: #6366f1;
+            --m-sleep: #4f46e5;
+            --m-vrs: #ca8a04;
+            --m-cp: #0277bd;
+            --m-vam: #c85a17;
+            --m-q1: #f43f5e;
+            --m-q2: #5b21b6;
+            --m-q3: #475569;
+            --m-q4: #15803d;
+
+            --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+            --radius-sm: 10px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --radius-pill: 9999px;
         }
 
-        :root {
-            --orange: #f97316;
-            --bg: #0a0a0a;
-            --card: rgba(255, 255, 255, 0.05);
-            --border: rgba(255, 255, 255, 0.1);
+        [data-theme="light"] {
+            --bg: #f8f9fa;
+            --bg-subtle: #f1f3f5;
+            --surface: #ffffff;
+            --surface-elevated: #ffffff;
+            --surface-hover: #f8fafc;
+            --nav-bg: rgba(248, 249, 250, 0.90);
+            --border: rgba(15, 23, 42, 0.10);
+            --border-strong: rgba(15, 23, 42, 0.20);
+            --grid-line: rgba(15, 23, 42, 0.08);
+            --text: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --accent-soft: rgba(249, 115, 22, 0.11);
+            --accent-contrast: #0a0a0a;
+            --shadow-frame: 0 20px 50px rgba(15, 23, 42, 0.08);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: calc(var(--nav-height) + 24px);
+            -webkit-text-size-adjust: 100%;
         }
 
         body {
+            margin: 0;
             background-color: var(--bg);
-            color: white;
-            font-family: var(--font-sans);
-            overflow-x: hidden;
+            color: var(--text);
+            font-family: var(--font-body);
+            font-size: 16px;
+            line-height: 1.6;
+            overflow-x: clip;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
 
-        .hero-title {
+        [data-theme="dark"] body {
+            letter-spacing: 0.005em;
+        }
+
+        ::selection {
+            background-color: var(--accent);
+            color: var(--accent-contrast);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        button {
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .skip-link {
+            position: absolute;
+            top: -100px;
+            left: 16px;
+            z-index: 200;
+            background: var(--accent);
+            color: var(--accent-contrast);
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
             font-family: var(--font-display);
-            line-height: 0.85;
-            letter-spacing: -0.02em;
+            font-weight: 700;
+            font-size: 13px;
         }
 
-        .glass {
-            background: var(--card);
-            backdrop-filter: blur(12px);
+        .skip-link:focus {
+            top: 12px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Typography */
+        h1, h2, h3, h4 {
+            margin: 0;
+            font-family: var(--font-display);
+            text-wrap: balance;
+            letter-spacing: -0.025em;
+            line-height: 1.12;
+        }
+
+        p {
+            margin: 0;
+        }
+
+        .kicker {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 12px;
+        }
+
+        .mono {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tabular {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Fixed 3-zone header — zero mix-blend, zero shrinking jumps */
+        .site-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            height: var(--nav-height);
+            background-color: var(--nav-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .header-inner {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 32px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: var(--accent);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .nav-links a {
+            white-space: nowrap;
+            flex-shrink: 0;
+            padding: 6px 0;
+            border-bottom: 1px solid transparent;
+            transition: color 0.16s ease, border-color 0.16s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--text);
+            border-bottom-color: var(--accent);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-pill);
             border: 1px solid var(--border);
+            background: var(--surface);
+            display: grid;
+            place-items: center;
+            color: var(--text-secondary);
+            transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+            flex-shrink: 0;
         }
 
-        .no-scrollbar::-webkit-scrollbar {
+        .icon-btn:hover {
+            color: var(--text);
+            border-color: var(--border-strong);
+            background: var(--surface-hover);
+        }
+
+        .theme-icon-sun { display: block; }
+        .theme-icon-moon { display: none; }
+        [data-theme="light"] .theme-icon-sun { display: none; }
+        [data-theme="light"] .theme-icon-moon { display: block; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 10px 20px;
+            border-radius: var(--radius-pill);
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+            flex-shrink: 0;
+            border: 1px solid transparent;
+            transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: var(--accent-contrast);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--surface);
+            border-color: var(--border);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-strong);
+            background-color: var(--surface-hover);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        .btn-ghost:hover {
+            color: var(--text);
+        }
+
+        .btn-sm {
+            min-height: 38px;
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        .mobile-menu-btn {
             display: none;
         }
 
-        @keyframes slamIn {
-            0% { transform: scale(1.2) translateY(40px); opacity: 0; }
-            100% { transform: scale(1) translateY(0); opacity: 1; }
+        .mobile-drawer {
+            display: none;
+            position: fixed;
+            top: var(--nav-height);
+            left: 0;
+            right: 0;
+            z-index: 99;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px 24px;
+            box-shadow: var(--shadow-frame);
         }
 
-        .animate-slam {
-            animation: slamIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        .mobile-drawer.open {
+            display: block;
         }
 
+        .mobile-drawer nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 16px;
+        }
+
+        .mobile-drawer nav a {
+            padding: 12px 4px;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .mobile-drawer nav a:last-child {
+            border-bottom: none;
+        }
+
+        .mobile-drawer nav a:hover {
+            color: var(--accent);
+        }
+
+        /* Hero */
+        .hero {
+            padding: calc(var(--nav-height) + 64px) 0 80px;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.12fr);
+            gap: 48px;
+            align-items: center;
+        }
+
+        .hero-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-width: 560px;
+        }
+
+        .hero-title {
+            font-size: clamp(2.4rem, 4.4vw, 3.85rem);
+            font-weight: 800;
+            letter-spacing: -0.035em;
+            line-height: 1.06;
+        }
+
+        .hero-title span {
+            color: var(--accent);
+        }
+
+        .hero-lead {
+            font-size: 17px;
+            line-height: 1.65;
+            color: var(--text-secondary);
+            max-width: 52ch;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            padding-top: 4px;
+        }
+
+        .hero-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 10px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+
+        .hero-meta .sep {
+            opacity: 0.45;
+        }
+
+        /* Interactive Hero Telemetry Console (Crafted SVG/CSS Visual) */
+        .console-frame {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow-frame);
+        }
+
+        .console-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .console-session {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .console-title {
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .console-sub {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .capsule-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 4px;
+            border-radius: var(--radius-pill);
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            flex-shrink: 0;
+        }
+
+        .capsule-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-display);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            padding: 7px 12px;
+            border-radius: var(--radius-pill);
+            white-space: nowrap;
+            transition: background-color 0.16s ease, color 0.16s ease;
+        }
+
+        .capsule-btn:hover {
+            color: var(--text);
+        }
+
+        .capsule-btn[aria-selected="true"] {
+            background: var(--accent);
+            color: var(--accent-contrast);
+        }
+
+        .console-panel {
+            display: none;
+        }
+
+        .console-panel.active {
+            display: block;
+            animation: panelFade 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes panelFade {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 10px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-swatch {
+            width: 10px;
+            height: 3px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .console-svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .console-kpis {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .kpi-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .kpi-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .kpi-value {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .kpi-unit {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-left: 2px;
+        }
+
+        .dynamics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            align-items: center;
+            padding: 8px 0 4px;
+        }
+
+        .dial-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dial-meta {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* Section spacing */
+        .section {
+            padding: 88px 0;
+            border-top: 1px solid var(--border);
+        }
+
+        .section-alt {
+            background-color: var(--bg-subtle);
+        }
+
+        .section-head {
+            max-width: 680px;
+            margin-bottom: 48px;
+        }
+
+        .section-head h2 {
+            font-size: clamp(1.8rem, 3vw, 2.55rem);
+            font-weight: 800;
+            margin-bottom: 14px;
+        }
+
+        .section-head p {
+            font-size: 16px;
+            color: var(--text-secondary);
+            line-height: 1.65;
+        }
+
+        /* Asymmetric Feature Bento Grid */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .bento-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 24px;
+            transition: border-color 0.18s ease;
+        }
+
+        .bento-card:hover {
+            border-color: var(--border-strong);
+        }
+
+        .span-7 { grid-column: span 7; }
+        .span-5 { grid-column: span 5; }
+        .span-6 { grid-column: span 6; }
+
+        .bento-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .bento-index {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+        }
+
+        .bento-copy h3 {
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .bento-copy p {
+            font-size: 14.5px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            max-width: 58ch;
+        }
+
+        /* Morning Briefing Mini Visual */
+        .briefing-visual {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 18px;
+            border-radius: var(--radius-md);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+        }
+
+        .briefing-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .briefing-metric {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .briefing-metric .lbl {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .briefing-metric .val {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .briefing-metric .sub {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .polar-bar {
+            display: flex;
+            width: 100%;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            gap: 2px;
+        }
+
+        .polar-labels {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-secondary);
+            letter-spacing: 0.04em;
+        }
+
+        /* Provider List (Clean Unboxed Grid) */
+        .provider-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 24px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .provider-col h4 {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .provider-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 13.5px;
+            color: var(--text-secondary);
+        }
+
+        .provider-list strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .feature-list-inline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-secondary);
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Multisport Load Table */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            background: var(--surface);
+        }
+
+        table {
+            width: 100%;
+            min-width: 720px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        thead th {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 16px 20px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody td:first-child {
+            font-family: var(--font-display);
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .table-code {
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        /* Data System / Metric Cards (Proper Dual-Theme Surface!) */
         .metric-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 1px;
-            background-color: var(--border);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
         }
 
         .metric-card {
-            background-color: var(--bg);
-            padding: 2rem;
-            transition: background 0.3s ease;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: border-color 0.16s ease;
         }
 
         .metric-card:hover {
-            background-color: rgba(249, 115, 22, 0.05);
+            border-color: var(--border-strong);
         }
 
-        .vertical-text {
-            writing-mode: vertical-rl;
-            text-orientation: mixed;
+        .metric-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .metric-cat {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .metric-bar {
+            width: 24px;
+            height: 4px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .metric-card h3 {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .metric-formula {
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            color: var(--text);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .metric-card p {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        /* Scientific Credits */
+        .credits-block {
+            margin-top: 48px;
+            padding-top: 36px;
+            border-top: 1px solid var(--border);
+        }
+
+        .credits-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .credits-head h3 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .credits-head a {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+
+        .credits-head a:hover {
+            text-decoration: underline;
+        }
+
+        .credits-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px 28px;
+        }
+
+        .credit-item {
+            font-size: 13px;
+            line-height: 1.55;
+            color: var(--text-secondary);
+        }
+
+        .credit-item strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        /* Downloads / Platform Cards */
+        .platform-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .platform-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .platform-card h3 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .platform-format {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--accent);
+            letter-spacing: 0.04em;
+        }
+
+        .platform-card p {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            line-height: 1.55;
+            flex: 1;
+        }
+
+        .platform-link {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text);
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            transition: color 0.16s ease;
+        }
+
+        .platform-link:hover {
+            color: var(--accent);
+        }
+
+        .cta-band {
+            margin-top: 32px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 24px 28px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+        }
+
+        .cta-band p {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .cta-band strong {
+            color: var(--text);
+        }
+
+        /* Footer */
+        .site-footer {
+            border-top: 1px solid var(--border);
+            padding: 64px 0 40px;
+            background: var(--bg);
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+            gap: 40px;
+            margin-bottom: 48px;
+        }
+
+        .footer-brand p {
+            margin-top: 14px;
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            max-width: 34ch;
+            line-height: 1.6;
+        }
+
+        .footer-col h4 {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .footer-col ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            font-size: 13.5px;
+            color: var(--text-secondary);
+        }
+
+        .footer-col a:hover {
+            color: var(--text);
+        }
+
+        .footer-bottom {
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+        }
+
+        /* Responsive */
+        @media (max-width: 1080px) {
+            .hero-grid {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+            .hero-copy {
+                max-width: 680px;
+            }
+            .span-7, .span-5, .span-6 {
+                grid-column: span 12;
+            }
+            .metric-grid, .credits-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .platform-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .footer-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 860px) {
+            .nav-links,
+            .header-download-btn {
+                display: none;
+            }
+            .mobile-menu-btn {
+                display: grid;
+            }
+        }
+
+        @media (max-width: 600px) {
+            :root {
+                --nav-height: 62px;
+            }
+            .container {
+                padding: 0 18px;
+            }
+            .hero {
+                padding: calc(var(--nav-height) + 40px) 0 56px;
+            }
+            .section {
+                padding: 60px 0;
+            }
+            .console-frame,
+            .bento-card {
+                padding: 18px;
+            }
+            .console-kpis,
+            .briefing-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .dynamics-grid,
+            .provider-grid,
+            .metric-grid,
+            .credits-grid,
+            .platform-grid,
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
         }
     </style>
 </head>
-<body class="selection:bg-orange-500 selection:text-black">
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- Nav -->
-    <nav class="fixed top-0 w-full z-50 px-6 py-8 flex justify-between items-center mix-blend-difference transition-all duration-300">
-        <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a3 3 0 1 0-3-3"/><circle cx="8" cy="8" r="3"/><path d="M5.3 12.5A5.9 5.9 0 0 0 14 10.5"/><path d="M9 19a3 3 0 1 0 3-3"/><path d="M12 19H5.3a2.3 2.3 0 0 1 0-4.6H17.4a2.3 2.3 0 0 1 0 4.6H12Z"/></svg>
-            </div>
-            <span class="font-bold tracking-tighter text-xl uppercase">VeloAnalytics</span>
-        </div>
-        <div class="hidden md:flex gap-8 text-[10px] font-bold uppercase tracking-widest opacity-80 hover:opacity-100 transition-opacity">
-            <a href="#features" class="hover:text-orange-500 transition-colors">Features</a>
-            <a href="#metrics" class="hover:text-orange-500 transition-colors">Metrics</a>
-            <a href="#tech" class="hover:text-orange-500 transition-colors">Technology</a>
-            <a href="https://github.com/NordicFlyer1/VeloAnalytics/releases" target="_blank" rel="noopener" class="hover:text-orange-500 transition-colors">Downloads</a>
-            <a href="https://github.com/NordicFlyer1/VeloAnalytics" target="_blank" rel="noopener" class="text-orange-500 border-b border-orange-500 pb-1">GitHub Repo</a>
-        </div>
-    </nav>
+    <!-- Solid 3-Zone Top Bar (Zero mix-blend, zero scroll shifting) -->
+    <header class="site-header" role="banner">
+        <div class="container header-inner">
+            <a class="brand" href="#top" aria-label="VeloAnalytics home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a0a0a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 16l5-9 4.5 6.5L16.5 7 21 16" />
+                    </svg>
+                </span>
+                <span>VeloAnalytics</span>
+            </a>
 
-    <!-- Hero -->
-    <section class="min-h-screen flex flex-col justify-center px-6 pt-24 max-w-7xl mx-auto">
-        <div class="space-y-4 animate-slam">
-            <div class="flex items-center gap-4">
-                <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-orange-500">Elite Performance Suite</span>
-                <div class="h-px w-24 bg-orange-500/30"></div>
+            <nav class="nav-links" aria-label="Primary navigation">
+                <a href="#features">Features</a>
+                <a href="#sports">Sports</a>
+                <a href="#science">Science</a>
+                <a href="#downloads">Downloads</a>
+                <a href="https://github.com/NordicFlyer1/VeloAnalytics/tree/main/docs" target="_blank" rel="noopener">Docs</a>
+            </nav>
+
+            <div class="header-actions">
+                <button
+                    type="button"
+                    class="icon-btn"
+                    id="theme-toggle"
+                    aria-label="Switch to light mode"
+                    title="Toggle light or dark theme"
+                >
+                    <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                    </svg>
+                    <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                    </svg>
+                </button>
+                <a
+                    class="btn btn-primary btn-sm header-download-btn"
+                    href="https://github.com/NordicFlyer1/VeloAnalytics/releases"
+                    target="_blank"
+                    rel="noopener"
+                >
+                    Download v2.3.1
+                </a>
+                <button
+                    type="button"
+                    class="icon-btn mobile-menu-btn"
+                    id="mobile-menu-toggle"
+                    aria-label="Toggle navigation menu"
+                    aria-expanded="false"
+                    aria-controls="mobile-drawer"
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M4 7h16M4 12h16M4 17h16" />
+                    </svg>
+                </button>
             </div>
-            <h1 class="hero-title text-[clamp(4rem,20vw,14rem)] text-white">
-                PRECISION<br/>
-                <span class="text-transparent" style="-webkit-text-stroke: 1px rgba(255,255,255,0.2);">ANALYTICS</span>
-            </h1>
-            <div class="max-w-xl space-y-8">
-                <p class="text-xl md:text-2xl font-light text-zinc-400 leading-tight">
-                    A standalone, local-first engine for high-resolution <span class="text-white">.FIT file analysis</span>, open-science multisport load modeling, and AI-powered performance coaching.
-                </p>
-                <div class="flex flex-wrap gap-4 pt-4">
-                    <a href="https://github.com/NordicFlyer1/VeloAnalytics/releases" target="_blank" rel="noopener" class="bg-orange-500 text-black px-8 py-4 rounded-full font-bold uppercase text-xs tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl shadow-orange-500/20">
-                        Download App
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+        <nav aria-label="Mobile navigation">
+            <a href="#features">Features</a>
+            <a href="#sports">Sports</a>
+            <a href="#science">Science</a>
+            <a href="#downloads">Downloads</a>
+            <a href="https://github.com/NordicFlyer1/VeloAnalytics/tree/main/docs" target="_blank" rel="noopener">Documentation</a>
+            <a href="https://github.com/NordicFlyer1/VeloAnalytics" target="_blank" rel="noopener">GitHub Repository</a>
+        </nav>
+        <a
+            class="btn btn-primary"
+            style="width: 100%;"
+            href="https://github.com/NordicFlyer1/VeloAnalytics/releases"
+            target="_blank"
+            rel="noopener"
+        >
+            Download v2.3.1
+        </a>
+    </div>
+
+    <main id="main">
+        <!-- Hero -->
+        <section class="hero" id="top">
+            <div class="container hero-grid">
+                <div class="hero-copy">
+                    <span class="kicker">Version 2.3.1 · Source-Available</span>
+                    <h1 class="hero-title">
+                        Local-first <span>multisport</span> telemetry &amp; open science.
+                    </h1>
+                    <p class="hero-lead">
+                        Analyze .FIT files across cycling, XC skiing, running, swimming, and strength training with transparent physiological models, offline Morning Briefing, Cycling Dynamics, and private AI coaching. Your data stays on your device.
+                    </p>
+                    <div class="hero-actions">
+                        <a
+                            class="btn btn-primary"
+                            href="https://github.com/NordicFlyer1/VeloAnalytics/releases"
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            Download Desktop
+                        </a>
+                        <a
+                            class="btn btn-secondary"
+                            href="https://github.com/NordicFlyer1/VeloAnalytics"
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            GitHub Repository
+                        </a>
+                        <a class="btn btn-ghost" href="#features">
+                            Explore features &darr;
+                        </a>
+                    </div>
+                    <div class="hero-meta" aria-label="Supported platforms and license">
+                        <span>macOS (Apple Silicon &amp; Intel)</span>
+                        <span class="sep" aria-hidden="true">·</span>
+                        <span>Windows</span>
+                        <span class="sep" aria-hidden="true">·</span>
+                        <span>Linux (x64 &amp; ARM64)</span>
+                        <span class="sep" aria-hidden="true">·</span>
+                        <span>Web (Vercel)</span>
+                    </div>
+                </div>
+
+                <!-- Interactive Crafted Telemetry Console Preview -->
+                <div class="console-frame" aria-label="Interactive VeloAnalytics telemetry preview">
+                    <div class="console-top">
+                        <div class="console-session">
+                            <span class="console-title" id="console-title">Threshold Surge Intervals</span>
+                            <span class="console-sub" id="console-sub">Cycling · 1H 12M · 41.8 KM · Illustrated Preview</span>
+                        </div>
+                        <div class="capsule-group" role="tablist" aria-label="Preview view switcher">
+                            <button type="button" class="capsule-btn" role="tab" id="tab-session" aria-selected="true" aria-controls="panel-session" data-title="Threshold Surge Intervals" data-sub="Cycling · 1H 12M · 41.8 KM · Illustrated Preview">Session</button>
+                            <button type="button" class="capsule-btn" role="tab" id="tab-pmc" aria-selected="false" aria-controls="panel-pmc" data-title="Performance Management" data-sub="Multisport · 90D Window · Illustrated Preview">PMC</button>
+                            <button type="button" class="capsule-btn" role="tab" id="tab-dynamics" aria-selected="false" aria-controls="panel-dynamics" data-title="Cycling Dynamics" data-sub="Dual-Sided Pedals · 5M Peak · Illustrated Preview">Dynamics</button>
+                        </div>
+                    </div>
+
+                    <!-- Panel 1: Session Telemetry -->
+                    <div class="console-panel active" id="panel-session" role="tabpanel" aria-labelledby="tab-session">
+                        <div class="chart-legend">
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-power);"></span>Power (W)</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-wbal);"></span>W' Bal (KJ)</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-hr);"></span>HR (BPM)</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-cp);"></span>CP 265 W</span>
+                        </div>
+                        <svg class="console-svg" viewBox="0 0 560 218" role="img" aria-label="Synchronized power, W prime balance, and heart rate chart">
+                            <defs>
+                                <linearGradient id="grad-wbal" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#a855f7" stop-opacity="0.28" />
+                                    <stop offset="100%" stop-color="#a855f7" stop-opacity="0.02" />
+                                </linearGradient>
+                                <linearGradient id="grad-power" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#f97316" stop-opacity="0.22" />
+                                    <stop offset="100%" stop-color="#f97316" stop-opacity="0.01" />
+                                </linearGradient>
+                            </defs>
+
+                            <!-- Grid lines -->
+                            <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="1">
+                                <line x1="36" y1="24" x2="546" y2="24" />
+                                <line x1="36" y1="70" x2="546" y2="70" />
+                                <line x1="36" y1="116" x2="546" y2="116" />
+                                <line x1="36" y1="162" x2="546" y2="162" />
+                            </g>
+
+                            <!-- Axis labels -->
+                            <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">
+                                <text x="28" y="27" text-anchor="end">400</text>
+                                <text x="28" y="73" text-anchor="end">280</text>
+                                <text x="28" y="119" text-anchor="end">160</text>
+                                <text x="28" y="165" text-anchor="end">40</text>
+                                <text x="36" y="198">0:00</text>
+                                <text x="164" y="198" text-anchor="middle">0:18</text>
+                                <text x="291" y="198" text-anchor="middle">0:36</text>
+                                <text x="418" y="198" text-anchor="middle">0:54</text>
+                                <text x="546" y="198" text-anchor="end">1:12</text>
+                            </g>
+
+                            <!-- Zoom slice highlight band -->
+                            <rect x="242" y="16" width="96" height="162" rx="4" fill="#f97316" fill-opacity="0.08" stroke="#f97316" stroke-opacity="0.35" stroke-dasharray="3 3" />
+
+                            <!-- CP reference line -->
+                            <line x1="36" y1="76" x2="546" y2="76" stroke="#0277bd" stroke-width="1.2" stroke-dasharray="5 4" />
+
+                            <!-- W' Balance filled area (depleting during surges) -->
+                            <path d="M36,36 L110,36 L132,38 L152,66 L176,84 L208,60 L242,46 L268,94 L298,128 L330,108 L368,72 L404,48 L434,86 L466,112 L500,74 L546,54 L546,178 L36,178 Z" fill="url(#grad-wbal)" />
+                            <path d="M36,36 L110,36 L132,38 L152,66 L176,84 L208,60 L242,46 L268,94 L298,128 L330,108 L368,72 L404,48 L434,86 L466,112 L500,74 L546,54" fill="none" stroke="#a855f7" stroke-width="2" stroke-linejoin="round" />
+
+                            <!-- Power curve -->
+                            <path d="M36,128 L72,118 L108,112 L134,54 L156,42 L176,56 L196,114 L224,108 L248,38 L272,30 L294,40 L316,52 L338,118 L374,108 L406,102 L430,44 L452,36 L474,56 L500,116 L546,132 L546,178 L36,178 Z" fill="url(#grad-power)" />
+                            <path d="M36,128 L72,118 L108,112 L134,54 L156,42 L176,56 L196,114 L224,108 L248,38 L272,30 L294,40 L316,52 L338,118 L374,108 L406,102 L430,44 L452,36 L474,56 L500,116 L546,132" fill="none" stroke="#f97316" stroke-width="2" stroke-linejoin="round" />
+
+                            <!-- Heart Rate line -->
+                            <path d="M36,142 L90,126 L132,112 L162,88 L192,94 L228,100 L256,74 L288,62 L322,68 L354,88 L398,98 L434,76 L468,66 L506,96 L546,114" fill="none" stroke="#ef4444" stroke-width="1.9" stroke-linejoin="round" />
+
+                            <!-- Scrubber line & nodes -->
+                            <line x1="290" y1="16" x2="290" y2="178" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="2 2" />
+                            <circle cx="290" cy="39" r="3.5" fill="#f97316" stroke="var(--surface)" stroke-width="1.5" />
+                            <circle cx="290" cy="62" r="3.5" fill="#ef4444" stroke="var(--surface)" stroke-width="1.5" />
+                            <circle cx="290" cy="118" r="3.5" fill="#a855f7" stroke="var(--surface)" stroke-width="1.5" />
+                        </svg>
+                        <div class="console-kpis">
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-power);">xPower</span>
+                                <span class="kpi-value">258<span class="kpi-unit">W</span></span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-wbal);">W' Bal Min</span>
+                                <span class="kpi-value">6.4<span class="kpi-unit">KJ</span></span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-stress);">BikeScore™</span>
+                                <span class="kpi-value">114<span class="kpi-unit">PTS</span></span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-ef);">Efficiency</span>
+                                <span class="kpi-value">1.62<span class="kpi-unit">EF</span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 2: PMC & Load -->
+                    <div class="console-panel" id="panel-pmc" role="tabpanel" aria-labelledby="tab-pmc">
+                        <div class="chart-legend">
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-lts);"></span>Fitness (LTS)</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-sts);"></span>Fatigue (STS)</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-sb);"></span>Form (SB)</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-stress);"></span>Daily Load</span>
+                        </div>
+                        <svg class="console-svg" viewBox="0 0 560 218" role="img" aria-label="Performance management chart showing LTS, STS, SB, and daily training load bars">
+                            <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="1">
+                                <line x1="36" y1="24" x2="546" y2="24" />
+                                <line x1="36" y1="70" x2="546" y2="70" />
+                                <line x1="36" y1="116" x2="546" y2="116" />
+                                <line x1="36" y1="162" x2="546" y2="162" />
+                            </g>
+                            <!-- Zero form baseline -->
+                            <line x1="36" y1="138" x2="546" y2="138" stroke="var(--text-muted)" stroke-opacity="0.35" stroke-width="1" />
+
+                            <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">
+                                <text x="28" y="27" text-anchor="end">90</text>
+                                <text x="28" y="73" text-anchor="end">60</text>
+                                <text x="28" y="119" text-anchor="end">30</text>
+                                <text x="28" y="141" text-anchor="end">0</text>
+                                <text x="36" y="198">OCT</text>
+                                <text x="206" y="198" text-anchor="middle">NOV</text>
+                                <text x="376" y="198" text-anchor="middle">DEC</text>
+                                <text x="546" y="198" text-anchor="end">TODAY</text>
+                            </g>
+
+                            <!-- Daily Stress Impulse bars -->
+                            <g fill="#7c3aed" fill-opacity="0.42">
+                                <rect x="46" y="144" width="6" height="34" rx="2" />
+                                <rect x="74" y="128" width="6" height="50" rx="2" />
+                                <rect x="108" y="150" width="6" height="28" rx="2" />
+                                <rect x="142" y="120" width="6" height="58" rx="2" />
+                                <rect x="172" y="138" width="6" height="40" rx="2" />
+                                <rect x="202" y="114" width="6" height="64" rx="2" />
+                                <rect x="234" y="132" width="6" height="46" rx="2" />
+                                <rect x="266" y="108" width="6" height="70" rx="2" />
+                                <rect x="298" y="146" width="6" height="32" rx="2" />
+                                <rect x="330" y="118" width="6" height="60" rx="2" />
+                                <rect x="362" y="126" width="6" height="52" rx="2" />
+                                <rect x="394" y="104" width="6" height="74" rx="2" />
+                                <rect x="424" y="136" width="6" height="42" rx="2" />
+                                <rect x="454" y="148" width="6" height="30" rx="2" />
+                                <rect x="488" y="158" width="6" height="20" rx="2" />
+                                <rect x="524" y="140" width="6" height="38" rx="2" />
+                            </g>
+
+                            <!-- LTS (Fitness) -->
+                            <path d="M36,108 Q120,98 206,84 T376,62 T546,56" fill="none" stroke="#3b82f6" stroke-width="2.4" stroke-linecap="round" />
+
+                            <!-- STS (Fatigue) -->
+                            <path d="M36,112 L90,94 L144,78 L196,86 L248,54 L298,74 L350,52 L404,38 L458,64 L506,74 L546,66" fill="none" stroke="#ec4899" stroke-width="2" stroke-linejoin="round" />
+
+                            <!-- SB (Form) -->
+                            <path d="M36,144 L90,148 L144,154 L196,138 L248,158 L298,136 L350,148 L404,156 L458,134 L506,124 L546,128" fill="none" stroke="#16a34a" stroke-width="2" stroke-linejoin="round" />
+                        </svg>
+                        <div class="console-kpis">
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-lts);">Fitness LTS</span>
+                                <span class="kpi-value">68.4<span class="kpi-unit">PTS</span></span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-sts);">Fatigue STS</span>
+                                <span class="kpi-value">61.2<span class="kpi-unit">PTS</span></span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-sb);">Form SB</span>
+                                <span class="kpi-value">+7.2<span class="kpi-unit">PTS</span></span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-vrs);">Readiness</span>
+                                <span class="kpi-value">82<span class="kpi-unit">VRS</span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 3: Cycling Dynamics -->
+                    <div class="console-panel" id="panel-dynamics" role="tabpanel" aria-labelledby="tab-dynamics">
+                        <div class="chart-legend">
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-left-pedal);"></span>Left PP</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-right-pedal);"></span>Right PP</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-peak-pp);"></span>Peak Phase</span>
+                            <span class="legend-item"><span class="legend-swatch" style="background: var(--m-pco-left);"></span>PCO (MM)</span>
+                        </div>
+                        <div class="dynamics-grid">
+                            <!-- Left Crank Dial -->
+                            <div class="dial-card">
+                                <svg width="166" height="166" viewBox="0 0 180 180" role="img" aria-label="Left crank power phase dial">
+                                    <circle cx="90" cy="90" r="64" fill="none" stroke="var(--grid-line)" stroke-width="14" />
+                                    <!-- Left Power Phase ~12 deg to 206 deg -->
+                                    <path d="M103.3,27.4 A64,64 0 1,1 61.9,147.5" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" />
+                                    <!-- Peak Power Phase ~64 deg to 116 deg -->
+                                    <path d="M147.5,61.9 A64,64 0 0,1 147.5,118.1" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round" />
+                                    <!-- Cardinal ticks -->
+                                    <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">
+                                        <text x="90" y="13">0°</text>
+                                        <text x="170" y="93">90°</text>
+                                        <text x="90" y="174">180°</text>
+                                        <text x="12" y="93">270°</text>
+                                    </g>
+                                    <text x="90" y="84" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono, monospace" font-size="22" font-weight="600">49%</text>
+                                    <text x="90" y="102" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">LEFT · 12°–206°</text>
+                                    <text x="90" y="116" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">PCO +1.4 MM</text>
+                                </svg>
+                                <span class="dial-meta">Peak 64°–116° · TE 78%</span>
+                            </div>
+                            <!-- Right Crank Dial -->
+                            <div class="dial-card">
+                                <svg width="166" height="166" viewBox="0 0 180 180" role="img" aria-label="Right crank power phase dial">
+                                    <circle cx="90" cy="90" r="64" fill="none" stroke="var(--grid-line)" stroke-width="14" />
+                                    <!-- Right Power Phase ~15 deg to 212 deg -->
+                                    <path d="M106.6,28.2 A64,64 0 1,1 56.1,144.3" fill="none" stroke="#fb7185" stroke-width="14" stroke-linecap="round" />
+                                    <!-- Peak Power Phase ~66 deg to 120 deg -->
+                                    <path d="M148.5,64.0 A64,64 0 0,1 145.4,122.0" fill="none" stroke="#fbbf24" stroke-width="7" stroke-linecap="round" />
+                                    <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">
+                                        <text x="90" y="13">0°</text>
+                                        <text x="170" y="93">90°</text>
+                                        <text x="90" y="174">180°</text>
+                                        <text x="12" y="93">270°</text>
+                                    </g>
+                                    <text x="90" y="84" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono, monospace" font-size="22" font-weight="600">51%</text>
+                                    <text x="90" y="102" text-anchor="middle" fill="#fb7185" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">RIGHT · 15°–212°</text>
+                                    <text x="90" y="116" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9">PCO -0.8 MM</text>
+                                </svg>
+                                <span class="dial-meta">Peak 66°–120° · PS 23%</span>
+                            </div>
+                        </div>
+                        <div class="console-kpis">
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: #c026d3;">L/R Balance</span>
+                                <span class="kpi-value">49/51<span class="kpi-unit">%</span></span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: var(--m-pco-left);">PCO Avg</span>
+                                <span class="kpi-value">+0.3<span class="kpi-unit">MM</span></span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: #65a30d;">Torque Eff</span>
+                                <span class="kpi-value">78<span class="kpi-unit">%</span></span>
+                            </div>
+                            <div class="kpi-cell">
+                                <span class="kpi-label" style="color: #8b5cf6;">Smoothness</span>
+                                <span class="kpi-value">23<span class="kpi-unit">%</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Bento Grid -->
+        <section class="section section-alt" id="features">
+            <div class="container">
+                <div class="section-head">
+                    <span class="kicker">Capabilities</span>
+                    <h2>Built like a physiological lab, without the black box.</h2>
+                    <p>Every panel reads directly from local IndexedDB storage and uses consistent metric colors across Light and Dark modes, covering daily readiness, deep session analysis, and long-term adaptation.</p>
+                </div>
+
+                <div class="bento-grid">
+                    <!-- 01: Morning Briefing, VRS & ACWR (Wide) -->
+                    <article class="bento-card span-7">
+                        <div class="bento-copy">
+                            <span class="bento-index">01. Readiness &amp; Recovery</span>
+                            <h3>Morning Briefing, VRS &amp; ACWR Guardrails</h3>
+                            <p>Deterministic, 100% offline synthesis of overnight Sleep Score, 7-day HRV baselines, Resting Heart Rate, Banister Form (SB), Acute:Chronic Workload Ratio (ACWR), and trailing 7-day zone polarization—with one-click handoff into Velo Coach and a dual-axis VRS vs. Form (SB) overlay.</p>
+                        </div>
+                        <div class="briefing-visual" aria-label="Illustrated Morning Briefing readout">
+                            <div class="briefing-row">
+                                <div class="briefing-metric">
+                                    <span class="lbl" style="color: var(--m-vrs);">Readiness</span>
+                                    <span class="val tabular">82 / 100</span>
+                                    <span class="sub">VRS · Ready</span>
+                                </div>
+                                <div class="briefing-metric">
+                                    <span class="lbl" style="color: var(--m-sleep);">Sleep</span>
+                                    <span class="val tabular">8H 04M</span>
+                                    <span class="sub">Score 86 · RHR 47</span>
+                                </div>
+                                <div class="briefing-metric">
+                                    <span class="lbl" style="color: var(--m-hrv);">HRV RMSSD</span>
+                                    <span class="val tabular">64 MS</span>
+                                    <span class="sub">Within 7D baseline</span>
+                                </div>
+                                <div class="briefing-metric">
+                                    <span class="lbl" style="color: var(--m-sb);">ACWR</span>
+                                    <span class="val tabular">1.12</span>
+                                    <span class="sub">Nominal (&le; 1.35)</span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="polar-bar" role="img" aria-label="7-day zone polarization: 78 percent Z1 to Z2, 14 percent Z3 to Z4, 8 percent Z5 plus">
+                                    <div style="width: 78%; background: #16a34a;"></div>
+                                    <div style="width: 14%; background: #f59e0b;"></div>
+                                    <div style="width: 8%; background: #ef4444;"></div>
+                                </div>
+                                <div class="polar-labels" style="margin-top: 8px;">
+                                    <span>7D Base Z1–Z2: 78%</span>
+                                    <span>Tempo/Thr Z3–Z4: 14%</span>
+                                    <span>High Z5+: 8%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 02: Quadrant Analysis & Climb VAM -->
+                    <article class="bento-card span-5">
+                        <div class="bento-copy">
+                            <span class="bento-index">02. Biomechanics &amp; Climbing</span>
+                            <h3>Quadrant Analysis &amp; Climb VAM</h3>
+                            <p>Separates power into effective crank torque (N·M) and cadence (RPM) around CP force crosshairs, paired with automatic sustained climb detection reporting VAM (M/H), gradient, and W/KG.</p>
+                        </div>
+                        <div class="briefing-visual" style="padding: 14px;">
+                            <svg class="console-svg" viewBox="0 0 320 176" role="img" aria-label="Torque versus cadence quadrant scatter plot">
+                                <!-- Quadrant subtle fills -->
+                                <rect x="160" y="12" width="144" height="72" fill="#f43f5e" fill-opacity="0.07" />
+                                <rect x="30" y="12" width="130" height="72" fill="#5b21b6" fill-opacity="0.07" />
+                                <rect x="30" y="84" width="130" height="72" fill="#475569" fill-opacity="0.06" />
+                                <rect x="160" y="84" width="144" height="72" fill="#15803d" fill-opacity="0.07" />
+                                <!-- Axes -->
+                                <line x1="30" y1="84" x2="304" y2="84" stroke="var(--border-strong)" stroke-dasharray="4 3" />
+                                <line x1="160" y1="12" x2="160" y2="156" stroke="var(--border-strong)" stroke-dasharray="4 3" />
+                                <!-- Labels -->
+                                <g font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">
+                                    <text x="296" y="26" text-anchor="end" fill="#f43f5e">Q1 SPRINT</text>
+                                    <text x="38" y="26" fill="#5b21b6">Q2 CLIMB</text>
+                                    <text x="38" y="148" fill="#64748b">Q3 EASY</text>
+                                    <text x="296" y="148" text-anchor="end" fill="#15803d">Q4 SPIN</text>
+                                </g>
+                                <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">
+                                    <text x="160" y="170" text-anchor="middle">85 RPM REF</text>
+                                </g>
+                                <!-- Sample clustered dots -->
+                                <g fill-opacity="0.82">
+                                    <circle cx="192" cy="54" r="3" fill="#f43f5e" />
+                                    <circle cx="212" cy="48" r="3" fill="#f43f5e" />
+                                    <circle cx="228" cy="60" r="3" fill="#f43f5e" />
+                                    <circle cx="182" cy="66" r="3" fill="#f43f5e" />
+                                    <circle cx="244" cy="42" r="2.8" fill="#f43f5e" />
+                                    <circle cx="118" cy="44" r="3" fill="#5b21b6" />
+                                    <circle cx="132" cy="58" r="3" fill="#5b21b6" />
+                                    <circle cx="104" cy="62" r="3" fill="#5b21b6" />
+                                    <circle cx="144" cy="48" r="2.8" fill="#5b21b6" />
+                                    <circle cx="124" cy="70" r="3" fill="#5b21b6" />
+                                    <circle cx="138" cy="106" r="2.8" fill="#475569" />
+                                    <circle cx="118" cy="118" r="2.8" fill="#475569" />
+                                    <circle cx="146" cy="124" r="2.8" fill="#475569" />
+                                    <circle cx="98" cy="112" r="2.8" fill="#475569" />
+                                    <circle cx="184" cy="104" r="3" fill="#15803d" />
+                                    <circle cx="204" cy="114" r="3" fill="#15803d" />
+                                    <circle cx="220" cy="100" r="3" fill="#15803d" />
+                                    <circle cx="176" cy="118" r="3" fill="#15803d" />
+                                    <circle cx="238" cy="112" r="2.8" fill="#15803d" />
+                                    <circle cx="196" cy="126" r="2.8" fill="#15803d" />
+                                </g>
+                            </svg>
+                            <div class="polar-labels">
+                                <span style="color: var(--m-vam); font-weight: 600;">Climb VAM 1,140 M/H</span>
+                                <span>7.4% AVG · 4.6 W/KG</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 03: Time-in-Zone, EF Trends & Interval Zoom -->
+                    <article class="bento-card span-5">
+                        <div class="bento-copy">
+                            <span class="bento-index">03. Trends &amp; Precision Zoom</span>
+                            <h3>Time-in-Zone, EF &amp; Interval Slices</h3>
+                            <p>Drag across any telemetry lane to inspect nested interval slices. Track longitudinal Efficiency Factor (EF), Pw:HR / Pa:HR decoupling, Seasonal Peak Power (1M/5M/20M/CP), and multisport Time-in-Zone—defaulting to HR zones so strength sessions count too.</p>
+                        </div>
+                        <div class="briefing-visual" style="padding: 14px;">
+                            <svg class="console-svg" viewBox="0 0 320 156" role="img" aria-label="9-week stacked multisport Time-in-Zone bar chart">
+                                <g stroke="var(--grid-line)" stroke-dasharray="3 3" stroke-width="1">
+                                    <line x1="26" y1="20" x2="308" y2="20" />
+                                    <line x1="26" y1="60" x2="308" y2="60" />
+                                    <line x1="26" y1="100" x2="308" y2="100" />
+                                    <line x1="26" y1="136" x2="308" y2="136" />
+                                </g>
+                                <g fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="8.5">
+                                    <text x="20" y="23" text-anchor="end">12H</text>
+                                    <text x="20" y="63" text-anchor="end">8H</text>
+                                    <text x="20" y="103" text-anchor="end">4H</text>
+                                    <text x="20" y="139" text-anchor="end">0</text>
+                                    <text x="44" y="151" text-anchor="middle">W1</text>
+                                    <text x="102" y="151" text-anchor="middle">W3</text>
+                                    <text x="160" y="151" text-anchor="middle">W5</text>
+                                    <text x="218" y="151" text-anchor="middle">W7</text>
+                                    <text x="276" y="151" text-anchor="middle">W9</text>
+                                </g>
+                                <!-- Stacked Bars: Z1-Z2 (#16a34a), Z3-Z4 (#f59e0b), Z5+ (#ef4444) -->
+                                <g>
+                                    <!-- W1 -->
+                                    <rect x="35" y="76" width="18" height="60" fill="#16a34a" rx="1" />
+                                    <rect x="35" y="58" width="18" height="17" fill="#f59e0b" rx="1" />
+                                    <rect x="35" y="50" width="18" height="7" fill="#ef4444" rx="1" />
+                                    <!-- W2 -->
+                                    <rect x="64" y="66" width="18" height="70" fill="#16a34a" rx="1" />
+                                    <rect x="64" y="48" width="18" height="17" fill="#f59e0b" rx="1" />
+                                    <rect x="64" y="39" width="18" height="8" fill="#ef4444" rx="1" />
+                                    <!-- W3 -->
+                                    <rect x="93" y="56" width="18" height="80" fill="#16a34a" rx="1" />
+                                    <rect x="93" y="38" width="18" height="17" fill="#f59e0b" rx="1" />
+                                    <rect x="93" y="28" width="18" height="9" fill="#ef4444" rx="1" />
+                                    <!-- W4 Deload -->
+                                    <rect x="122" y="88" width="18" height="48" fill="#16a34a" rx="1" />
+                                    <rect x="122" y="78" width="18" height="9" fill="#f59e0b" rx="1" />
+                                    <!-- W5 -->
+                                    <rect x="151" y="62" width="18" height="74" fill="#16a34a" rx="1" />
+                                    <rect x="151" y="44" width="18" height="17" fill="#f59e0b" rx="1" />
+                                    <rect x="151" y="34" width="18" height="9" fill="#ef4444" rx="1" />
+                                    <!-- W6 -->
+                                    <rect x="180" y="54" width="18" height="82" fill="#16a34a" rx="1" />
+                                    <rect x="180" y="36" width="18" height="17" fill="#f59e0b" rx="1" />
+                                    <rect x="180" y="24" width="18" height="11" fill="#ef4444" rx="1" />
+                                    <!-- W7 -->
+                                    <rect x="209" y="58" width="18" height="78" fill="#16a34a" rx="1" />
+                                    <rect x="209" y="42" width="18" height="15" fill="#f59e0b" rx="1" />
+                                    <rect x="209" y="30" width="18" height="11" fill="#ef4444" rx="1" />
+                                    <!-- W8 Deload -->
+                                    <rect x="238" y="84" width="18" height="52" fill="#16a34a" rx="1" />
+                                    <rect x="238" y="72" width="18" height="11" fill="#f59e0b" rx="1" />
+                                    <rect x="238" y="66" width="18" height="5" fill="#ef4444" rx="1" />
+                                    <!-- W9 -->
+                                    <rect x="267" y="60" width="18" height="76" fill="#16a34a" rx="1" />
+                                    <rect x="267" y="44" width="18" height="15" fill="#f59e0b" rx="1" />
+                                    <rect x="267" y="34" width="18" height="9" fill="#ef4444" rx="1" />
+                                </g>
+                            </svg>
+                            <div class="polar-labels">
+                                <span>Multisport HR Default</span>
+                                <span>Hours or % Share</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 04: Velo Coach & Privacy Ecosystem (Wide) -->
+                    <article class="bento-card span-7">
+                        <div class="bento-copy">
+                            <span class="bento-index">04. Intelligence, Sync &amp; Portability</span>
+                            <h3>Private Velo Coach, Sport CV &amp; 1-Click Garmin Sync</h3>
+                            <p>Bring your own cloud API key or keep coaching 100% offline on local Apple Silicon or desktop models. Velo Coach streams responses token-by-token using your pre-computed telemetry, 7D/28D training blocks, movement patterns, and persistent Sport CV—never uploading raw .FIT files.</p>
+                        </div>
+                        <div class="provider-grid">
+                            <div class="provider-col">
+                                <h4>Local &amp; OS-Native (Private)</h4>
+                                <ul class="provider-list">
+                                    <li><strong>Apple FM</strong> — macOS <code>fm serve</code> (<code>system</code> / <code>pcc</code>)</li>
+                                    <li><strong>oMLX</strong> — Apple Silicon MLX + KV caching</li>
+                                    <li><strong>Ollama &amp; LM Studio</strong> — Local OpenAI APIs</li>
+                                    <li><strong>Siri &amp; Spotlight</strong> — Native Swift AppIntents</li>
+                                </ul>
+                            </div>
+                            <div class="provider-col">
+                                <h4>Cloud BYOK (Direct-to-Vendor)</h4>
+                                <ul class="provider-list">
+                                    <li><strong>Google Gemini</strong> — Large context synthesis</li>
+                                    <li><strong>OpenAI</strong> — GPT reasoning &amp; streaming</li>
+                                    <li><strong>Anthropic</strong> — Claude coaching nuance</li>
+                                    <li><strong>Groq</strong> — High-speed LPU inference</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="feature-list-inline">
+                            <span>Garmin Connect Personal API</span>
+                            <span>Voice Input &amp; Auto-Speak</span>
+                            <span>Per-Provider Editable Prompts</span>
+                            <span>Config JSON + .FIT ZIP Export</span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Multisport Open-Science Load Table -->
+        <section class="section" id="sports">
+            <div class="container">
+                <div class="section-head">
+                    <span class="kicker">Multisport Architecture</span>
+                    <h2>Every discipline normalized to 100 PTS/HR at threshold.</h2>
+                    <p>No proprietary black-box scores. Each sport uses a peer-reviewed load model feeding unified or single-sport Performance Management (LTS, STS, SB) curves with adaptive filter bars.</p>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Discipline</th>
+                                <th>Primary Load</th>
+                                <th>Model / Foundation</th>
+                                <th>Sport-Specific Telemetry</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Cycling</td>
+                                <td class="table-code" style="color: var(--m-power);">BikeScore™</td>
+                                <td>25s EWMA 4th-power xPower &amp; CP (Skiba)</td>
+                                <td>W' Balance, Cycling Dynamics, Quadrant Q1–Q4, Climb VAM</td>
+                            </tr>
+                            <tr>
+                                <td>Running</td>
+                                <td class="table-code" style="color: var(--m-pace);">PaceLoad</td>
+                                <td>Minetti et al. (2002) Grade-Adjusted Pace</td>
+                                <td>GAP speed, Pace EF, Pa:HR aerobic decoupling</td>
+                            </tr>
+                            <tr>
+                                <td>Swimming</td>
+                                <td class="table-code" style="color: var(--m-speed);">PaceLoad</td>
+                                <td>Critical Swim Speed (CSS³) cubic drag</td>
+                                <td>Active lengths (rest excluded), SWOLF, MIN/100M</td>
+                            </tr>
+                            <tr>
+                                <td>XC Skiing</td>
+                                <td class="table-code" style="color: var(--m-hr);">HRSS</td>
+                                <td>Banister Heart-Rate Reserve TRIMP</td>
+                                <td>Classic/skate/roller detection, KM/H + MIN/KM, Pa:HR</td>
+                            </tr>
+                            <tr>
+                                <td>Strength &amp; Sets</td>
+                                <td class="table-code" style="color: var(--m-tonnage);">sRPE / HRSS</td>
+                                <td>Foster CR-10 subjective load (or HR)</td>
+                                <td>Sequential sets (1..N), Time &amp; Rest, Tonnage, Movement patterns</td>
+                            </tr>
+                            <tr>
+                                <td>Rowing, Hiking &amp; More</td>
+                                <td class="table-code" style="color: var(--m-stress);">HRSS / sRPE</td>
+                                <td>Banister HRR TRIMP or CR-10 fallback</td>
+                                <td>Quick-Log templates, HR zones, unified PMC integration</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data System & Scientific Attributions -->
+        <section class="section section-alt" id="science">
+            <div class="container">
+                <div class="section-head">
+                    <span class="kicker">Open-Science Reference</span>
+                    <h2>The data system behind VeloAnalytics.</h2>
+                    <p>Every swatch below matches the app's canonical 58-color metric registry (<code class="mono" style="font-size: 0.9em;">METRIC_COLORS</code>) so Power, Heart Rate, W' Balance, Load, and Readiness keep one unmistakable identity everywhere.</p>
+                </div>
+
+                <div class="metric-grid">
+                    <article class="metric-card">
+                        <div class="metric-head">
+                            <span class="metric-cat">Power Threshold</span>
+                            <span class="metric-bar" style="background: var(--m-cp);" aria-hidden="true"></span>
+                        </div>
+                        <h3>Critical Power (CP)</h3>
+                        <div class="metric-formula">Work (J) = (CP × t) + W'</div>
+                        <p>Highest quasi-steady power sustainable without progressive exhaustion, fitted via the Monod &amp; Scherrer 2-parameter linear model.</p>
+                    </article>
+
+                    <article class="metric-card">
+                        <div class="metric-head">
+                            <span class="metric-cat">Anaerobic Capacity</span>
+                            <span class="metric-bar" style="background: var(--m-wbal);" aria-hidden="true"></span>
+                        </div>
+                        <h3>W' Balance (W'bal)</h3>
+                        <div class="metric-formula">ΔW' = −(P − CP) × dt  (P &gt; CP)</div>
+                        <p>Dynamic anaerobic work battery with exponential recovery and cumulative-kJ fatigue adjustments on τ and ceiling capacity.</p>
+                    </article>
+
+                    <article class="metric-card">
+                        <div class="metric-head">
+                            <span class="metric-cat">Metabolic Cost</span>
+                            <span class="metric-bar" style="background: var(--m-power);" aria-hidden="true"></span>
+                        </div>
+                        <h3>xPower</h3>
+                        <div class="metric-formula">xPower = Avg(25s EWMA⁴)^(1/4)</div>
+                        <p>Weights physiological surge cost with a 25-second oxygen-kinetics filter and 4th-power metabolic scaling.</p>
+                    </article>
+
+                    <article class="metric-card">
+                        <div class="metric-head">
+                            <span class="metric-cat">Training Dose</span>
+                            <span class="metric-bar" style="background: var(--m-stress);" aria-hidden="true"></span>
+                        </div>
+                        <h3>BikeScore™ &amp; RI</h3>
+                        <div class="metric-formula">Score = ((t × RI²) ÷ 3600) × 100</div>
+                        <p>Combines duration and squared Relative Intensity (RI = xPower ÷ CP). Exactly 100 points equals 1 hour at threshold.</p>
+                    </article>
+
+                    <article class="metric-card">
+                        <div class="metric-head">
+                            <span class="metric-cat">Aerobic Engine</span>
+                            <span class="metric-bar" style="background: var(--m-ef);" aria-hidden="true"></span>
+                        </div>
+                        <h3>Efficiency &amp; Decoupling</h3>
+                        <div class="metric-formula">EF = xPower ÷ Avg HR</div>
+                        <p>Tracks longitudinal output per heartbeat alongside first-to-second-half Pw:HR / Pa:HR drift (&lt;5%, 5–10%, &gt;10%).</p>
+                    </article>
+
+                    <article class="metric-card">
+                        <div class="metric-head">
+                            <span class="metric-cat">Impulse-Response</span>
+                            <span class="metric-bar" style="background: var(--m-lts);" aria-hidden="true"></span>
+                        </div>
+                        <h3>LTS, STS, SB &amp; ACWR</h3>
+                        <div class="metric-formula">ACWR = STS (7D) ÷ LTS (42D)</div>
+                        <p>Banister chronic fitness, acute fatigue, and form balance with workload-spike guardrails (&gt;1.35 caution, &gt;1.40 VRS cap).</p>
+                    </article>
+                </div>
+
+                <div class="credits-block">
+                    <div class="credits-head">
+                        <h3>Scientific Attribution</h3>
+                        <a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/METHODOLOGY.md" target="_blank" rel="noopener">Read full methodology &rarr;</a>
+                    </div>
+                    <div class="credits-grid">
+                        <div class="credit-item"><strong>Dr. Philip Friere Skiba (PhysFarm)</strong> — BikeScore™, xPower, and W' Balance continuous/exponential recovery models.</div>
+                        <div class="credit-item"><strong>Dr. Eric Banister</strong> — Original TRIMP model founding HRSS and LTS/STS/SB impulse-response curves.</div>
+                        <div class="credit-item"><strong>Monod &amp; Scherrer (1960)</strong> — Foundational Critical Power two-parameter linear work-time model.</div>
+                        <div class="credit-item"><strong>Dr. Andrew Coggan &amp; Hunter Allen</strong> — Power-based training framework and Quadrant Analysis (Q1–Q4).</div>
+                        <div class="credit-item"><strong>Alberto Minetti et al. (2002)</strong> — Gradient energy cost of running powering Grade-Adjusted Pace.</div>
+                        <div class="credit-item"><strong>Wakayoshi et al. (1992)</strong> — Critical Swimming Velocity / CSS underpinning hydrodynamic PaceLoad.</div>
+                        <div class="credit-item"><strong>Carl Foster et al.</strong> — CR-10 Session-RPE (sRPE) subjective training load scale.</div>
+                        <div class="credit-item"><strong>Dr. Stephen Seiler</strong> — Polarized 80/20 intensity distribution framing Time-in-Zone &amp; Briefing.</div>
+                        <div class="credit-item"><strong>Dr. Tim Gabbett</strong> — Acute:Chronic Workload Ratio (ACWR) spike-risk framework.</div>
+                        <div class="credit-item"><strong>Joe Friel</strong> — Practical Aerobic Decoupling (Pw:HR / Pa:HR) &amp; EF benchmarks.</div>
+                        <div class="credit-item"><strong>Dr. Michele Ferrari</strong> — VAM (Velocità Ascensionale Media, M/H) vertical climb metric.</div>
+                        <div class="credit-item"><strong>GoldenCheetah Project</strong> — Benchmark in open-science cycling telemetry verification.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Downloads & Platforms -->
+        <section class="section" id="downloads">
+            <div class="container">
+                <div class="section-head">
+                    <span class="kicker">Platforms &amp; Releases</span>
+                    <h2>Run locally on desktop or self-host on the web.</h2>
+                    <p>Native Tauri v2 desktop builds compile directly from GitHub Actions across five targets—zero cloud accounts, zero subscriptions, and full local IndexedDB persistence.</p>
+                </div>
+
+                <div class="platform-grid">
+                    <article class="platform-card">
+                        <h3>macOS</h3>
+                        <span class="platform-format">Apple Silicon &amp; Intel · .dmg</span>
+                        <p>Native desktop performance with Rust loopback for Apple FM (<code>fm serve</code>), oMLX, and Siri AppIntents.</p>
+                        <a class="platform-link" href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/MACOS_INSTALL.md" target="_blank" rel="noopener">macOS install guide &rarr;</a>
+                    </article>
+
+                    <article class="platform-card">
+                        <h3>Windows</h3>
+                        <span class="platform-format">Windows 10 &amp; 11 · .msi / .exe</span>
+                        <p>Standalone desktop bundle using WebView2 with local .FIT parsing, Garmin sync, and offline storage.</p>
+                        <a class="platform-link" href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/DESKTOP_INSTALL.md" target="_blank" rel="noopener">Desktop guide &rarr;</a>
+                    </article>
+
+                    <article class="platform-card">
+                        <h3>Linux</h3>
+                        <span class="platform-format">x64 &amp; ARM64 · .AppImage / .deb</span>
+                        <p>Native builds for both <code>amd64</code> and <code>aarch64</code>/<code>arm64</code> systems running Ubuntu, Debian, Fedora, and Arch.</p>
+                        <a class="platform-link" href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/DESKTOP_INSTALL.md" target="_blank" rel="noopener">Linux install guide &rarr;</a>
+                    </article>
+
+                    <article class="platform-card">
+                        <h3>Web (Private)</h3>
+                        <span class="platform-format">Vite / React · Vercel</span>
+                        <p>Deploy your own private browser instance with the included serverless Garmin Connect proxy and zero server DB.</p>
+                        <a class="platform-link" href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/DEPLOY_VERCEL.md" target="_blank" rel="noopener">Vercel deploy guide &rarr;</a>
+                    </article>
+                </div>
+
+                <div class="cta-band">
+                    <p><strong>Latest release: v2.3.1</strong> — Includes native Linux ARM64 desktop builds alongside macOS, Windows, and Linux x64.</p>
+                    <a
+                        class="btn btn-primary"
+                        href="https://github.com/NordicFlyer1/VeloAnalytics/releases"
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        Download v2.3.1
                     </a>
-                    <a href="https://github.com/NordicFlyer1/VeloAnalytics" target="_blank" rel="noopener" class="glass px-8 py-4 rounded-full font-bold uppercase text-xs tracking-widest hover:bg-white/10 transition-all">
-                        GitHub Repo
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Quiet Footer -->
+    <footer class="site-footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a class="brand" href="#top">
+                        <span class="brand-mark" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a0a0a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 16l5-9 4.5 6.5L16.5 7 21 16" />
+                            </svg>
+                        </span>
+                        <span>VeloAnalytics</span>
                     </a>
-                    <a href="#features" class="glass px-8 py-4 rounded-full font-bold uppercase text-xs tracking-widest hover:bg-white/10 transition-all text-zinc-400">
-                        Deep Dive
-                    </a>
+                    <p>Source-Available, non-commercial physiological analytics engine for multisport &amp; cycling performance. Local first. Privacy focused.</p>
                 </div>
-            </div>
-        </div>
-    </section>
 
-    <!-- Features -->
-    <section id="features" class="py-32 px-6 max-w-7xl mx-auto space-y-24">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-24">
-            <div class="space-y-6">
-                <h3 class="text-4xl font-bold tracking-tight">The Engine Behind the Ride.</h3>
-                <p class="text-zinc-500 text-lg leading-relaxed">
-                    VeloAnalytics isn't just a viewer. It's a complete physiological lab in your browser and on your desktop. From aerodynamic modeling to anaerobic battery simulation, we've built the tools professionals use.
-                </p>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-                <div class="glass p-6 rounded-3xl space-y-4">
-                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-500">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-                    </div>
-                    <div>
-                        <h4 class="font-bold text-sm uppercase tracking-tight">AI Coach</h4>
-                        <p class="text-xs text-zinc-500 mt-2">Personalized feedback using your entire fitness context.</p>
-                    </div>
-                </div>
-                <div class="glass p-6 rounded-3xl space-y-4">
-                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-500">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="m4.93 4.93 14.14 14.14"/><path d="M2 12h20"/><path d="m4.93 19.07 14.14-14.14"/></svg>
-                    </div>
-                    <div>
-                        <h4 class="font-bold text-sm uppercase tracking-tight">W' Balance</h4>
-                        <p class="text-xs text-zinc-500 mt-2">Dynamic real-time anaerobic battery modeling.</p>
-                    </div>
-                </div>
-                <div class="glass p-6 rounded-3xl space-y-4">
-                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-500">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-                    </div>
-                    <div>
-                        <h4 class="font-bold text-sm uppercase tracking-tight">Wellness</h4>
-                        <p class="text-xs text-zinc-500 mt-2">Morning Briefing, HRV, Sleep, ACWR &amp; Respiration.</p>
-                    </div>
-                </div>
-                <div class="glass p-6 rounded-3xl space-y-4">
-                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-500">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-8 0 4 4 0 0 0-8 0 4 4 0 0 1-8 0"/><circle cx="12" cy="12" r="3"/></svg>
-                    </div>
-                    <div>
-                        <h4 class="font-bold text-sm uppercase tracking-tight">Aero Drag</h4>
-                        <p class="text-xs text-zinc-500 mt-2">Virtual power estimation with CdA modeling.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Metrics Glossary -->
-    <section id="metrics" class="bg-white text-black py-32">
-        <div class="px-6 max-w-7xl mx-auto space-y-12">
-            <div class="flex justify-between items-end">
-                <div class="space-y-4 uppercase">
-                    <span class="text-[10px] font-bold tracking-[0.3em] text-orange-500">Glossary</span>
-                    <h2 class="text-6xl font-bold tracking-tighter">THE DATA<br/>SYSTEM</h2>
-                </div>
-                <div class="hidden md:block text-[10px] font-bold uppercase tracking-widest text-zinc-400 vertical-text pb-12">
-                    Metric Handbook v2.3.1
-                </div>
-            </div>
-
-            <div class="metric-grid border-t border-zinc-200">
-                <!-- Power -->
-                <div class="metric-card">
-                    <div class="flex justify-between items-start mb-12">
-                        <span class="font-mono text-xs opacity-40">01 / POWER</span>
-                        <div class="w-2 h-2 rounded-full bg-orange-500"></div>
-                    </div>
-                    <h4 class="font-serif italic text-2xl mb-4">Critical Power (CP)</h4>
-                    <p class="text-xs text-zinc-500 leading-relaxed">
-                        The highest power output maintainable for a quasi-steady state without exhaustion. Calculated using a 2-parameter linear model.
-                    </p>
-                </div>
-                <!-- WPrime -->
-                <div class="metric-card">
-                    <div class="flex justify-between items-start mb-12">
-                        <span class="font-mono text-xs opacity-40">02 / CAPACITY</span>
-                        <div class="w-2 h-2 rounded-full bg-purple-500"></div>
-                    </div>
-                    <h4 class="font-serif italic text-2xl mb-4">W' Balance</h4>
-                    <p class="text-xs text-zinc-500 leading-relaxed">
-                        The anaerobic matchbox. A dynamic model of work capacity performed above Critical Power, integrating both discharge and recovery rates.
-                    </p>
-                </div>
-                <!-- xPower -->
-                <div class="metric-card">
-                    <div class="flex justify-between items-start mb-12">
-                        <span class="font-mono text-xs opacity-40">03 / STRESS</span>
-                        <div class="w-2 h-2 rounded-full bg-red-500"></div>
-                    </div>
-                    <h4 class="font-serif italic text-2xl mb-4">xPower</h4>
-                    <p class="text-xs text-zinc-500 leading-relaxed">
-                        Accounts for metabolic cost of variable efforts using 4th-power weighting to emphasize the exponential cost of high intensity.
-                    </p>
-                </div>
-                <!-- HRV -->
-                <div class="metric-card">
-                    <div class="flex justify-between items-start mb-12">
-                        <span class="font-mono text-xs opacity-40">04 / RECOVERY</span>
-                        <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
-                    </div>
-                    <h4 class="font-serif italic text-2xl mb-4">HRV Status</h4>
-                    <p class="text-xs text-zinc-500 leading-relaxed">
-                        Measures autonomic balance. A drop in R-R interval variation relative to baseline signals systemic fatigue.
-                    </p>
-                </div>
-                <!-- Efficiency -->
-                <div class="metric-card">
-                    <div class="flex justify-between items-start mb-12">
-                        <span class="font-mono text-xs opacity-40">05 / ENGINE</span>
-                        <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
-                    </div>
-                    <h4 class="font-serif italic text-2xl mb-4">Efficiency Factor</h4>
-                    <p class="text-xs text-zinc-500 leading-relaxed">
-                        The ratio of xPower to physiological input. EF = xPower ÷ Avg HR. Quantifies aerobic efficiency gains.
-                    </p>
-                </div>
-                <!-- Load -->
-                <div class="metric-card">
-                    <div class="flex justify-between items-start mb-12">
-                        <span class="font-mono text-xs opacity-40">06 / PROGRESS</span>
-                        <div class="w-2 h-2 rounded-full bg-amber-500"></div>
-                    </div>
-                    <h4 class="font-serif italic text-2xl mb-4">Multisport Load &amp; LTS</h4>
-                    <p class="text-xs text-zinc-500 leading-relaxed">
-                        Open-science BikeScore™, PaceLoad (GAP/CSS³), Banister HRSS, and Foster sRPE feeding a 42-day rolling fitness base.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Technology -->
-    <section id="tech" class="py-32 px-6 max-w-7xl mx-auto">
-        <div class="flex flex-col md:flex-row gap-12 items-center">
-            <div class="flex-1 space-y-8">
-                <div class="space-y-2 uppercase">
-                    <span class="text-[10px] font-bold tracking-[0.3em] text-orange-500">Performance Stack</span>
-                    <h2 class="text-5xl font-bold tracking-tight">Edge-First Architecture.</h2>
-                </div>
-                <p class="text-zinc-500 text-lg leading-relaxed">
-                    VeloAnalytics is built for speed and privacy. No server-side processing for your ride files—everything happens in your browser and on your machine using IndexedDB and native FIT parsers.
-                </p>
-                <ul class="grid grid-cols-2 gap-4">
-                    <li class="flex items-center gap-3 text-xs font-bold uppercase tracking-widest">
-                        <div class="w-1.5 h-1.5 bg-orange-500"></div> React & Vite
-                    </li>
-                    <li class="flex items-center gap-3 text-xs font-bold uppercase tracking-widest">
-                        <div class="w-1.5 h-1.5 bg-orange-500"></div> TypeScript
-                    </li>
-                    <li class="flex items-center gap-3 text-xs font-bold uppercase tracking-widest">
-                        <div class="w-1.5 h-1.5 bg-orange-500"></div> D3 & Recharts
-                    </li>
-                    <li class="flex items-center gap-3 text-xs font-bold uppercase tracking-widest">
-                        <div class="w-1.5 h-1.5 bg-orange-500"></div> Tauri & Rust
-                    </li>
-                </ul>
-            </div>
-            <div class="flex-1 w-full glass p-8 rounded-3xl aspect-square flex items-center justify-center relative overflow-hidden">
-                <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(circle at 2px 2px, rgba(255,255,255,0.1) 1px, transparent 0); background-size: 24px 24px;"></div>
-                <div class="text-center space-y-4 relative z-10">
-                    <div class="text-8xl font-black text-orange-500/10">FIT</div>
-                    <p class="font-mono text-[10px] uppercase tracking-widest text-zinc-500">Native Binary Parsing</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="py-24 px-6 border-t border-white/5 max-w-7xl mx-auto">
-        <div class="flex flex-col md:flex-row justify-between items-start gap-12">
-            <div class="space-y-4">
-                <div class="flex items-center gap-2">
-                    <div class="w-6 h-6 rounded-full bg-white flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a3 3 0 1 0-3-3"/><circle cx="8" cy="8" r="3"/><path d="M5.3 12.5A5.9 5.9 0 0 0 14 10.5"/><path d="M9 19a3 3 0 1 0 3-3"/><path d="M12 19H5.3a2.3 2.3 0 0 1 0-4.6H17.4a2.3 2.3 0 0 1 0 4.6H12Z"/></svg>
-                    </div>
-                    <span class="font-bold tracking-tighter text-lg uppercase">VeloAnalytics</span>
-                </div>
-                <p class="text-xs text-zinc-500 max-w-xs">
-                    Advanced physiological analytics engine for multisport &amp; cycling performance. Source-Available. Local First. Privacy Focused.
-                </p>
-            </div>
-            <div class="grid grid-cols-2 gap-16">
-                <div class="space-y-4">
-                    <h5 class="text-[10px] font-bold uppercase tracking-widest text-white">Project</h5>
-                    <ul class="text-xs text-zinc-500 space-y-2">
-                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics" target="_blank" rel="noopener" class="hover:text-white transition-colors">GitHub Repository</a></li>
-                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/tree/main/docs" target="_blank" rel="noopener" class="hover:text-white transition-colors">Documentation</a></li>
-                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/releases" target="_blank" rel="noopener" class="hover:text-white transition-colors">Releases & Downloads</a></li>
+                <div class="footer-col">
+                    <h4>Project</h4>
+                    <ul>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics" target="_blank" rel="noopener">GitHub Repository</a></li>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/releases" target="_blank" rel="noopener">Releases &amp; Downloads</a></li>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/tree/main/docs" target="_blank" rel="noopener">All Documentation</a></li>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/LICENSE" target="_blank" rel="noopener">License (Source-Available)</a></li>
                     </ul>
                 </div>
-                <div class="space-y-4">
-                    <h5 class="text-[10px] font-bold uppercase tracking-widest text-white">Guides</h5>
-                    <ul class="text-xs text-zinc-500 space-y-2">
-                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/GARMIN_CONNECT_SETUP.md" target="_blank" rel="noopener" class="hover:text-white transition-colors">Garmin Sync Guide</a></li>
-                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/MACOS_INSTALL.md" target="_blank" rel="noopener" class="hover:text-white transition-colors">macOS Setup</a></li>
-                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/METHODOLOGY.md" target="_blank" rel="noopener" class="hover:text-white transition-colors">Methodology</a></li>
-                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/LOCAL_BUILD.md" target="_blank" rel="noopener" class="hover:text-white transition-colors">Local Build Guide</a></li>
+
+                <div class="footer-col">
+                    <h4>Guides</h4>
+                    <ul>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/DESKTOP_INSTALL.md" target="_blank" rel="noopener">Desktop Install (All OS)</a></li>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/MACOS_INSTALL.md" target="_blank" rel="noopener">macOS &amp; Gatekeeper</a></li>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/DEPLOY_VERCEL.md" target="_blank" rel="noopener">Vercel Web Deployment</a></li>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/LOCAL_BUILD.md" target="_blank" rel="noopener">Local Build (Tauri v2)</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Reference</h4>
+                    <ul>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/METHODOLOGY.md" target="_blank" rel="noopener">Methodology &amp; Formulas</a></li>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/GARMIN_CONNECT_SETUP.md" target="_blank" rel="noopener">Garmin Connect Setup</a></li>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/docs/INTELLIGENCE.md" target="_blank" rel="noopener">AI Coach &amp; Local LLMs</a></li>
+                        <li><a href="https://github.com/NordicFlyer1/VeloAnalytics/blob/main/native-macos/STEP-BY-STEP-GUIDE.md" target="_blank" rel="noopener">macOS Siri AppIntents</a></li>
                     </ul>
                 </div>
             </div>
-        </div>
-        <div class="mt-24 pt-8 border-t border-white/5 flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-zinc-600">
-            <span>© 2026 VELO ANALYTICS</span>
-            <div class="flex gap-6">
-                <span>Made for Elite Performance</span>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 Bruce H. Kraus · VeloAnalytics</span>
+                <span>Source-Available · Non-Commercial License</span>
             </div>
         </div>
     </footer>
 
     <script>
-        // Smooth scroll reveal for nav
-        window.addEventListener('scroll', () => {
-            const nav = document.querySelector('nav');
-            if (!nav) return;
-            if (window.scrollY > 50) {
-                nav.classList.add('glass');
-                nav.classList.add('px-12');
-                nav.classList.add('mt-4');
-                nav.classList.add('rounded-full');
-                nav.classList.add('w-[90%]');
-                nav.classList.add('left-[5%]');
-                nav.classList.remove('w-full');
-            } else {
-                nav.classList.remove('glass');
-                nav.classList.remove('px-12');
-                nav.classList.remove('mt-4');
-                nav.classList.remove('rounded-full');
-                nav.classList.remove('w-[90%]');
-                nav.classList.remove('left-[5%]');
-                nav.classList.add('w-full');
+        (function () {
+            var root = document.documentElement;
+            var metaTheme = document.getElementById('meta-theme-color');
+            var themeToggle = document.getElementById('theme-toggle');
+
+            function applyTheme(theme) {
+                root.setAttribute('data-theme', theme);
+                if (metaTheme) {
+                    metaTheme.setAttribute('content', theme === 'light' ? '#f8f9fa' : '#0a0a0a');
+                }
+                if (themeToggle) {
+                    themeToggle.setAttribute(
+                        'aria-label',
+                        theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'
+                    );
+                }
+                try {
+                    localStorage.setItem('velo_site_theme', theme);
+                } catch (e) {}
             }
-        });
+
+            if (themeToggle) {
+                var initialTheme = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+                themeToggle.setAttribute(
+                    'aria-label',
+                    initialTheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'
+                );
+                themeToggle.addEventListener('click', function () {
+                    var current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+                    applyTheme(current === 'light' ? 'dark' : 'light');
+                });
+            }
+
+            // Interactive hero preview tabs
+            var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.capsule-btn[role="tab"]'));
+            var panels = Array.prototype.slice.call(document.querySelectorAll('.console-panel[role="tabpanel"]'));
+            var consoleTitle = document.getElementById('console-title');
+            var consoleSub = document.getElementById('console-sub');
+
+            function selectTab(targetBtn) {
+                var targetId = targetBtn.getAttribute('aria-controls');
+                tabButtons.forEach(function (btn) {
+                    btn.setAttribute('aria-selected', btn === targetBtn ? 'true' : 'false');
+                });
+                panels.forEach(function (panel) {
+                    panel.classList.toggle('active', panel.id === targetId);
+                });
+                if (consoleTitle) consoleTitle.textContent = targetBtn.getAttribute('data-title') || '';
+                if (consoleSub) consoleSub.textContent = targetBtn.getAttribute('data-sub') || '';
+            }
+
+            tabButtons.forEach(function (btn, idx) {
+                btn.addEventListener('click', function () {
+                    selectTab(btn);
+                });
+                btn.addEventListener('keydown', function (event) {
+                    var nextIdx = -1;
+                    if (event.key === 'ArrowRight') nextIdx = (idx + 1) % tabButtons.length;
+                    else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+                    else if (event.key === 'Home') nextIdx = 0;
+                    else if (event.key === 'End') nextIdx = tabButtons.length - 1;
+                    if (nextIdx !== -1) {
+                        event.preventDefault();
+                        selectTab(tabButtons[nextIdx]);
+                        tabButtons[nextIdx].focus();
+                    }
+                });
+            });
+
+            // Mobile menu drawer
+            var menuToggle = document.getElementById('mobile-menu-toggle');
+            var mobileDrawer = document.getElementById('mobile-drawer');
+
+            function setMenuOpen(open) {
+                if (!menuToggle || !mobileDrawer) return;
+                menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                mobileDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+                mobileDrawer.classList.toggle('open', open);
+            }
+
+            if (menuToggle && mobileDrawer) {
+                menuToggle.addEventListener('click', function () {
+                    setMenuOpen(!mobileDrawer.classList.contains('open'));
+                });
+                Array.prototype.slice.call(mobileDrawer.querySelectorAll('a')).forEach(function (link) {
+                    link.addEventListener('click', function () {
+                        setMenuOpen(false);
+                    });
+                });
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape' && mobileDrawer.classList.contains('open')) {
+                        setMenuOpen(false);
+                        menuToggle.focus();
+                    }
+                });
+                window.addEventListener('resize', function () {
+                    if (window.innerWidth > 860 && mobileDrawer.classList.contains('open')) {
+                        setMenuOpen(false);
+                    }
+                });
+            }
+        })();
     </script>
 </body>
 </html>
