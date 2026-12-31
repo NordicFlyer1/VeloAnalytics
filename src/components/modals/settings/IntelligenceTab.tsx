@@ -107,6 +107,7 @@ export const IntelligenceTab: React.FC<IntelligenceTabProps> = ({
 
         <VoiceAndSiriSection
           showSettings={showSettings}
+          isMacOS={isMacOS}
           aiSettings={aiSettings}
           updateAiSettings={updateAiSettings}
         />

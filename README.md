@@ -48,6 +48,17 @@ Native desktop packages and installers are available directly from the repositor
 ## What's New
 
 <details open>
+<summary><strong>v2.4.0</strong> — Metric Analysis Combined View, Recovery Readiness Sync &amp; Website Redesign</summary>
+
+<br>
+
+- **Metric Analysis `Lanes | Combined` Layout Toggle:** Added a **Layout** capsule toggle next to **Smoothing** to switch between stacked synchronized lanes and a single overlaid multi-axis **Combined** chart (`CombinedMetricChart.tsx`) with independent scaling per metric, color-coded Left/Right primary axes, dashed `CP`/`eCP` reference line, live readout strip, unified glassmorphic hover tooltip, and shared drag-to-zoom **Interval Slice Summary** and hover/lock scrubbing.
+- **Recovery Status Readiness Parity Fix:** Wired `aiSettings.useExperimentalReadiness` into `RecoveryAnalysis.tsx` so the KPI card, toggle label, colors, legend, tooltip, and series switch live between default **Standard Readiness** (cyan, `PTS`, `Readiness vs Form (SB)`) and experimental **Velo Readiness (VRS)** (gold, `VRS`, `VRS vs Form (SB)`).
+- **Redesigned Landing Page &amp; Docs Sync:** Rebuilt `docs/index.html` with a Light/Dark toggle, crafted SVG/CSS product previews aligned to the real app, evergreen `/releases/latest` links (no hardcoded version tags), updated `docs/sitemap.xml`, synced in-app **Help** (`AboutModal`, `FAQ`, `Method`), `docs/METHODOLOGY.md`, `docs/INTELLIGENCE.md`, `docs/LOCAL_BUILD.md`, and Tauri v2 version manifests to **v2.4.0**.
+
+</details>
+
+<details>
 <summary><strong>v2.3.1</strong> — Native Linux ARM64 Release Builds &amp; Tauri Action Hardening</summary>
 
 <br>

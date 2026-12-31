@@ -2,7 +2,7 @@
 
 ## Overview
 
-VeloAnalytics (`v2.3.1`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
+VeloAnalytics (`v2.4.0`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
 
 ---
 
@@ -255,7 +255,7 @@ VeloAnalytics provides a native export engine that extracts raw biomechanical da
   - **Concept**: Quantifies training intensity distribution across `Power (Z1–Z7)`, `Heart Rate (Z1–Z5)`, and `Pace (Z1–Z5)` in `Hours` or `% Share` to track polarized endurance ratios (`Base Z1–Z2`, `Tempo/Threshold Z3–Z4`, `High Intensity Z5+`).
   - **Calculation**: Sums per-second zone allocations (`powerZoneSeconds`, `hrZoneSeconds`, `paceZoneSeconds`) indexed cleanly per session in IndexedDB with adaptive sport filtering. In multisport views (including strength sessions recorded with HR straps), the chart defaults to `Heart Rate` zones so every sport contributes on a unified intensity scale.
 - **Seasonal Peak Power &amp; Interval Slice Analysis**:
-  - **Concept**: Evaluates longitudinal `1M` (`60s`), `5M` (`300s`), and `20M` (`1200s`) Mean Maximal Power progression alongside `Session CP` across months or individual sessions, paired with interactive drag-to-zoom **Interval Slice Summaries** in Metric Analysis (`Duration`, `Distance`, `Avg Power`, `xPower`, `KJ`, `HR`, `Cadence`, `Pace/Speed`, and `Ascent`).
+  - **Concept**: Evaluates longitudinal `1M` (`60s`), `5M` (`300s`), and `20M` (`1200s`) Mean Maximal Power progression alongside `Session CP` across months or individual sessions, paired with interactive drag-to-zoom **Interval Slice Summaries** in Metric Analysis (`Duration`, `Distance`, `Avg Power`, `xPower`, `KJ`, `HR`, `Cadence`, `Pace/Speed`, and `Ascent`) across both stacked **Lanes** and overlaid **Combined** multi-axis chart views.
 
 ### 19. Morning Briefing, ACWR Guardrails &amp; Readiness / VRS vs. Form (`SB`) Overlay
 

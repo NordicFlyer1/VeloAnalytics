@@ -1,6 +1,6 @@
 # Performance Insights & Methodology
 
-*VeloAnalytics v2.3.1 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
+*VeloAnalytics v2.4.0 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
 
 > **Reference Notice:** This in-app guide summarizes core concepts and calculation logic for practical athletic review. For complete mathematical proofs, algorithm specifications, and extended developer documentation, refer to `docs/METHODOLOGY.md` in the project repository.
 
@@ -146,7 +146,7 @@ VeloAnalytics presents dual-sided pedal telemetry (Garmin Rally/Vector, Favero A
 
 ### Three-Tier Layout
 
-- **Tier 1 (Metric Analysis Timeline)**: Continuous engine telemetry (Power, Cadence, HR, Speed, Elevation) with synchronized time-series scrubbing.
+- **Tier 1 (Metric Analysis Timeline)**: Continuous engine telemetry (Power, W' Balance, Pace, HR, Cadence, Speed, Elevation, Slope) viewable as stacked **Lanes** or an overlaid **Combined** multi-axis chart with synchronized time-series scrubbing and drag-to-zoom interval slicing.
 - **Tier 2 (Cycling Dynamics Timeline)**: High-resolution scatter channels for L/R Balance (0–100% with 50/50 baseline), Left & Right PCO (centered at 0 mm with whole-ride averages), Power Phase Start & End (Drive vs. Peak toggles), Rider Position (seated vs. standing), Torque Effectiveness, and Pedal Smoothness, plus Time vs. Distance modes and 30-Second Rolling Trend baselines.
 - **Tier 3 (Cycling Dynamics Biomechanical Overview)**: Structural 360° polar crank dials, anatomical pedal diagrams, seated vs. standing power distribution, and peak 5s, 1m, 5m, and 20m Max Avg Power sliding window analysis.
 

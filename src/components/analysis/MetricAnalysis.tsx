@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Image, ChartArea, BarChart3, RotateCcw, ZoomOut, ZoomIn } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
 import { MetricLane } from './MetricLane';
+import { CombinedMetricChart } from './CombinedMetricChart';
 import { cn } from '../../lib/utils';
 import { CyclingDataPoint, SportCategory, ZoneDefinition } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
@@ -86,6 +87,7 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const chartAreaRef = useRef<HTMLDivElement>(null);
 
+  const [viewMode, setViewMode] = useState<'lanes' | 'combined'>('lanes');
   const [zoomRange, setZoomRange] = useState<[number, number] | null>(null);
   const [zoomHistory, setZoomHistory] = useState<[number, number][]>([]);
   const [dragBounds, setDragBounds] = useState<[number, number] | null>(null);
@@ -191,6 +193,63 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
     }
   }, [zoomHistory, handleResetZoom]);
 
+  const handleChartMouseDown = useCallback((e: any) => {
+    const idx = extractTooltipIndex(e);
+    if (idx !== null) {
+      dragStartRef.current = idx;
+      dragCurrentRef.current = idx;
+      setDragBounds([idx, idx]);
+    }
+  }, []);
+
+  const handleChartMouseMove = useCallback((e: any) => {
+    const idx = extractTooltipIndex(e);
+    if (idx === null) return;
+
+    if (dragStartRef.current !== null) {
+      dragCurrentRef.current = idx;
+      setDragBounds([dragStartRef.current, idx]);
+    }
+
+    if (!isPointLocked) {
+      setActivePoint(zoomOffset + idx);
+    }
+  }, [isPointLocked, setActivePoint, zoomOffset]);
+
+  const handleChartMouseUp = useCallback((e: any) => {
+    const idx = extractTooltipIndex(e);
+    if (idx !== null && dragStartRef.current !== null) {
+      dragCurrentRef.current = idx;
+    }
+    if (dragStartRef.current !== null) {
+      commitDragSelection();
+    }
+  }, [commitDragSelection]);
+
+  const handleChartMouseLeave = useCallback(() => {
+    if (!isPointLocked && dragStartRef.current === null) {
+      setActivePoint(null);
+    }
+  }, [isPointLocked, setActivePoint]);
+
+  const handleChartClick = useCallback((e: any) => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
+    const idx = extractTooltipIndex(e);
+    if (idx !== null) {
+      const globalIdx = zoomOffset + idx;
+      if (isPointLocked && activePoint === globalIdx) {
+        setIsPointLocked(false);
+        setActivePoint(null);
+      } else {
+        setIsPointLocked(true);
+        setActivePoint(globalIdx);
+      }
+    }
+  }, [activePoint, isPointLocked, setActivePoint, setIsPointLocked, zoomOffset]);
+
   const sliceSummary = useMemo(() => {
     if (!zoomRange || visibleData.length < 2) return null;
     const lap = calculateLapSummary(visibleData, 0);
@@ -269,8 +328,8 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
         infoContent={{
           title: "Metric Analysis",
           description: sportCategory === 'cycling'
-            ? "Explore point-by-point data for Power, W' Balance, Heart Rate, Cadence, Speed, Altitude, and Slope. Click and drag horizontally across any lane to zoom into an interval and view live slice metrics; double-click or press Reset Zoom to return to the full session."
-            : "Explore point-by-point telemetry channels across your workout. Click and drag horizontally across any lane to zoom into a specific interval and view live slice metrics; double-click or press Reset Zoom to restore the full workout."
+            ? "Explore point-by-point data for Power, W' Balance, Heart Rate, Cadence, Speed, Altitude, and Slope in stacked Lanes or a single overlaid Combined chart. Click and drag horizontally to zoom into an interval and view live slice metrics; double-click or press Reset Zoom to return to the full session."
+            : "Explore point-by-point telemetry channels in stacked Lanes or a single overlaid Combined chart. Click and drag horizontally to zoom into a specific interval and view live slice metrics; double-click or press Reset Zoom to restore the full workout."
         }}
       />
       
@@ -316,32 +375,58 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
                 </div>
               </div>
 
-              {/* Category: Smoothing Controls + Drag-Zoom Hint */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted ml-1 sm:ml-0 shrink-0 w-24">
-                    Smoothing
-                  </span>
-                  <div className="flex items-center overflow-x-auto pb-1 sm:pb-0 gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border no-scrollbar shrink-0">
-                    {[1, 3, 10, 30, 60].map((window) => (
-                      <button
-                        key={window}
-                        onClick={() => setSmoothingWindow(window)}
-                        className={cn(
-                          "px-2.5 sm:px-3 py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
-                          smoothingWindow === window 
-                            ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
-                            : "text-app-muted hover:text-app-text"
-                        )}
-                      >
-                        {window === 1 ? 'Raw' : `${window}S`}
-                      </button>
-                    ))}
+              {/* Category: Smoothing & View Mode Controls + Drag-Zoom Hint */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted ml-1 sm:ml-0 shrink-0 w-24">
+                      Smoothing
+                    </span>
+                    <div className="flex items-center overflow-x-auto pb-1 sm:pb-0 gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border no-scrollbar shrink-0">
+                      {[1, 3, 10, 30, 60].map((window) => (
+                        <button
+                          key={window}
+                          type="button"
+                          onClick={() => setSmoothingWindow(window)}
+                          className={cn(
+                            "px-2.5 sm:px-3 py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
+                            smoothingWindow === window 
+                              ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
+                              : "text-app-muted hover:text-app-text"
+                          )}
+                        >
+                          {window === 1 ? 'Raw' : `${window}S`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted ml-1 sm:ml-0 shrink-0 w-24 sm:w-auto">
+                      Layout
+                    </span>
+                    <div className="inline-flex items-center bg-app-bg/50 p-1 rounded-full border border-app-border shrink-0 w-fit">
+                      {(['lanes', 'combined'] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setViewMode(mode)}
+                          className={cn(
+                            "px-3 py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0",
+                            viewMode === mode
+                              ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20"
+                              : "text-app-muted hover:text-app-text"
+                          )}
+                        >
+                          {mode === 'lanes' ? 'Lanes' : 'Combined'}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
                 {!zoomRange && (
-                  <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-app-muted">
+                  <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-app-muted shrink-0">
                     <ZoomIn className="w-3.5 h-3.5 text-orange-500/80" />
                     <span>Drag across chart to zoom interval</span>
                   </div>
@@ -487,79 +572,52 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
               }}
               className="flex flex-col border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/20 select-none cursor-crosshair"
             >
-              {activeMetrics.map((metric, index) => (
-                <MetricLane 
-                  key={metric}
-                  metric={metric}
-                  config={metricsConfig[metric] || { label: metric.toUpperCase(), color: '#f97316', unit: '' }}
+              {viewMode === 'combined' ? (
+                <CombinedMetricChart
+                  activeMetrics={activeMetrics}
+                  metricsConfig={metricsConfig}
                   data={visibleData}
                   activePoint={localActivePoint}
                   dragSelectionRange={activeDragRange}
-                  onMouseDown={(e) => {
-                    const idx = extractTooltipIndex(e);
-                    if (idx !== null) {
-                      dragStartRef.current = idx;
-                      dragCurrentRef.current = idx;
-                      setDragBounds([idx, idx]);
-                    }
-                  }}
-                  onMouseMove={(e) => {
-                    const idx = extractTooltipIndex(e);
-                    if (idx === null) return;
-
-                    if (dragStartRef.current !== null) {
-                      dragCurrentRef.current = idx;
-                      setDragBounds([dragStartRef.current, idx]);
-                    }
-
-                    if (!isPointLocked) {
-                      setActivePoint(zoomOffset + idx);
-                    }
-                  }}
-                  onMouseUp={(e) => {
-                    const idx = extractTooltipIndex(e);
-                    if (idx !== null && dragStartRef.current !== null) {
-                      dragCurrentRef.current = idx;
-                    }
-                    if (dragStartRef.current !== null) {
-                      commitDragSelection();
-                    }
-                  }}
-                  onMouseLeave={() => {
-                    if (!isPointLocked && dragStartRef.current === null) {
-                      setActivePoint(null);
-                    }
-                  }}
-                  onClick={(e) => {
-                    if (suppressNextClickRef.current) {
-                      suppressNextClickRef.current = false;
-                      return;
-                    }
-                    const idx = extractTooltipIndex(e);
-                    if (idx !== null) {
-                      const globalIdx = zoomOffset + idx;
-                      if (isPointLocked && activePoint === globalIdx) {
-                        setIsPointLocked(false);
-                        setActivePoint(null);
-                      } else {
-                        setIsPointLocked(true);
-                        setActivePoint(globalIdx);
-                      }
-                    }
-                  }}
-                  isLast={index === activeMetrics.length - 1}
+                  onMouseDown={handleChartMouseDown}
+                  onMouseMove={handleChartMouseMove}
+                  onMouseUp={handleChartMouseUp}
+                  onMouseLeave={handleChartMouseLeave}
+                  onClick={handleChartClick}
                   syncId="activity-sync"
-                  height={metric === 'riderPosition' ? 90 : 160}
                   estimatedCp={estimatedCp}
-                  cp={cp}
                   manualCP={manualCP}
-                  powerZoneDefinitions={powerZoneDefinitions}
-                  hrZoneDefinitions={hrZoneDefinitions}
-                  maxHR={maxHR}
                   showCP={cpMode === 'manual'}
                   showECP={cpMode === 'estimated'}
                 />
-              ))}
+              ) : (
+                activeMetrics.map((metric, index) => (
+                  <MetricLane 
+                    key={metric}
+                    metric={metric}
+                    config={metricsConfig[metric] || { label: metric.toUpperCase(), color: '#f97316', unit: '' }}
+                    data={visibleData}
+                    activePoint={localActivePoint}
+                    dragSelectionRange={activeDragRange}
+                    onMouseDown={handleChartMouseDown}
+                    onMouseMove={handleChartMouseMove}
+                    onMouseUp={handleChartMouseUp}
+                    onMouseLeave={handleChartMouseLeave}
+                    onClick={handleChartClick}
+                    isLast={index === activeMetrics.length - 1}
+                    syncId="activity-sync"
+                    height={metric === 'riderPosition' ? 90 : 160}
+                    estimatedCp={estimatedCp}
+                    cp={cp}
+                    manualCP={manualCP}
+                    powerZoneDefinitions={powerZoneDefinitions}
+                    hrZoneDefinitions={hrZoneDefinitions}
+                    maxHR={maxHR}
+                    showCP={cpMode === 'manual'}
+                    showECP={cpMode === 'estimated'}
+                  />
+                ))
+              )}
             </div>
           </motion.div>
         )}

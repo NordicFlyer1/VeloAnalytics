@@ -25,6 +25,7 @@ import { IntelligenceTab } from './settings/IntelligenceTab';
 import { GarminTab } from './settings/GarminTab';
 import { MaintenanceTab } from './settings/MaintenanceTab';
 import { PlatformsTab } from './settings/PlatformsTab';
+import { getRuntimePlatform } from '../../lib/platform';
 
 interface SettingsModalProps {
   showSettings: boolean;
@@ -140,17 +141,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   setMultisportThresholds,
   onOpenSiriModal
 }) => {
-  const isMacOS = typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
-  const [activeTab, setActiveTab] = useState<Tab>(initialTab || 'general');
+  const platform = getRuntimePlatform();
+  const isMacOS = platform.isMacOS;
+  const visibleTabs: Tab[] = platform.hasPlatformIntegrations
+    ? ['general', 'zones', 'equipment', 'intelligence', 'garmin', 'maintenance', 'platforms']
+    : ['general', 'zones', 'equipment', 'intelligence', 'garmin', 'maintenance'];
+  const safeInitialTab: Tab =
+    initialTab && (initialTab !== 'platforms' || platform.hasPlatformIntegrations)
+      ? initialTab
+      : 'general';
+  const [activeTab, setActiveTab] = useState<Tab>(safeInitialTab);
   const [showMacProviders, setShowMacProviders] = useState<boolean>(
     () => isMacOS || aiSettings.provider === 'omlx' || aiSettings.provider === 'apple-fm'
   );
 
   useEffect(() => {
     if (showSettings && initialTab) {
-      setActiveTab(initialTab);
+      setActiveTab(
+        initialTab === 'platforms' && !platform.hasPlatformIntegrations
+          ? 'general'
+          : initialTab
+      );
     }
-  }, [showSettings, initialTab]);
+  }, [showSettings, initialTab, platform.hasPlatformIntegrations]);
 
   if (!showSettings) return null;
 
@@ -179,7 +192,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Tab Navigation - Aligned to Help Modal Capsule style */}
         <div className="px-6 sm:px-8 py-5 border-b border-app-border bg-app-card/30">
           <ScrollableCapsules className="self-start w-fit">
-            {(['general', 'zones', 'equipment', 'intelligence', 'garmin', 'maintenance', 'platforms'] as const).map((tab) => (
+            {visibleTabs.map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -286,10 +299,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               />
             )}
 
-            {activeTab === 'platforms' && (
+            {activeTab === 'platforms' && platform.hasPlatformIntegrations && (
               <PlatformsTab
                 key="platforms"
-                isMacOS={isMacOS}
+                platform={platform}
                 setShowSettings={setShowSettings}
                 onOpenSiriModal={onOpenSiriModal}
                 setShowMacProviders={setShowMacProviders}

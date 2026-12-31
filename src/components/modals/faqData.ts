@@ -86,10 +86,10 @@ export const FAQ_DATA: FAQCategory[] = [
         keywords: ["stress", "load", "score", "recovery", "training stress"]
       },
       {
-        question: "How do I zoom into a specific interval or climb in Metric Analysis?",
-        beginnerAnswer: "Click and drag directly across any synchronized chart lane in Metric Analysis to zoom into that exact effort. An Interval Slice Summary strip immediately appears above the chart showing Duration, Distance, Avg/xPower & Kilojoules, Avg HR, Cadence, Speed/Pace, and Ascent just for that slice. You can drag again inside a zoomed view to inspect sub-intervals, click 'Zoom Out' or 'Reset Zoom', or double-click any chart to return to the full workout.",
-        technicalAnswer: "MetricAnalysis manages a synchronized zoomRange and zoomHistory stack across all synchronized MetricLane charts (including the custom Rider Position lane via coordinate-mapped X indexing). Selecting an interval slices smoothedData while offsetting localActivePoint indices so Hover/Lock scrubbing remains synced with ActivityMap and Cycling Dynamics panels, and computes time-weighted averages, xPower (25s EWMA 4th-power), KJ work, and ascent across the selected slice.",
-        keywords: ["zoom", "drag", "interval", "slice", "summary", "reset", "double click", "nested", "crop"]
+        question: "How do I switch layouts or zoom into an interval in Metric Analysis?",
+        beginnerAnswer: "Use the 'Lanes | Combined' toggle next to Smoothing to view active metrics either stacked in separate synchronized lanes or overlaid on a single multi-axis chart. In either layout, click and drag horizontally to zoom into an effort and reveal the Interval Slice Summary strip (Duration, Distance, Avg/xPower & Kilojoules, Avg HR, Cadence, Speed/Pace, and Ascent). Drag again to inspect sub-intervals, click 'Zoom Out' or 'Reset Zoom', or double-click the chart to return to the full workout.",
+        technicalAnswer: "MetricAnalysis manages a synchronized zoomRange and zoomHistory stack across both stacked MetricLane charts and the overlaid CombinedMetricChart (independent yAxisId per active metric, visible Left/Right axes for primary/secondary traces, hidden scaled axes for additional overlays, and shared syncId='activity-sync' scrubbing). Drag-selection slices smoothedData while offsetting localActivePoint indices so Hover/Lock scrubbing remains synced with ActivityMap and Cycling Dynamics panels.",
+        keywords: ["zoom", "drag", "interval", "slice", "summary", "reset", "double click", "nested", "crop", "lanes", "combined", "overlay", "layout"]
       }
     ]
   },
@@ -406,9 +406,9 @@ export const FAQ_DATA: FAQCategory[] = [
       },
       {
         question: "What lives in Settings > Platforms?",
-        beginnerAnswer: "Settings > Platforms keeps OS-specific tools in one clean spot so the main dashboard stays identical on macOS, Windows, Linux, and Web. On Apple devices, it groups Siri & AppIntents setup, Apple FM, and oMLX shortcuts alongside cross-platform desktop and web portability links.",
-        technicalAnswer: "PlatformsTab.tsx detects macOS via platform flags and surfaces Apple/macOS Ecosystem controls (SiriModal trigger, showMacProviders toggle for Apple FM and oMLX inside IntelligenceTab) separately from core cross-platform analytics settings.",
-        keywords: ["platforms", "settings", "macos", "windows", "linux", "web", "apple", "siri", "omlx", "apple fm", "desktop"]
+        beginnerAnswer: "Settings > Platforms appears only when your operating system has OS-specific integrations—keeping Linux, Windows, and non-Mac browsers completely clean and platform-agnostic. On macOS (Web and Desktop), it groups Siri & Shortcuts setup, Apple FM, and oMLX; the Native macOS Speech Synthesis note appears exclusively inside the macOS Desktop app.",
+        technicalAnswer: "src/lib/platform.ts detects host OS ('macos' | 'windows' | 'linux' | 'other') separately from the Tauri runtime (isTauri). SettingsModal hides the Platforms tab unless platform.hasPlatformIntegrations is true, PlatformsTab strictly gates the Apple & macOS Ecosystem card on platform.isMacOS (and Native macOS TTS on platform.isTauri), and VoiceAndSiriSection hides the Apple Intelligence & Siri block on non-macOS systems.",
+        keywords: ["platforms", "settings", "macos", "windows", "linux", "web", "apple", "siri", "omlx", "apple fm", "desktop", "tauri"]
       },
       {
         question: "Why does every metric keep the exact same color across all charts?",

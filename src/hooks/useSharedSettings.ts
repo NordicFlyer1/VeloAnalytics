@@ -352,7 +352,7 @@ export function useSharedSettings() {
    */
   const buildConfigPayload = () => ({
     application: 'VeloAnalytics',
-    version: '2.3.1',
+    version: '2.4.0',
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     cp,
