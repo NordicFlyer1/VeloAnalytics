@@ -2,6 +2,7 @@ import React, { useRef, useState, useMemo, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'motion/react';
 import { Image, ChartArea, BarChart3, RotateCcw, ZoomOut, ZoomIn } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { MetricLane } from './MetricLane';
 import { CombinedMetricChart } from './CombinedMetricChart';
 import { cn } from '../../lib/utils';
@@ -88,6 +89,27 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
   const chartAreaRef = useRef<HTMLDivElement>(null);
 
   const [viewMode, setViewMode] = useState<'lanes' | 'combined'>('lanes');
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(
+    isChartExpanded,
+    setIsChartExpanded
+  );
+  const [viewportHeight, setViewportHeight] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 900
+  );
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleResize = () => setViewportHeight(window.innerHeight);
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isFullscreen]);
+
+  const fullscreenLaneHeight = Math.max(
+    200,
+    Math.round((Math.max(680, viewportHeight) - 300) / Math.max(1, Math.min(activeMetrics.length, 3)))
+  );
+
   const [zoomRange, setZoomRange] = useState<[number, number] | null>(null);
   const [zoomHistory, setZoomHistory] = useState<[number, number][]>([]);
   const [dragBounds, setDragBounds] = useState<[number, number] | null>(null);
@@ -313,7 +335,7 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
   };
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={BarChart3}
         title="Metric Analysis"
@@ -324,6 +346,8 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
         }
         isExpanded={isChartExpanded}
         onToggle={() => setIsChartExpanded(!isChartExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Metric Analysis",
@@ -589,6 +613,7 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
                   manualCP={manualCP}
                   showCP={cpMode === 'manual'}
                   showECP={cpMode === 'estimated'}
+                  isFullscreen={isFullscreen}
                 />
               ) : (
                 activeMetrics.map((metric, index) => (
@@ -606,7 +631,15 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
                     onClick={handleChartClick}
                     isLast={index === activeMetrics.length - 1}
                     syncId="activity-sync"
-                    height={metric === 'riderPosition' ? 90 : 160}
+                    height={
+                      metric === 'riderPosition'
+                        ? isFullscreen
+                          ? 110
+                          : 90
+                        : isFullscreen
+                        ? fullscreenLaneHeight
+                        : 160
+                    }
                     estimatedCp={estimatedCp}
                     cp={cp}
                     manualCP={manualCP}
@@ -622,7 +655,7 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };
 

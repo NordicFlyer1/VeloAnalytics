@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Wind, Image, FileSpreadsheet } from 'lucide-react';
 import { SleepMetric } from '../../../types';
 import { SectionHeader, ExportAction } from '../../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../../ui/PanelFrame';
 import { HealthMetricsChart } from './HealthMetricsChart';
 import { exportComponentAsImage } from '../../../lib/chartExport';
 import { exportToCSV } from '../../../lib/csvExport';
@@ -20,6 +21,7 @@ export const HealthAnalysis: React.FC<HealthAnalysisProps> = ({
   setIsExpanded
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
 
   const exportActions: ExportAction[] = [
     {
@@ -56,13 +58,15 @@ export const HealthAnalysis: React.FC<HealthAnalysisProps> = ({
   const latestData = sleepData.length > 0 ? [...sleepData].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={Wind}
         title="PulseOX & Respiration Rate Trends"
         description="Daily PulseOX and Respiration Rate trends to monitor systemic stress and recovery"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "PulseOX & Respiration",
@@ -77,6 +81,7 @@ export const HealthAnalysis: React.FC<HealthAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
+            className={isFullscreen ? 'overflow-visible flex-1' : undefined}
           >
             {sleepData.length === 0 ? (
               <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
@@ -117,13 +122,13 @@ export const HealthAnalysis: React.FC<HealthAnalysisProps> = ({
                 </div>
 
                 <div className="border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/10 p-4">
-                  <HealthMetricsChart data={sleepData} />
+                  <HealthMetricsChart data={sleepData} isFullscreen={isFullscreen} />
                 </div>
               </div>
             )}
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

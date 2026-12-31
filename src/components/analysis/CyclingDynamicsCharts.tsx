@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   RotateCw, 
@@ -21,6 +21,7 @@ import {
   ReferenceLine 
 } from 'recharts';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { CyclingDataPoint, ActivitySummary } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { exportToCSV } from '../../lib/csvExport';
@@ -54,6 +55,18 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartAreaRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
+  const [viewportHeight, setViewportHeight] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 900
+  );
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleResize = () => setViewportHeight(window.innerHeight);
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isFullscreen]);
 
   // Strict canonical Garmin dynamics hierarchy:
   // L/R Balance MUST ALWAYS BE FIRST (both as the first button and first timeline)
@@ -386,14 +399,24 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
 
   if (availableKeys.length === 0) return null;
 
+  const continuousLaneCount = Math.max(
+    1,
+    activeDynamicsMetrics.filter((k) => k !== 'riderPosition').length
+  );
+  const baseLaneHeight = isFullscreen
+    ? Math.max(195, Math.round((Math.max(700, viewportHeight) - 310) / Math.min(continuousLaneCount, 3)))
+    : 160;
+
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={RotateCw}
         title="Cycling Dynamics Timeline"
         description="Scrubbable dual-pedal stroke biomechanics, platform center offset, and crank power phases"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Garmin Cycling Dynamics Timeline",
@@ -408,7 +431,7 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="space-y-4"
+            className={cn('space-y-4', isFullscreen && 'overflow-visible flex-1')}
           >
             {/* Top Controls Bar */}
             <div className="flex flex-col gap-3 pt-2 export-ignore">
@@ -806,7 +829,10 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
                     )}
 
                     {/* Chart Container - expanded height on the last lane to give X-axis generous clearance */}
-                    <div style={{ height: isLast ? 185 : 160 }} className={cn("w-full min-w-0", isLast ? "min-h-[185px]" : "min-h-[160px]")}>
+                    <div
+                      style={{ height: isLast ? baseLaneHeight + 25 : baseLaneHeight }}
+                      className={cn("w-full min-w-0", isLast ? "min-h-[185px]" : "min-h-[160px]")}
+                    >
                       <ResponsiveContainer width="100%" height="100%">
                         <AreaChart
                           data={chartData}
@@ -1328,6 +1354,6 @@ export const CyclingDynamicsCharts: React.FC<CyclingDynamicsChartsProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

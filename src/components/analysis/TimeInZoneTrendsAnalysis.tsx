@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { format, startOfMonth, startOfWeek, subDays } from 'date-fns';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { ScrollableCapsules } from '../ui/ScrollableCapsules';
 import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
@@ -99,6 +100,7 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
   pmcIncludedSports,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
   const [periodMode, setPeriodMode] = useState<PeriodMode>('weekly');
   const [windowMode, setWindowMode] = useState<WindowMode>('12w');
   const [scaleMode, setScaleMode] = useState<ScaleMode>('hours');
@@ -306,16 +308,15 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
   ];
 
   return (
-    <div
-      ref={containerRef}
-      className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8"
-    >
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader
         icon={Layers}
         title="Time-in-Zone Distribution"
         description="Weekly and monthly intensity balance across Power, Heart Rate, and Pace training zones"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: 'Time-in-Zone Distribution',
@@ -331,7 +332,7 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
           >
             <div className="space-y-6">
               {/* Top Controls */}
@@ -481,7 +482,7 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
 
               {/* Stacked Bar Chart */}
               {chartRows.length === 0 ? (
-                <div className="h-[260px] rounded-2xl border border-dashed border-app-border flex flex-col items-center justify-center text-center px-6 gap-2 bg-app-bg/20">
+                <div className={cn('rounded-2xl border border-dashed border-app-border flex flex-col items-center justify-center text-center px-6 gap-2 bg-app-bg/20', isFullscreen ? 'h-[calc(100vh-390px)] min-h-[260px]' : 'h-[260px]')}>
                   <Layers className="w-6 h-6 text-app-muted" />
                   <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
                     No {activeChannel === 'power' ? 'Power' : activeChannel === 'hr' ? 'Heart Rate' : 'Pace'} Zone Data in Selected Scope
@@ -491,7 +492,7 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
                   </p>
                 </div>
               ) : (
-                <div className="h-[340px] w-full min-w-0 min-h-[340px]">
+                <div className={cn('w-full min-w-0', isFullscreen ? 'h-[calc(100vh-390px)] min-h-[340px]' : 'h-[340px] min-h-[340px]')}>
                   <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={340}>
                     <BarChart data={chartRows}>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--app-border)" vertical={false} />
@@ -590,9 +591,9 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
               )}
 
               {/* Bottom Intensity Polarization KPIs */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 pt-6 sm:pt-8 border-t border-app-border/50">
+              <div className={cn('grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 border-t border-app-border/50', isFullscreen ? 'pt-4' : 'pt-6 sm:pt-8')}>
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-app-text tabular-nums">
+                  <div className={cn('font-light tracking-tighter text-app-text tabular-nums', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')}>
                     {intensitySplit.totalHours.toFixed(1)}
                     <span className="text-[10px] ml-1 uppercase font-bold text-app-muted">H</span>
                   </div>
@@ -602,7 +603,7 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
                 </div>
 
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-emerald-500 tabular-nums">
+                  <div className={cn('font-light tracking-tighter text-emerald-500 tabular-nums', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')}>
                     {intensitySplit.lowPct}%
                   </div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold text-center">
@@ -611,7 +612,7 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
                 </div>
 
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-orange-500 tabular-nums">
+                  <div className={cn('font-light tracking-tighter text-orange-500 tabular-nums', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')}>
                     {intensitySplit.midPct}%
                   </div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold text-center">
@@ -620,7 +621,7 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
                 </div>
 
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-red-500 tabular-nums">
+                  <div className={cn('font-light tracking-tighter text-red-500 tabular-nums', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')}>
                     {intensitySplit.highPct}%
                   </div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold text-center">
@@ -632,6 +633,6 @@ export const TimeInZoneTrendsAnalysis: React.FC<TimeInZoneTrendsAnalysisProps> =
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

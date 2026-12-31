@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { ActivitySummary, CyclingDataPoint } from '../../types';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { formatNumericalDuration, cn } from '../../lib/utils';
 import { METRIC_COLORS } from '../../constants/metricColors';
@@ -49,6 +50,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
   weightUnit,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
 
   const hasPowerCadence = useMemo(
     () =>
@@ -101,16 +103,15 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
   ];
 
   return (
-    <div
-      ref={containerRef}
-      className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8"
-    >
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader
         icon={Mountain}
         title="Biomechanics & Climb VAM"
         description="Torque-Cadence Quadrant force profile and sustained climb vertical ascent speed (M/H)"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: 'Quadrant Analysis & Climb VAM',
@@ -126,7 +127,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="space-y-6"
+            className={cn('space-y-6', isFullscreen && 'overflow-visible flex-1')}
           >
             {/* Controls Bar */}
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -189,7 +190,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
 
             {activeTab === 'quadrant' ? (
               !quadrantStats ? (
-                <div className="h-[300px] flex flex-col items-center justify-center text-center bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 space-y-2">
+                <div className={cn('flex flex-col items-center justify-center text-center bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 space-y-2', isFullscreen ? 'h-[calc(100vh-370px)] min-h-[300px]' : 'h-[300px]')}>
                   <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
                     Power &amp; Cadence Telemetry Required
                   </p>
@@ -208,7 +209,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                         Peak Torque: {quadrantStats.maxTorque} N·M
                       </span>
                     </div>
-                    <div className="h-[340px] w-full min-w-0 min-h-[340px]">
+                    <div className={cn('w-full min-w-0 min-h-[340px]', isFullscreen ? 'h-[calc(100vh-370px)]' : 'h-[340px]')}>
                       <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={340}>
                         <ScatterChart margin={{ top: 16, right: 20, bottom: 12, left: 0 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="var(--app-border)" />
@@ -392,7 +393,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                 </div>
               )
             ) : climbs.length === 0 ? (
-              <div className="h-[300px] flex flex-col items-center justify-center text-center bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 space-y-2">
+              <div className={cn('flex flex-col items-center justify-center text-center bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 space-y-2', isFullscreen ? 'h-[calc(100vh-340px)] min-h-[300px]' : 'h-[300px]')}>
                 <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
                   No Sustained Climbs Detected
                 </p>
@@ -440,7 +441,7 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
                 </div>
 
                 <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-4">
-                  <div className="h-[260px] w-full min-w-0 min-h-[260px]">
+                  <div className={cn('w-full min-w-0 min-h-[260px]', isFullscreen ? 'h-[calc(100vh-440px)]' : 'h-[260px]')}>
                     <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={260}>
                       <BarChart data={climbs} margin={{ top: 16, right: 16, bottom: 0, left: 0 }}>
                         <CartesianGrid
@@ -561,6 +562,6 @@ export const SessionBiomechanicsCard: React.FC<SessionBiomechanicsCardProps> = (
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

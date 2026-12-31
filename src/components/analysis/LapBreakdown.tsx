@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { LayoutList, Table, Image } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { Lap, SportCategory } from '../../types';
 import { cn } from '../../lib/utils';
 import { exportToCSV } from '../../lib/csvExport';
@@ -27,6 +28,7 @@ export const LapBreakdown: React.FC<LapBreakdownProps> = ({
   sportCategory = 'cycling'
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isLapsExpanded, setIsLapsExpanded);
 
   const isCycling = sportCategory === 'cycling';
   const isSwimming = sportCategory === 'swimming';
@@ -90,13 +92,15 @@ export const LapBreakdown: React.FC<LapBreakdownProps> = ({
   ];
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={LayoutList}
         title="Lap Breakdown"
         description="Detailed performance metrics for individual segments"
         isExpanded={isLapsExpanded}
         onToggle={() => setIsLapsExpanded(!isLapsExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Lap Breakdown",
@@ -113,9 +117,9 @@ export const LapBreakdown: React.FC<LapBreakdownProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'flex flex-col flex-1 min-h-0 overflow-visible' : 'overflow-hidden'}
           >
-            <div className="space-y-6">
+            <div className={cn('space-y-6', isFullscreen && 'flex flex-col flex-1 min-h-0')}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 export-ignore">
                 <div className="flex items-center justify-between sm:justify-start gap-4">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted ml-1 sm:ml-0">Lap Mode</span>
@@ -148,10 +152,13 @@ export const LapBreakdown: React.FC<LapBreakdownProps> = ({
                 </div>
               </div>
 
-              <div className="max-h-[50vh] md:max-h-[400px] overflow-y-auto pr-1 sm:pr-2 custom-scrollbar no-scrollbar scroll-smooth">
+              <div className={cn(
+                'overflow-y-auto pr-1 sm:pr-2 custom-scrollbar scroll-smooth',
+                isFullscreen ? 'flex-1 min-h-0 max-h-[calc(100vh-210px)]' : 'max-h-[50vh] md:max-h-[400px] no-scrollbar'
+              )}>
                 {/* Desktop Table View */}
                 <table className="w-full text-left border-collapse hidden md:table">
-                  <thead className="sticky top-0 bg-app-card z-10">
+                  <thead className={cn('sticky top-0 z-10', isFullscreen ? 'bg-app-bg' : 'bg-app-card')}>
                     <tr className="border-b border-app-border">
                       <th className="py-4 text-[10px] uppercase tracking-widest text-app-muted font-bold">LAP</th>
                       <th className="py-4 text-[10px] uppercase tracking-widest text-app-muted font-bold">TIME</th>
@@ -170,38 +177,38 @@ export const LapBreakdown: React.FC<LapBreakdownProps> = ({
                       <th className="py-4 text-[10px] uppercase tracking-widest text-app-muted font-bold">AVG/MAX SPEED (KM/H)</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className={isFullscreen ? 'text-sm' : 'text-xs'}>
                     {currentLaps.map((lap) => (
                       <tr key={lap.id} className="border-b border-app-border/50 hover:bg-app-card transition-colors group tabular-nums">
-                        <td className="py-4 text-xs font-medium text-orange-500">#{lap.id}</td>
-                        <td className="py-4 text-xs text-app-text/60">
+                        <td className="py-4 font-medium text-orange-500">#{lap.id}</td>
+                        <td className="py-4 text-app-text/75">
                           {Math.floor(lap.duration / 60)}:{(lap.duration % 60).toString().padStart(2, '0')}
                         </td>
-                        <td className="py-4 text-xs text-app-text/60">{(lap.distance / 1000).toFixed(2)}</td>
+                        <td className="py-4 text-app-text/75">{(lap.distance / 1000).toFixed(2)}</td>
                         {hasPower ? (
                           <>
-                            <td className="py-4 text-xs text-app-text/60 font-bold">
+                            <td className="py-4 text-app-text/80 font-bold">
                               {Math.round(lap.avgPower || 0)} / {Math.round(lap.maxPower || 0)} W
                             </td>
-                            <td className="py-4 text-xs text-app-text/60 italic">
+                            <td className="py-4 text-app-text/75 italic">
                               {Math.round(lap.xPower || 0)}
                             </td>
-                            <td className="py-4 text-xs text-orange-500/80 font-bold">
+                            <td className="py-4 text-orange-500/80 font-bold">
                               {Math.round((lap.avgPower || 0) * (lap.duration || 0) / 1000)}
                             </td>
                           </>
                         ) : (
-                          <td className="py-4 text-xs font-bold" style={{ color: METRIC_COLORS.pace.hex }}>
+                          <td className="py-4 font-bold" style={{ color: METRIC_COLORS.pace.hex }}>
                             {formatLapPace(lap.avgSpeed)}
                           </td>
                         )}
-                        <td className="py-4 text-xs text-app-text/60">
+                        <td className="py-4 text-app-text/75">
                           {Math.round(lap.avgHeartRate || 0)} / {Math.round(lap.maxHeartRate || 0)}
                         </td>
-                        <td className="py-4 text-xs text-app-text/60">
+                        <td className="py-4 text-app-text/75">
                           {Math.round(lap.avgCadence || 0)} / {Math.round(lap.maxCadence || 0)}
                         </td>
-                        <td className="py-4 text-xs text-app-text/60">
+                        <td className="py-4 text-app-text/75">
                           {(lap.avgSpeed || 0).toFixed(1)} / {(lap.maxSpeed || 0).toFixed(1)}
                         </td>
                       </tr>
@@ -272,6 +279,6 @@ export const LapBreakdown: React.FC<LapBreakdownProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

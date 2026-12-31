@@ -7,6 +7,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { ActivitySummary, CyclingDataPoint } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { exportToCSV } from '../../lib/csvExport';
@@ -40,6 +41,7 @@ const PedalClock: React.FC<{
   peakPowerEnd: number;
   habitualStart?: number;
   habitualEnd?: number;
+  isFullscreen?: boolean;
 }> = ({
   side,
   balance,
@@ -49,7 +51,8 @@ const PedalClock: React.FC<{
   peakPowerStart,
   peakPowerEnd,
   habitualStart,
-  habitualEnd
+  habitualEnd,
+  isFullscreen = false
 }) => {
   const polarToCartesian = (centerX: number, centerY: number, radius: number, angleInDegrees: number) => {
     const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
@@ -95,7 +98,10 @@ const PedalClock: React.FC<{
   if (arcLength < 0) arcLength += 360;
 
   return (
-    <div className="flex flex-col items-center justify-center p-4 bg-app-bg/30 border border-app-border/40 rounded-3xl w-full max-w-[440px] relative">
+    <div className={cn(
+      'flex flex-col items-center justify-center p-4 bg-app-bg/30 border border-app-border/40 rounded-3xl w-full relative',
+      isFullscreen ? 'max-w-[520px] p-6' : 'max-w-[440px]'
+    )}>
       {/* Top Header Row: Side Label & Peak Power Angle Badge */}
       <div className="flex items-center justify-between w-full px-2 mb-2">
         <div className="flex items-center gap-2">
@@ -118,7 +124,10 @@ const PedalClock: React.FC<{
       </div>
 
       {/* Significantly Enlarged 360° Pedal Clock SVG */}
-      <div className="relative w-72 h-72 sm:w-84 sm:h-84 md:w-92 md:h-92 flex items-center justify-center">
+      <div className={cn(
+        'relative flex items-center justify-center',
+        isFullscreen ? 'w-80 h-80 sm:w-[400px] sm:h-[400px] xl:w-[440px] xl:h-[440px]' : 'w-72 h-72 sm:w-84 sm:h-84 md:w-92 md:h-92'
+      )}>
         <svg viewBox="0 0 360 360" className="w-full h-full">
           {/* Base dial track */}
           <circle cx={cx} cy={cy} r={radius} fill="none" stroke="var(--app-border)" strokeWidth="11" opacity="0.3" />
@@ -233,7 +242,8 @@ const PedalClock: React.FC<{
 const PedalGraphic: React.FC<{
   side: 'Left' | 'Right';
   offsetMm: number;
-}> = ({ side, offsetMm }) => {
+  isFullscreen?: boolean;
+}> = ({ side, offsetMm, isFullscreen = false }) => {
   const isLeft = side === 'Left';
   // Clamped pixel translation for the red offset indicator:
   // On Left pedal: positive offset shifts LEFT (-X in SVG towards outboard +).
@@ -264,7 +274,7 @@ const PedalGraphic: React.FC<{
         </span>
       </div>
 
-      <div className="relative w-28 h-28 flex items-center justify-center">
+      <div className={cn('relative flex items-center justify-center', isFullscreen ? 'w-32 h-32 sm:w-36 sm:h-36' : 'w-28 h-28')}>
         <svg viewBox="0 0 100 100" className="w-full h-full">
           {/* Pedal body outline */}
           <path
@@ -335,7 +345,8 @@ const PedalGraphic: React.FC<{
  */
 const GarminRiderGraphic: React.FC<{
   position: 'seated' | 'standing';
-}> = ({ position }) => {
+  isFullscreen?: boolean;
+}> = ({ position, isFullscreen = false }) => {
   const isStanding = position === 'standing';
   const src = isStanding ? standingSvg : seatedSvg;
   const alt = isStanding ? "Standing Position Cyclist" : "Seated Position Cyclist";
@@ -344,7 +355,10 @@ const GarminRiderGraphic: React.FC<{
     <img
       src={src}
       alt={alt}
-      className="w-28 h-28 sm:w-32 sm:h-32 object-contain select-none pointer-events-none"
+      className={cn(
+        'object-contain select-none pointer-events-none',
+        isFullscreen ? 'w-32 h-32 sm:w-40 sm:h-40' : 'w-28 h-28 sm:w-32 sm:h-32'
+      )}
     />
   );
 };
@@ -358,6 +372,7 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
   setIsExpanded
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
   const [maxAvgPowerWindow, setMaxAvgPowerWindow] = useState<MaxAvgPowerWindow>('none');
 
   const dynamics = summary.cyclingDynamics;
@@ -746,13 +761,15 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
   ];
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader
         icon={RotateCw}
         title="Cycling Dynamics"
         description="Dual-sided pedal stroke power phase, platform center offset, and seated/standing telemetry"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Garmin Cycling Dynamics",
@@ -767,7 +784,7 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="space-y-6 sm:space-y-8"
+            className={cn('space-y-6 sm:space-y-8', isFullscreen && 'overflow-visible flex-1')}
           >
             {/* Top Garmin "Max Avg Power" segmented button bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-b border-app-border/40 pb-4">
@@ -867,7 +884,7 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 w-full max-w-5xl justify-items-center">
+              <div className={cn('grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 w-full justify-items-center', isFullscreen ? 'max-w-6xl' : 'max-w-5xl')}>
                 <PedalClock
                   side="Left"
                   balance={computedMetrics.leftBalance}
@@ -878,6 +895,7 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
                   peakPowerEnd={computedMetrics.leftPP.peakEnd}
                   habitualStart={computedMetrics.isInstantaneous ? dynamics.avgLeftPowerPhase?.start : undefined}
                   habitualEnd={computedMetrics.isInstantaneous ? dynamics.avgLeftPowerPhase?.end : undefined}
+                  isFullscreen={isFullscreen}
                 />
                 <PedalClock
                   side="Right"
@@ -889,6 +907,7 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
                   peakPowerEnd={computedMetrics.rightPP.peakEnd}
                   habitualStart={computedMetrics.isInstantaneous ? dynamics.avgRightPowerPhase?.start : undefined}
                   habitualEnd={computedMetrics.isInstantaneous ? dynamics.avgRightPowerPhase?.end : undefined}
+                  isFullscreen={isFullscreen}
                 />
               </div>
             </div>
@@ -904,8 +923,8 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
                   Platform Center Offset (PCO)
                 </h4>
                 <div className="grid grid-cols-2 gap-4 w-full justify-items-center">
-                  <PedalGraphic side="Left" offsetMm={computedMetrics.leftPco} />
-                  <PedalGraphic side="Right" offsetMm={computedMetrics.rightPco} />
+                  <PedalGraphic side="Left" offsetMm={computedMetrics.leftPco} isFullscreen={isFullscreen} />
+                  <PedalGraphic side="Right" offsetMm={computedMetrics.rightPco} isFullscreen={isFullscreen} />
                 </div>
               </div>
 
@@ -918,7 +937,7 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
                 <div className="grid grid-cols-2 gap-4 w-full justify-items-center">
                   {/* Seated Cyclist */}
                   <div className="flex flex-col items-center py-2">
-                    <GarminRiderGraphic position="seated" />
+                    <GarminRiderGraphic position="seated" isFullscreen={isFullscreen} />
                     <div className="text-center mt-2">
                       <div className="text-xl sm:text-2xl font-bold font-mono text-app-text">
                         {computedMetrics.seatedSeconds !== undefined ? `${Math.round(computedMetrics.seatedSeconds / 60)} min` : '--'}
@@ -934,7 +953,7 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
 
                   {/* Standing Cyclist */}
                   <div className="flex flex-col items-center py-2">
-                    <GarminRiderGraphic position="standing" />
+                    <GarminRiderGraphic position="standing" isFullscreen={isFullscreen} />
                     <div className="text-center mt-2">
                       <div className="text-xl sm:text-2xl font-bold font-mono text-app-text">
                         {computedMetrics.standingSeconds !== undefined ? `${Math.round(computedMetrics.standingSeconds / 60)} min` : '--'}
@@ -953,6 +972,6 @@ export const CyclingDynamicsSection: React.FC<CyclingDynamicsSectionProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

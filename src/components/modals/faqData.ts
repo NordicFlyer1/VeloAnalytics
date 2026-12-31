@@ -405,6 +405,12 @@ export const FAQ_DATA: FAQCategory[] = [
         keywords: ["workspace", "workspaces", "morning", "session", "season", "recovery", "keyboard", "shortcuts", "arrow", "escape", "platforms"]
       },
       {
+        question: "How do I expand an individual panel to full screen (Focus mode)?",
+        beginnerAnswer: "Click the 'Focus' pill button in the header of any dashboard panel—charts, tables, summaries, or desktop Activity History—to expand it across the full screen for easier reading and interaction. Click 'Exit' or press the Escape key to return to the dashboard.",
+        technicalAnswer: "Shared PanelFrame and usePanelFullscreen primitives (src/components/ui/PanelFrame.tsx) paired with SectionHeader's Focus/Exit toggle expand panels into a fixed full-viewport overlay (m-0! w-screen h-screen z-[90]) with body scroll lock and capture-phase Escape handling. Charts dynamically resize to fill viewport height, Lap/Swim/Strength tables expand with sticky headers, Activity Details switches to a 2-column grid, and desktop Activity History expands to 3 columns while preserving the mobile slide-over drawer.",
+        keywords: ["focus", "full screen", "fullscreen", "expand", "maximize", "zoom", "readability", "accessibility", "escape", "esc", "tables", "charts", "panel"]
+      },
+      {
         question: "What lives in Settings > Platforms?",
         beginnerAnswer: "Settings > Platforms appears only when your operating system has OS-specific integrations—keeping Linux, Windows, and non-Mac browsers completely clean and platform-agnostic. On macOS (Web and Desktop), it groups Siri & Shortcuts setup, Apple FM, and oMLX; the Native macOS Speech Synthesis note appears exclusively inside the macOS Desktop app.",
         technicalAnswer: "src/lib/platform.ts detects host OS ('macos' | 'windows' | 'linux' | 'other') separately from the Tauri runtime (isTauri). SettingsModal hides the Platforms tab unless platform.hasPlatformIntegrations is true, PlatformsTab strictly gates the Apple & macOS Ecosystem card on platform.isMacOS (and Native macOS TTS on platform.isTauri), and VoiceAndSiriSection hides the Apple Intelligence & Siri block on non-macOS systems.",
@@ -685,4 +691,7 @@ export const FAQ_SYNONYMS: Record<string, string[]> = {
   color: ['colors', 'palette', 'hex', 'legend'],
   colors: ['color', 'palette', 'hex', 'legend'],
   palette: ['color', 'colors', 'hex', 'metric'],
+  focus: ['fullscreen', 'maximize', 'expand', 'panel'],
+  fullscreen: ['focus', 'maximize', 'expand', 'panel'],
+  maximize: ['focus', 'fullscreen', 'expand'],
 };

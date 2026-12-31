@@ -40,6 +40,7 @@ interface CombinedMetricChartProps {
   manualCP?: number | null;
   showCP?: boolean;
   showECP?: boolean;
+  isFullscreen?: boolean;
 }
 
 const formatMetricValue = (
@@ -91,6 +92,7 @@ export const CombinedMetricChart: React.FC<CombinedMetricChartProps> = ({
   manualCP,
   showCP = true,
   showECP = true,
+  isFullscreen = false,
 }) => {
   const primaryMetric = activeMetrics[0] ?? null;
   const secondaryMetric = activeMetrics.length > 1 ? activeMetrics[1] : null;
@@ -174,7 +176,13 @@ export const CombinedMetricChart: React.FC<CombinedMetricChartProps> = ({
       </div>
 
       {/* Unified Multi-Axis Chart Canvas */}
-      <div className="w-full min-w-0 h-[320px] sm:h-[380px] md:h-[420px]">
+      <div
+        className={
+          isFullscreen
+            ? 'w-full min-w-0 h-[calc(100vh-280px)] min-h-[420px]'
+            : 'w-full min-w-0 h-[320px] sm:h-[380px] md:h-[420px]'
+        }
+      >
         <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={300}>
           <ComposedChart
             data={data}

@@ -2,9 +2,11 @@ import React, { useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Waves, Image, Table } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { ActivitySummary } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { exportToCSV } from '../../lib/csvExport';
+import { cn } from '../../lib/utils';
 import { formatPace } from '../../services/sportUtils';
 import { METRIC_COLORS } from '../../constants/metricColors';
 
@@ -20,6 +22,7 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
   summary,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
   const swim = summary.swimSummary;
   if (!swim) return null;
 
@@ -53,13 +56,15 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
   ];
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader
         icon={Waves}
         title="Pool & Swim Lengths"
         description="Length splits, stroke efficiency (SWOLF), and stroke rate"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: 'Swim Telemetry',
@@ -75,9 +80,9 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'flex flex-col flex-1 min-h-0 overflow-visible' : 'overflow-hidden'}
           >
-            <div className="space-y-6">
+            <div className={cn('space-y-6', isFullscreen && 'flex flex-col flex-1 min-h-0')}>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                 <div className="bg-app-bg border border-app-border rounded-2xl p-4">
                   <div className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Avg Swim Pace</div>
@@ -125,9 +130,12 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
               </div>
 
               {swim.lengths.length > 0 && (
-                <div className="border border-app-border rounded-2xl overflow-x-auto max-h-[340px] overflow-y-auto custom-scrollbar">
+                <div className={cn(
+                  'border border-app-border rounded-2xl overflow-x-auto overflow-y-auto custom-scrollbar',
+                  isFullscreen ? 'flex-1 min-h-0 max-h-[calc(100vh-300px)]' : 'max-h-[340px]'
+                )}>
                   <table className="w-full text-left border-collapse">
-                    <thead className="sticky top-0 bg-app-card border-b border-app-border text-[10px] uppercase tracking-widest font-bold text-app-muted">
+                    <thead className={cn('sticky top-0 border-b border-app-border text-[10px] uppercase tracking-widest font-bold text-app-muted', isFullscreen ? 'bg-app-bg' : 'bg-app-card')}>
                       <tr>
                         <th className="py-3 px-4">#</th>
                         <th className="py-3 px-4">Stroke</th>
@@ -138,7 +146,7 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
                         <th className="py-3 px-4 text-right">SWOLF</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-app-border/40 text-xs">
+                    <tbody className={cn('divide-y divide-app-border/40', isFullscreen ? 'text-sm' : 'text-xs')}>
                       {swim.lengths.map((len) => {
                         const pace100 = len.isActive && len.distance > 0 ? (len.duration / len.distance) * 100 : undefined;
                         return (
@@ -168,6 +176,6 @@ export const SwimAnalysisSection: React.FC<SwimAnalysisSectionProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { format, subDays } from 'date-fns';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { ScrollableCapsules } from '../ui/ScrollableCapsules';
 import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
@@ -78,6 +79,7 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
   onSelectActivity,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
   const [dateRange, setDateRange] = useState<DateRangeOption>('90d');
   const [focusMode, setFocusMode] = useState<FocusOption>('combined');
   const [manualEfSource, setManualEfSource] = useState<EfSourceOption | null>(null);
@@ -297,16 +299,15 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
   const showDecouplingSeries = focusMode !== 'ef';
 
   return (
-    <div
-      ref={containerRef}
-      className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8"
-    >
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader
         icon={TrendingUp}
         title="Aerobic Efficiency & Decoupling"
         description="Longitudinal Efficiency Factor (EF) progression and cardiovascular drift (Pw:HR / Pa:HR)"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: 'Aerobic Efficiency & Decoupling',
@@ -322,7 +323,7 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
           >
             <div className="space-y-6">
               {/* Control Bar: Date Range & View Focus */}
@@ -450,7 +451,7 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
 
               {/* Chart Canvas */}
               {chartPoints.length === 0 ? (
-                <div className="h-[260px] rounded-2xl border border-dashed border-app-border flex flex-col items-center justify-center text-center px-6 gap-2 bg-app-bg/20">
+                <div className={cn('rounded-2xl border border-dashed border-app-border flex flex-col items-center justify-center text-center px-6 gap-2 bg-app-bg/20', isFullscreen ? 'h-[calc(100vh-390px)] min-h-[260px]' : 'h-[260px]')}>
                   <Activity className="w-6 h-6 text-app-muted" />
                   <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
                     No Efficiency or Decoupling Data in Selected Range
@@ -460,7 +461,7 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
                   </p>
                 </div>
               ) : (
-                <div className="h-[340px] w-full min-w-0 min-h-[340px]">
+                <div className={cn('w-full min-w-0', isFullscreen ? 'h-[calc(100vh-390px)] min-h-[340px]' : 'h-[340px] min-h-[340px]')}>
                   <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={340}>
                     <ComposedChart
                       data={chartPoints}
@@ -714,9 +715,9 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
               )}
 
               {/* Bottom Summary KPI Strip */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 pt-6 sm:pt-8 border-t border-app-border/50">
+              <div className={cn('grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 border-t border-app-border/50', isFullscreen ? 'pt-4' : 'pt-6 sm:pt-8')}>
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter tabular-nums" style={{ color: efColor }}>
+                  <div className={cn('font-light tracking-tighter tabular-nums', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')} style={{ color: efColor }}>
                     {summaryStats.latestEf !== null ? summaryStats.latestEf.toFixed(2) : '—'}
                     {summaryStats.efDeltaPct !== null && (
                       <span
@@ -735,7 +736,7 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
                 </div>
 
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-app-text tabular-nums">
+                  <div className={cn('font-light tracking-tighter text-app-text tabular-nums', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')}>
                     {summaryStats.avgEf !== null ? summaryStats.avgEf.toFixed(2) : '—'}
                     <span className="text-[10px] ml-1 uppercase font-bold text-app-muted">{efUnit}</span>
                   </div>
@@ -746,7 +747,7 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
 
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
                   <div
-                    className="text-lg sm:text-2xl font-light tracking-tighter tabular-nums"
+                    className={cn('font-light tracking-tighter tabular-nums', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')}
                     style={{ color: METRIC_COLORS.decoupling.hex }}
                   >
                     {summaryStats.avgDecoupling !== null ? `${summaryStats.avgDecoupling}%` : '—'}
@@ -757,7 +758,7 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
                 </div>
 
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-emerald-500 tabular-nums">
+                  <div className={cn('font-light tracking-tighter text-emerald-500 tabular-nums', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')}>
                     {summaryStats.decTotalCount > 0
                       ? `${summaryStats.coupledCount}/${summaryStats.decTotalCount}`
                       : '—'}
@@ -771,6 +772,6 @@ export const EfficiencyTrendsAnalysis: React.FC<EfficiencyTrendsAnalysisProps> =
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

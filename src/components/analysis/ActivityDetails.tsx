@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Image, Table, FileDown, Download, Info, Pencil, Check, XCircle } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { ActivitySummary } from '../../types';
 import { formatNumericalDuration, cn } from '../../lib/utils';
 import { exportToCSV } from '../../lib/csvExport';
@@ -44,6 +45,8 @@ export const ActivityDetails: React.FC<ActivityDetailsProps> = ({
   exportGPX,
   exportFullCSV
 }) => {
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isDetailsExpanded, setIsDetailsExpanded);
+
   if (!summary) return null;
 
   const sportCategory = summary.sportCategory || 'cycling';
@@ -121,13 +124,15 @@ export const ActivityDetails: React.FC<ActivityDetailsProps> = ({
     : null;
 
   return (
-    <div className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={Info}
         title="Activity Details"
         description="Key performance indicators and summary statistics"
         isExpanded={isDetailsExpanded}
         onToggle={() => setIsDetailsExpanded(!isDetailsExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Activity Details",
@@ -144,9 +149,9 @@ export const ActivityDetails: React.FC<ActivityDetailsProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
           >
-            <div className="space-y-4">
+            <div className={cn(isFullscreen ? 'grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-1 max-w-6xl mx-auto w-full [&_span]:sm:text-sm' : 'space-y-4')}>
               <div className="flex justify-between items-center py-3 border-b border-app-border/50">
                 <span className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Activity Name</span>
                 {isEditingName ? (
@@ -368,6 +373,7 @@ export const ActivityDetails: React.FC<ActivityDetailsProps> = ({
 
             <div className={cn(
               "mt-8 grid gap-3 export-ignore",
+              isFullscreen && "max-w-6xl mx-auto w-full",
               summary.source === 'manual' && isStrength ? "grid-cols-1" : (summary.source === 'manual' || isStrength) ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3"
             )}>
               {summary.source !== 'manual' && (
@@ -402,6 +408,6 @@ export const ActivityDetails: React.FC<ActivityDetailsProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

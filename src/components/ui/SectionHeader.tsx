@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronUp, ChevronDown, Info, X, Download } from 'lucide-react';
+import { ChevronUp, ChevronDown, Info, X, Download, Maximize2, Minimize2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 
@@ -16,6 +16,8 @@ interface SectionHeaderProps {
   description?: string;
   isExpanded: boolean;
   onToggle: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   exportActions?: ExportAction[];
   renderRight?: React.ReactNode;
   className?: string;
@@ -31,6 +33,8 @@ export const SectionHeader = ({
   description, 
   isExpanded, 
   onToggle, 
+  isFullscreen = false,
+  onToggleFullscreen,
   exportActions,
   renderRight,
   className,
@@ -137,22 +141,51 @@ export const SectionHeader = ({
             </div>
           )}
 
-          <button 
-            onClick={onToggle}
-            className="px-3 py-1.5 bg-app-card border border-app-border rounded-full text-[10px] font-bold uppercase tracking-widest text-orange-500/60 hover:text-orange-500 hover:border-orange-500/30 transition-all flex items-center gap-2 group export-ignore"
-          >
-            {isExpanded ? (
-              <>
-                <span className="hidden sm:inline">Collapse</span>
-                <ChevronUp className="w-3 h-3 group-hover:-translate-y-0.5 transition-transform" />
-              </>
-            ) : (
-              <>
-                <span className="hidden sm:inline">Expand</span>
-                <ChevronDown className="w-3 h-3 group-hover:translate-y-0.5 transition-transform" />
-              </>
-            )}
-          </button>
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              title={isFullscreen ? 'Exit Full Screen (ESC)' : 'Expand Full Screen'}
+              aria-label={isFullscreen ? `Exit full screen for ${title}` : `Expand ${title} full screen`}
+              className={cn(
+                'px-3 py-1.5 bg-app-card border rounded-full text-[10px] font-bold uppercase tracking-widest transition-all flex items-center gap-1.5 group export-ignore',
+                isFullscreen
+                  ? 'border-orange-500/40 text-orange-500 hover:bg-orange-500 hover:text-black'
+                  : 'border-app-border text-orange-500/60 hover:text-orange-500 hover:border-orange-500/30'
+              )}
+            >
+              {isFullscreen ? (
+                <>
+                  <span className="hidden sm:inline">Exit</span>
+                  <Minimize2 className="w-3 h-3 group-hover:scale-95 transition-transform" />
+                </>
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Focus</span>
+                  <Maximize2 className="w-3 h-3 group-hover:scale-110 transition-transform" />
+                </>
+              )}
+            </button>
+          )}
+
+          {!isFullscreen && (
+            <button 
+              onClick={onToggle}
+              className="px-3 py-1.5 bg-app-card border border-app-border rounded-full text-[10px] font-bold uppercase tracking-widest text-orange-500/60 hover:text-orange-500 hover:border-orange-500/30 transition-all flex items-center gap-2 group export-ignore"
+            >
+              {isExpanded ? (
+                <>
+                  <span className="hidden sm:inline">Collapse</span>
+                  <ChevronUp className="w-3 h-3 group-hover:-translate-y-0.5 transition-transform" />
+                </>
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Expand</span>
+                  <ChevronDown className="w-3 h-3 group-hover:translate-y-0.5 transition-transform" />
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 

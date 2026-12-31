@@ -2,6 +2,8 @@ import React, { useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Image, ChartBar, BarChart3 } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
+import { cn } from '../../lib/utils';
 import { ActivitySummary } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
 
@@ -18,6 +20,7 @@ export const ZonesAnalysis: React.FC<ZonesAnalysisProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isZonesExpanded, setIsZonesExpanded);
 
   const exportActions: ExportAction[] = [
     {
@@ -43,13 +46,15 @@ export const ZonesAnalysis: React.FC<ZonesAnalysisProps> = ({
   ];
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={BarChart3}
         title="Training Zones"
         description="Time distribution"
         isExpanded={isZonesExpanded}
         onToggle={() => setIsZonesExpanded(!isZonesExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Training Zones",
@@ -64,7 +69,7 @@ export const ZonesAnalysis: React.FC<ZonesAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
           >
             {(() => {
               const primaryZones = summary?.powerZones || summary?.paceZones;
@@ -90,16 +95,16 @@ export const ZonesAnalysis: React.FC<ZonesAnalysisProps> = ({
                   }
                 >
                   {hasPrimary && (
-                    <div className="space-y-6">
-                      <h4 className="text-[10px] font-bold uppercase tracking-widest text-app-muted">{primaryTitle}</h4>
-                      <div className="space-y-3">
+                    <div className={cn('space-y-6', isFullscreen && 'flex flex-col justify-center')}>
+                      <h4 className={cn('font-bold uppercase tracking-widest text-app-muted', isFullscreen ? 'text-xs' : 'text-[10px]')}>{primaryTitle}</h4>
+                      <div className={isFullscreen ? 'space-y-5' : 'space-y-3'}>
                         {primaryZones!.map((z) => (
-                          <div key={z.name} className="space-y-1">
-                            <div className="flex justify-between text-[10px] uppercase font-bold tracking-widest">
-                              <span className="text-app-text/60">{z.name}</span>
+                          <div key={z.name} className={isFullscreen ? 'space-y-2' : 'space-y-1'}>
+                            <div className={cn('flex justify-between uppercase font-bold tracking-widest', isFullscreen ? 'text-xs' : 'text-[10px]')}>
+                              <span className="text-app-text/70">{z.name}</span>
                               <span className="text-app-muted tabular-nums">{Math.floor(z.seconds / 60)}M {z.seconds % 60}S ({z.percentage.toFixed(1)}%)</span>
                             </div>
-                            <div className="h-1.5 w-full bg-app-card rounded-full overflow-hidden">
+                            <div className={cn('w-full bg-app-card rounded-full overflow-hidden', isFullscreen ? 'h-3' : 'h-1.5')}>
                               <motion.div 
                                 initial={{ width: 0 }}
                                 animate={{ width: `${z.percentage}%` }}
@@ -114,17 +119,17 @@ export const ZonesAnalysis: React.FC<ZonesAnalysisProps> = ({
                     </div>
                   )}
 
-                  <div className="space-y-6">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Heart Rate Zones</h4>
+                  <div className={cn('space-y-6', isFullscreen && 'flex flex-col justify-center')}>
+                    <h4 className={cn('font-bold uppercase tracking-widest text-app-muted', isFullscreen ? 'text-xs' : 'text-[10px]')}>Heart Rate Zones</h4>
                     {hasHR ? (
-                      <div className="space-y-3">
+                      <div className={isFullscreen ? 'space-y-5' : 'space-y-3'}>
                         {summary!.hrZones!.map((z) => (
-                          <div key={z.name} className="space-y-1">
-                            <div className="flex justify-between text-[10px] uppercase font-bold tracking-widest">
-                              <span className="text-app-text/60">{z.name}</span>
+                          <div key={z.name} className={isFullscreen ? 'space-y-2' : 'space-y-1'}>
+                            <div className={cn('flex justify-between uppercase font-bold tracking-widest', isFullscreen ? 'text-xs' : 'text-[10px]')}>
+                              <span className="text-app-text/70">{z.name}</span>
                               <span className="text-app-muted tabular-nums">{Math.floor(z.seconds / 60)}M {z.seconds % 60}S ({z.percentage.toFixed(1)}%)</span>
                             </div>
-                            <div className="h-1.5 w-full bg-app-card rounded-full overflow-hidden">
+                            <div className={cn('w-full bg-app-card rounded-full overflow-hidden', isFullscreen ? 'h-3' : 'h-1.5')}>
                               <motion.div 
                                 initial={{ width: 0 }}
                                 animate={{ width: `${z.percentage}%` }}
@@ -148,6 +153,6 @@ export const ZonesAnalysis: React.FC<ZonesAnalysisProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

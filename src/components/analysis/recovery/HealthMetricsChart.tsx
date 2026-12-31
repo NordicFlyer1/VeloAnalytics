@@ -15,9 +15,10 @@ import { METRIC_COLORS } from '../../../constants/metricColors';
 
 interface HealthMetricsChartProps {
   data: SleepMetric[];
+  isFullscreen?: boolean;
 }
 
-export const HealthMetricsChart: React.FC<HealthMetricsChartProps> = ({ data }) => {
+export const HealthMetricsChart: React.FC<HealthMetricsChartProps> = ({ data, isFullscreen = false }) => {
   // Sort by date ascending for the chart and take last 14 days
   const sortedData = [...data].sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
 
@@ -29,7 +30,7 @@ export const HealthMetricsChart: React.FC<HealthMetricsChartProps> = ({ data }) 
   });
 
   return (
-    <div className="h-[250px] w-full min-h-[250px] mt-4">
+    <div className={isFullscreen ? 'h-[calc(100vh-330px)] w-full min-h-[280px] mt-4' : 'h-[250px] w-full min-h-[250px] mt-4'}>
       <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={250}>
         <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 0 }}>
           <CartesianGrid 

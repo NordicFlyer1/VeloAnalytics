@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Dumbbell, Image, Table, Plus, Trash2 } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { ActivitySummary, StrengthSet } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { exportToCSV } from '../../lib/csvExport';
@@ -27,6 +28,7 @@ export const StrengthAnalysisSection: React.FC<StrengthAnalysisSectionProps> = (
   onUpdateSummary,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
   const [newExercise, setNewExercise] = useState('Back Squat');
   const [newReps, setNewReps] = useState(8);
   const [newWeightDisplay, setNewWeightDisplay] = useState(weightUnit === 'lbs' ? 135 : 60);
@@ -143,13 +145,15 @@ export const StrengthAnalysisSection: React.FC<StrengthAnalysisSectionProps> = (
   const totalTonnageDisplay = Math.round(toDisplayWeight(computed.totalVolumeKg));
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader
         icon={Dumbbell}
         title="Strength & Sets"
         description="Exercise volume, reps, tonnage, and inline set editor"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: 'Strength & Sets Breakdown',
@@ -165,9 +169,9 @@ export const StrengthAnalysisSection: React.FC<StrengthAnalysisSectionProps> = (
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'flex flex-col flex-1 min-h-0 overflow-visible' : 'overflow-hidden'}
           >
-            <div className="space-y-6">
+            <div className={cn('space-y-6', isFullscreen && 'flex flex-col flex-1 min-h-0')}>
               {/* 4-Card KPI Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(275px,1.45fr)] gap-3 sm:gap-4">
                 <div className="bg-app-bg border border-app-border rounded-2xl p-4 min-w-0">
@@ -238,9 +242,12 @@ export const StrengthAnalysisSection: React.FC<StrengthAnalysisSectionProps> = (
 
               {/* Sets Table */}
               {sets.length > 0 ? (
-                <div className="border border-app-border rounded-2xl overflow-x-auto">
+                <div className={cn(
+                  'border border-app-border rounded-2xl overflow-x-auto',
+                  isFullscreen && 'flex-1 min-h-0 max-h-[calc(100vh-360px)] overflow-y-auto custom-scrollbar'
+                )}>
                   <table className="w-full text-left border-collapse">
-                    <thead>
+                    <thead className={isFullscreen ? 'sticky top-0 z-10 bg-app-bg' : undefined}>
                       <tr className="border-b border-app-border bg-app-bg/50 text-[10px] uppercase tracking-widest font-bold text-app-muted">
                         <th className="py-3 px-4">Sets</th>
                         <th className="py-3 px-4">Exercise</th>
@@ -252,7 +259,7 @@ export const StrengthAnalysisSection: React.FC<StrengthAnalysisSectionProps> = (
                         <th className="py-3 px-4 text-right export-ignore">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-app-border/40 text-xs">
+                    <tbody className={cn('divide-y divide-app-border/40', isFullscreen ? 'text-sm' : 'text-xs')}>
                       {sets.map((s, idx) => {
                         const dispWeight = toDisplayWeight(s.weightKg);
                         const volDisplay = Math.round((s.reps || 0) * dispWeight);
@@ -371,6 +378,6 @@ export const StrengthAnalysisSection: React.FC<StrengthAnalysisSectionProps> = (
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

@@ -24,6 +24,7 @@ import {
   SportCategory,
 } from '../../types';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import {
   calculateStandardReadiness,
   calculateVeloReadiness,
@@ -113,6 +114,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
   onOpenGarminSync,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
 
   const exportActions: ExportAction[] = [
     {
@@ -431,10 +433,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
     : METRIC_COLORS.standardReadiness.hex;
 
   return (
-    <div
-      ref={containerRef}
-      className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8"
-    >
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader
         icon={Sunrise}
         title="Morning Briefing"
@@ -448,6 +447,8 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
         }
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         renderRight={
           <div className="flex items-center gap-2 export-ignore">
@@ -490,9 +491,9 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
           >
-            <div className="space-y-6">
+            <div className={cn('space-y-6', isFullscreen && 'max-w-6xl mx-auto w-full')}>
               {/* Top Status Banner */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-app-bg/60 border border-app-border">
                 <div className="flex items-start sm:items-center gap-3.5">
@@ -542,7 +543,10 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                 {briefing.readinessScore !== null && (
                   <div className="flex items-baseline gap-1.5 md:text-right shrink-0 pl-12 md:pl-0">
                     <span
-                      className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums"
+                      className={cn(
+                        'font-bold tracking-tight tabular-nums',
+                        isFullscreen ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl'
+                      )}
                       style={{ color: readinessHex }}
                     >
                       {briefing.readinessScore}
@@ -708,7 +712,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                               : 'bg-orange-500'
                           )}
                         />
-                        <p className="text-app-text/90 leading-relaxed text-xs sm:text-sm">
+                        <p className={cn('text-app-text/90 leading-relaxed', isFullscreen ? 'text-sm sm:text-base' : 'text-xs sm:text-sm')}>
                           <span className="font-bold text-app-text">{bullet.label}: </span>
                           {bullet.text}
                         </p>
@@ -732,7 +736,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
 
                   {briefing.zonePolarization ? (
                     <div className="space-y-3">
-                      <div className="h-3 w-full rounded-full overflow-hidden flex bg-app-card border border-app-border">
+                      <div className={cn('w-full rounded-full overflow-hidden flex bg-app-card border border-app-border', isFullscreen ? 'h-4' : 'h-3')}>
                         {briefing.zonePolarization.basePct > 0 && (
                           <div
                             className="h-full bg-emerald-500 transition-all"
@@ -815,6 +819,6 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

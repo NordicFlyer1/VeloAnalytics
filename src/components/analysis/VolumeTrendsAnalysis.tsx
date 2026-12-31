@@ -12,6 +12,7 @@ import {
   Cell
 } from 'recharts';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { SportCategory } from '../../types';
@@ -49,6 +50,7 @@ export const VolumeTrendsAnalysis: React.FC<VolumeTrendsAnalysisProps> = ({
 }) => {
   const [activeMetric, setActiveMetric] = React.useState<MetricType>('distance');
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
   
   const activeMetricConfig = metrics.find(m => m.id === activeMetric)!;
 
@@ -83,13 +85,15 @@ export const VolumeTrendsAnalysis: React.FC<VolumeTrendsAnalysisProps> = ({
   ];
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={BarChart3}
         title="Volume Trends"
         description="Historical analysis of distance, time, and elevation gain"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Volume Trends",
@@ -104,7 +108,7 @@ export const VolumeTrendsAnalysis: React.FC<VolumeTrendsAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
           >
             <div className="space-y-6">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 export-ignore">
@@ -187,8 +191,8 @@ export const VolumeTrendsAnalysis: React.FC<VolumeTrendsAnalysisProps> = ({
               )}
 
               {/* Chart Container */}
-              <div className="h-[350px] w-full min-w-0 min-h-[350px]">
-                <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={350}>
+              <div className={cn('w-full min-w-0', isFullscreen ? 'h-[calc(100vh-380px)] min-h-[320px]' : 'h-[350px] min-h-[350px]')}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={320}>
                   <BarChart data={data}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--app-border)" vertical={false} />
                     <XAxis 
@@ -235,26 +239,26 @@ export const VolumeTrendsAnalysis: React.FC<VolumeTrendsAnalysisProps> = ({
               </div>
 
               {/* Summary Stats - Moved to bottom like TrainingLoadSummary */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 pt-6 sm:pt-8 border-t border-app-border/50">
+              <div className={cn('grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 border-t border-app-border/50', isFullscreen ? 'pt-4' : 'pt-6 sm:pt-8')}>
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter" style={{ color: activeMetricConfig.color }}>
+                  <div className={cn('font-light tracking-tighter', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')} style={{ color: activeMetricConfig.color }}>
                     {formatValue(currentStats.total)}
-                    <span className="text-[9px] ml-1 uppercase font-bold opacity-70">{activeMetricConfig.unit}</span>
+                    <span className="text-[10px] ml-1 uppercase font-bold opacity-70">{activeMetricConfig.unit}</span>
                   </div>
-                  <div className="text-[9px] sm:text-[10px] text-app-muted uppercase tracking-widest font-bold text-center">TOTAL {activeMetricConfig.label}</div>
+                  <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold text-center">TOTAL {activeMetricConfig.label}</div>
                 </div>
                 <div className="text-center p-2 rounded-2xl bg-app-bg/20 border border-app-border/10 sm:bg-transparent sm:border-none">
-                  <div className="text-lg sm:text-2xl font-light tracking-tighter text-app-text">
+                  <div className={cn('font-light tracking-tighter text-app-text', isFullscreen ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl')}>
                     {formatValue(currentStats.avg)}
-                    <span className="text-[9px] ml-1 uppercase font-bold opacity-70">{activeMetricConfig.unit}</span>
+                    <span className="text-[10px] ml-1 uppercase font-bold opacity-70">{activeMetricConfig.unit}</span>
                   </div>
-                  <div className="text-[9px] sm:text-[10px] text-app-muted uppercase tracking-widest font-bold text-center">AVG / {range === 'weekly' ? 'WEEK' : range === 'monthly' ? 'MONTH' : 'YEAR'}</div>
+                  <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold text-center">AVG / {range === 'weekly' ? 'WEEK' : range === 'monthly' ? 'MONTH' : 'YEAR'}</div>
                 </div>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

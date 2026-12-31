@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { format } from 'date-fns';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { cn } from '../../lib/utils';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { SportCategory } from '../../types';
@@ -51,6 +52,10 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
   availableSports = ALL_SPORTS_ORDER
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(
+    isPmcExpanded,
+    setIsPmcExpanded
+  );
 
   const exportActions: ExportAction[] = [
     {
@@ -66,13 +71,15 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
   ];
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={LineChartIcon}
         title="PMC Analysis"
         description="Performance Management Chart showing fitness, fatigue, form, and daily training impulse"
         isExpanded={isPmcExpanded}
         onToggle={() => setIsPmcExpanded(!isPmcExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "PMC Analysis & Training Impulse",
@@ -87,7 +94,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
           >
             <div className="space-y-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 export-ignore">
@@ -155,7 +162,13 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
               </div>
 
               {/* Top Canvas: Pure Banister Impulse-Response Curves (Fitness, Fatigue, Form) */}
-              <div className="h-[310px] w-full min-w-0">
+              <div
+                className={
+                  isFullscreen
+                    ? 'h-[calc(100vh-450px)] min-h-[280px] w-full min-w-0'
+                    : 'h-[310px] w-full min-w-0'
+                }
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={pmcData} syncId="velo-pmc-sync">
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--app-border)" vertical={false} />
@@ -323,7 +336,13 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
               </div>
 
               {/* Lower Canvas: Synchronized Daily Impulse Sub-Lane (BikeScore Bars & RI Line/Dots) */}
-              <div className="h-[135px] w-full min-w-0">
+              <div
+                className={
+                  isFullscreen
+                    ? 'h-[155px] w-full min-w-0'
+                    : 'h-[135px] w-full min-w-0'
+                }
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={pmcData} syncId="velo-pmc-sync">
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--app-border)" vertical={false} />
@@ -409,7 +428,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
               </div>
 
               {/* Summary Metrics - 5 Columns: Impulse & Banister States */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 pt-6 border-t border-app-border/50">
+              <div className={cn("grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 border-t border-app-border/50", isFullscreen ? "pt-4" : "pt-6")}>
                 <div 
                   className={cn(
                     "text-center cursor-pointer transition-all duration-300",
@@ -418,7 +437,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('bikeScore')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.trainingStress.hex }}>{Math.round(currentPMC?.bikeScore || 0)}</div>
+                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.trainingStress.hex }}>{Math.round(currentPMC?.bikeScore || 0)}</div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">BIKESCORE</div>
                 </div>
 
@@ -430,7 +449,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('relativeIntensity')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.relativeIntensity.hex }}>
+                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.relativeIntensity.hex }}>
                     {currentPMC?.relativeIntensity !== undefined && currentPMC.relativeIntensity > 0 
                       ? currentPMC.relativeIntensity.toFixed(2) 
                       : '--'}
@@ -446,7 +465,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('lts')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.fitnessLts.hex }}>{Math.round(currentPMC?.lts || 0)}</div>
+                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.fitnessLts.hex }}>{Math.round(currentPMC?.lts || 0)}</div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">FITNESS (LTS)</div>
                 </div>
 
@@ -458,7 +477,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('sts')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.fatigueSts.hex }}>{Math.round(currentPMC?.sts || 0)}</div>
+                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.fatigueSts.hex }}>{Math.round(currentPMC?.sts || 0)}</div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">FATIGUE (STS)</div>
                 </div>
 
@@ -470,7 +489,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('sb')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className="text-2xl font-light tracking-tighter" style={{ color: METRIC_COLORS.formSb.hex }}>
+                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.formSb.hex }}>
                     {currentPMC?.sb > 0 ? `+${Math.round(currentPMC.sb)}` : Math.round(currentPMC?.sb || 0)}
                   </div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">FORM (SB)</div>
@@ -480,6 +499,6 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

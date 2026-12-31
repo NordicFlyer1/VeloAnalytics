@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Moon, Image, FileText, Clock } from 'lucide-react';
 import { SleepMetric, HRVMetric, PMCDataPoint, AISettings } from '../../../types';
 import { SectionHeader, ExportAction } from '../../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../../ui/PanelFrame';
 import { SleepChart } from './SleepChart';
 import { exportSleepToCSV, calculateVeloReadiness, calculateStandardReadiness } from '../../../services/wellnessService';
 import { exportComponentAsImage } from '../../../lib/chartExport';
@@ -27,6 +28,7 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
   aiSettings
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
   
   const latest = data.length > 0 ? [...data].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
   const latestWithRhr = [...data].sort((a, b) => b.date.localeCompare(a.date)).find(d => d.restingHeartRate > 0);
@@ -77,13 +79,15 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
   ];
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={Moon}
         title="Sleep Trends"
         description="Monitor sleep quality, duration, and physiological resting metrics"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Sleep Quality & Recovery",
@@ -98,6 +102,7 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
+            className={isFullscreen ? 'overflow-visible flex-1' : undefined}
           >
             {data.length === 0 ? (
               <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
@@ -185,6 +190,7 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
                     hrvHistory={hrvHistory}
                     pmcData={pmcData}
                     aiSettings={aiSettings}
+                    isFullscreen={isFullscreen}
                   />
                 </div>
               </div>
@@ -192,6 +198,6 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

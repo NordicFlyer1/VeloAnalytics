@@ -1,7 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Image, ChartArea, TrendingUp, Zap } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { MetricLane } from './MetricLane';
 import { cn } from '../../lib/utils';
 import { CyclingDataPoint } from '../../types';
@@ -41,6 +42,22 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartAreaRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isWPrimeExpanded, setIsWPrimeExpanded);
+  const [viewportHeight, setViewportHeight] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 900
+  );
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleResize = () => setViewportHeight(window.innerHeight);
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isFullscreen]);
+
+  const laneHeight = isFullscreen
+    ? Math.max(220, Math.round((Math.max(700, viewportHeight) - 380) / 2))
+    : 160;
 
   const exportActions: ExportAction[] = [
     {
@@ -66,13 +83,15 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
   ];
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={TrendingUp}
         title="W' Balance Analysis"
         description="Anaerobic capacity utilization and recovery tracking"
         isExpanded={isWPrimeExpanded}
         onToggle={() => setIsWPrimeExpanded(!isWPrimeExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "W' Balance",
@@ -87,6 +106,7 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
+            className={isFullscreen ? 'overflow-visible flex-1' : undefined}
           >
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
               <div ref={chartAreaRef} className="flex flex-col border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/20">
@@ -115,7 +135,7 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
                   }}
                   isLast={false}
                   syncId="activityAnalysis"
-                  height={160}
+                  height={laneHeight}
                   estimatedCp={cpWPrime?.cp}
                   cp={cp}
                   manualCP={manualCP}
@@ -147,7 +167,7 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
                   }}
                   isLast={true}
                   syncId="activityAnalysis"
-                  height={160}
+                  height={laneHeight}
                 />
               </div>
 
@@ -217,6 +237,6 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

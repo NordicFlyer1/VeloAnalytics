@@ -17,9 +17,10 @@ import { METRIC_COLORS } from '../../../constants/metricColors';
 
 interface HRVChartProps {
   data: HRVMetric[];
+  isFullscreen?: boolean;
 }
 
-export const HRVChart: React.FC<HRVChartProps> = ({ data }) => {
+export const HRVChart: React.FC<HRVChartProps> = ({ data, isFullscreen = false }) => {
   // Sort by date ascending for the chart
   const sortedData = [...data].sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
 
@@ -33,7 +34,7 @@ export const HRVChart: React.FC<HRVChartProps> = ({ data }) => {
   });
 
   return (
-    <div className="h-[300px] w-full min-h-[300px] mt-4">
+    <div className={isFullscreen ? 'h-[calc(100vh-390px)] w-full min-h-[300px] mt-4' : 'h-[300px] w-full min-h-[300px] mt-4'}>
       <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={300}>
         <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
           <CartesianGrid 

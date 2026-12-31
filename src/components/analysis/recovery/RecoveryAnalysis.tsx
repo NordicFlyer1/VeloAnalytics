@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { HRVMetric, SleepMetric, PMCDataPoint, AISettings } from '../../../types';
 import { SectionHeader, ExportAction } from '../../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../../ui/PanelFrame';
 import { HRVChart } from './HRVChart';
 import {
   exportHRVToCSV,
@@ -47,6 +48,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
   aiSettings,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
   const [viewMode, setViewMode] = useState<RecoveryViewMode>('hrv');
   const [overlayRange, setOverlayRange] = useState<OverlayRange>('30d');
   const isVrsMode = Boolean(aiSettings?.useExperimentalReadiness);
@@ -147,16 +149,15 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
   const hasAnyRecoveryData = hrvData.length > 0 || sleepData.length > 0;
 
   return (
-    <div
-      ref={containerRef}
-      className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8"
-    >
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader
         icon={RefreshCw}
         title="Recovery Status"
         description="Physiological readiness based on Heart Rate Variability, Autonomic balance, and Form (SB)"
         isExpanded={isExpanded}
         onToggle={() => setIsExpanded(!isExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: isVrsMode
@@ -175,6 +176,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
+            className={isFullscreen ? 'overflow-visible flex-1' : undefined}
           >
             {!hasAnyRecoveryData ? (
               <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
@@ -344,7 +346,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
 
                   {viewMode === 'hrv' ? (
                     hrvData.length === 0 ? (
-                      <div className="h-[300px] flex flex-col items-center justify-center text-center space-y-2">
+                      <div className={cn('flex flex-col items-center justify-center text-center space-y-2', isFullscreen ? 'h-[calc(100vh-390px)] min-h-[300px]' : 'h-[300px]')}>
                         <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
                           No HRV Data Available
                         </p>
@@ -353,10 +355,10 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                         </p>
                       </div>
                     ) : (
-                      <HRVChart data={hrvData} />
+                      <HRVChart data={hrvData} isFullscreen={isFullscreen} />
                     )
                   ) : readinessSeries.length === 0 || pmcData.length === 0 ? (
-                    <div className="h-[300px] flex flex-col items-center justify-center text-center space-y-2">
+                    <div className={cn('flex flex-col items-center justify-center text-center space-y-2', isFullscreen ? 'h-[calc(100vh-390px)] min-h-[300px]' : 'h-[300px]')}>
                       <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
                         Sleep & Training Load Required
                       </p>
@@ -366,7 +368,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                       </p>
                     </div>
                   ) : (
-                    <div className="h-[300px] w-full min-h-[300px] mt-2">
+                    <div className={cn('w-full min-h-[300px] mt-2', isFullscreen ? 'h-[calc(100vh-390px)]' : 'h-[300px]')}>
                       <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={300}>
                         <ComposedChart
                           data={readinessSeries}
@@ -485,7 +487,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };
 

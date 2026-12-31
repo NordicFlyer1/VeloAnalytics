@@ -20,13 +20,15 @@ interface SleepChartProps {
   hrvHistory: HRVMetric[];
   pmcData: PMCDataPoint[];
   aiSettings: AISettings;
+  isFullscreen?: boolean;
 }
 
 export const SleepChart: React.FC<SleepChartProps> = ({ 
   data, 
   hrvHistory, 
   pmcData, 
-  aiSettings 
+  aiSettings,
+  isFullscreen = false
 }) => {
   // Sort by date ascending for the chart
   const sortedData = [...data].sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
@@ -61,7 +63,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({
   });
 
   return (
-    <div className="h-[300px] w-full min-h-[300px] mt-4">
+    <div className={isFullscreen ? 'h-[calc(100vh-340px)] w-full min-h-[300px] mt-4' : 'h-[300px] w-full min-h-[300px] mt-4'}>
       <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={300}>
         <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
           <defs>

@@ -1,7 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Image, LayoutTemplate, LayoutList } from 'lucide-react';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { SummaryCards } from './SummaryCards';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { ActivitySummary, PMCDataPoint, HistoricalActivity, Equipment, SleepMetric, HRVMetric, AISettings } from '../../types';
@@ -44,6 +45,13 @@ export const ActivityOverview: React.FC<ActivityOverviewProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const setIsExpanded = useCallback(
+    (expanded: boolean) => {
+      if (expanded !== isExpanded) onToggle();
+    },
+    [isExpanded, onToggle]
+  );
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isExpanded, setIsExpanded);
 
   const sportCategory = summary.sportCategory || 'cycling';
   const sportMeta = SPORT_CONFIG[sportCategory] || SPORT_CONFIG.other;
@@ -80,7 +88,7 @@ export const ActivityOverview: React.FC<ActivityOverviewProps> = ({
   ];
 
   return (
-    <div ref={containerRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-8">
+    <PanelFrame ref={containerRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={LayoutList}
         title="Activity Overview"
@@ -91,6 +99,8 @@ export const ActivityOverview: React.FC<ActivityOverviewProps> = ({
         }
         isExpanded={isExpanded}
         onToggle={onToggle}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Activity Overview",
@@ -107,9 +117,9 @@ export const ActivityOverview: React.FC<ActivityOverviewProps> = ({
             animate={{ height: 'auto', opacity: 1 }} 
             exit={{ height: 0, opacity: 0 }} 
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
           >
-            <div ref={summaryRef}>
+            <div ref={summaryRef} className={isFullscreen ? 'max-w-7xl mx-auto w-full' : undefined}>
               <SummaryCards 
                 summary={summary} 
                 data={data} 
@@ -129,6 +139,6 @@ export const ActivityOverview: React.FC<ActivityOverviewProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   History, 
@@ -21,6 +21,7 @@ import { format } from 'date-fns';
 import { cn, formatDuration, formatLocalDate, formatHistoryDisplayDate } from '../../lib/utils';
 import { HistoricalActivity, ActivitySummary, SportCategory } from '../../types';
 import { SectionHeader } from '../ui/SectionHeader';
+import { usePanelFullscreen } from '../ui/PanelFrame';
 import { ALL_SPORTS_ORDER, SPORT_CONFIG, formatPace, normalizeStressSource } from '../../services/sportUtils';
 
 interface HistorySidebarProps {
@@ -75,6 +76,20 @@ export const HistorySidebar = React.memo(({
   weightUnit = 'kg'
 }: HistorySidebarProps) => {
   const isMobileView = isOpen !== undefined;
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const allowFullscreen = !isMobileView || isDesktop;
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isHistoryExpanded, setIsHistoryExpanded);
+  const effectiveFullscreen = allowFullscreen && isFullscreen;
   const [searchQuery, setSearchQuery] = useState('');
   const [sportFilter, setSportFilter] = useState<'all' | SportCategory>('all');
 
@@ -166,18 +181,24 @@ export const HistorySidebar = React.memo(({
       <div 
         id="history-section"
         className={cn(
-        "bg-app-card border border-app-border rounded-3xl p-6 sm:p-8 transition-all duration-300 relative",
-        isMobileView ? cn(
-          "fixed inset-0 top-0 right-0 bottom-0 left-0 w-full h-full z-[120] rounded-none border-0 shadow-2xl overflow-y-auto md:relative md:inset-auto md:w-auto md:h-auto md:rounded-3xl md:border md:shadow-none md:z-auto md:p-8",
-          isOpen ? "translate-x-0" : "translate-x-full md:translate-x-0"
-        ) : ""
-      )}>
+          effectiveFullscreen
+            ? "fixed inset-0 m-0! w-screen h-screen z-[90] bg-app-bg rounded-none border-0 p-4 sm:p-6 md:p-8 overflow-y-auto custom-scrollbar flex flex-col"
+            : cn(
+                "bg-app-card border border-app-border rounded-3xl p-6 sm:p-8 transition-all duration-300 relative",
+                isMobileView && cn(
+                  "fixed inset-0 top-0 right-0 bottom-0 left-0 w-full h-full z-[120] rounded-none border-0 shadow-2xl overflow-y-auto md:relative md:inset-auto md:w-auto md:h-auto md:rounded-3xl md:border md:shadow-none md:z-auto md:p-8",
+                  isOpen ? "translate-x-0" : "translate-x-full md:translate-x-0"
+                )
+              )
+        )}>
         <SectionHeader 
           icon={History}
           title="Activity History"
           description="Manage and compare multisport activities"
           isExpanded={isHistoryExpanded}
           onToggle={() => setIsHistoryExpanded(!isHistoryExpanded)}
+          isFullscreen={effectiveFullscreen}
+          onToggleFullscreen={allowFullscreen ? toggleFullscreen : undefined}
           renderRight={(
             <div className="flex items-center gap-2">
               {onOpenQuickLog && (
@@ -215,9 +236,9 @@ export const HistorySidebar = React.memo(({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={effectiveFullscreen ? 'flex flex-col flex-1 min-h-0 overflow-visible' : 'overflow-hidden'}
           >
-            <div className="space-y-4">
+            <div className={cn('space-y-4', effectiveFullscreen && 'flex flex-col flex-1 min-h-0')}>
                 {/* Sport Filter Capsules */}
                 <div className="flex items-center gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border overflow-x-auto no-scrollbar">
                   <button
@@ -326,7 +347,12 @@ export const HistorySidebar = React.memo(({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[60vh] md:max-h-[500px] overflow-y-auto pr-1 sm:pr-2 custom-scrollbar no-scrollbar scroll-smooth">
+                <div className={cn(
+                  'grid gap-2 overflow-y-auto pr-1 sm:pr-2 custom-scrollbar scroll-smooth',
+                  effectiveFullscreen
+                    ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 flex-1 min-h-0 max-h-[calc(100vh-280px)] content-start'
+                    : 'grid-cols-1 md:grid-cols-2 max-h-[60vh] md:max-h-[500px] no-scrollbar'
+                )}>
                   {filteredHistory.length > 0 ? (
                     filteredHistory.map(h => {
                       const sport = h.sportCategory || 'cycling';

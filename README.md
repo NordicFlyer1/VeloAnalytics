@@ -48,6 +48,18 @@ Native desktop packages and installers are available directly from the repositor
 ## What's New
 
 <details open>
+<summary><strong>v2.5.0</strong> — Full-Screen Panel Focus Mode &amp; Strict OS/Runtime Platform Gating</summary>
+
+<br>
+
+- **Full-Screen Panel Focus Mode (All 22 Dashboard Panels):** Added a **Focus / Exit** pill button (plus `ESC` exit and body scroll lock via shared `PanelFrame` / `usePanelFullscreen` primitives) across every collapsible dashboard section—core telemetry charts (`MetricAnalysis` incl. `Combined` view, `PMC`), all analytical and wellness charts (`W' Balance`, `Zones`, `Power Curve`, `Training Load`, `Volume`, `Efficiency`, `Time-in-Zone`, `Recovery Status`, `Sleep`, `Health`, `Cycling Dynamics` charts &amp; dials), tables and summaries (`Lap Breakdown`, `Morning Briefing`, `Activity Overview`, `Activity Details`, `Session Biomechanics`, `Swim`, `Strength`), and desktop **Activity History** (3-column grid while preserving the mobile slide-over drawer).
+- **Dynamic Full-Viewport Sizing &amp; Zero-Bleed Framing:** Full-screen charts automatically scale to fill viewport height, tables expand with sticky headers and larger readable rows, and `m-0! w-screen h-screen` framing eliminates Tailwind `space-y-*` bottom bleed underneath focused panels.
+- **Strict OS &amp; Tauri Runtime Platform Gating:** Updated `src/lib/platform.ts`, `SettingsModal`, `PlatformsTab`, and `VoiceAndSiriSection` so macOS-only integrations (Apple FM, oMLX, Siri &amp; Shortcuts) are shown only on macOS and Native macOS TTS is restricted to the Tauri desktop app, keeping Windows, Linux, and non-Mac web builds completely platform-clean.
+- **Version Lock &amp; Docs Sync:** Updated `package.json`, `package-lock.json`, Tauri v2 manifests (`tauri.conf.json`, `Cargo.toml`), `AboutModal`, `useSharedSettings.ts`, `faqData.ts`, `inAppMethodology.md`, `docs/METHODOLOGY.md`, `docs/INTELLIGENCE.md`, and `docs/LOCAL_BUILD.md` to **v2.5.0**.
+
+</details>
+
+<details>
 <summary><strong>v2.4.0</strong> — Metric Analysis Combined View, Recovery Readiness Sync &amp; Website Redesign</summary>
 
 <br>

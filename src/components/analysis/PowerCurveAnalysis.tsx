@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { format, startOfMonth, subDays } from 'date-fns';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame, usePanelFullscreen } from '../ui/PanelFrame';
 import { ActivitySummary, HistoricalActivity, PowerCurvePoint } from '../../types';
 import { exportComponentAsImage } from '../../lib/chartExport';
 import { METRIC_COLORS } from '../../constants/metricColors';
@@ -65,6 +66,7 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
   const [viewMode, setViewMode] = useState<CurveViewMode>('mmp');
   const [seasonalRange, setSeasonalRange] = useState<SeasonalRange>('180d');
   const [granularity, setGranularity] = useState<SeasonalGranularity>('monthly');
+  const { isFullscreen, toggleFullscreen } = usePanelFullscreen(isPowerCurveExpanded, setIsPowerCurveExpanded);
 
   const seasonalData = useMemo(() => {
     const cutoffStr =
@@ -185,13 +187,15 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
   ];
 
   return (
-    <div ref={mmpCurveRef} className="bg-app-card border border-app-border rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8">
+    <PanelFrame ref={mmpCurveRef} isFullscreen={isFullscreen}>
       <SectionHeader 
         icon={Zap}
         title="Power Curve & Seasonal Peaks"
         description="Mean maximal power across durations plus seasonal 1M, 5M, 20M, and Critical Power progression"
         isExpanded={isPowerCurveExpanded}
         onToggle={() => setIsPowerCurveExpanded(!isPowerCurveExpanded)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         exportActions={exportActions}
         infoContent={{
           title: "Power Curve & Seasonal Peaks",
@@ -206,7 +210,7 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="overflow-hidden"
+            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
           >
             <div className="space-y-6">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 export-ignore">
@@ -302,8 +306,8 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
 
               {viewMode === 'mmp' ? (
                 <>
-                  <div className="h-[400px] w-full min-w-0 min-h-[400px]">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={400}>
+                  <div className={cn('w-full min-w-0', isFullscreen ? 'h-[calc(100vh-330px)] min-h-[360px]' : 'h-[400px] min-h-[400px]')}>
+                    <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={360}>
                       <LineChart data={(() => {
                         const durations = [1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600];
                         const comparisons = getComparisonCurves();
@@ -420,7 +424,7 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
               ) : (
                 <>
                   {seasonalData.length === 0 ? (
-                    <div className="h-[320px] rounded-2xl border border-dashed border-app-border flex flex-col items-center justify-center text-center px-6 gap-2 bg-app-bg/20">
+                    <div className={cn('rounded-2xl border border-dashed border-app-border flex flex-col items-center justify-center text-center px-6 gap-2 bg-app-bg/20', isFullscreen ? 'h-[calc(100vh-330px)] min-h-[320px]' : 'h-[320px]')}>
                       <TrendingUp className="w-6 h-6 text-app-muted" />
                       <p className="text-xs font-bold uppercase tracking-widest text-app-muted">
                         No Seasonal Power Curve History in Range
@@ -430,8 +434,8 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
                       </p>
                     </div>
                   ) : (
-                    <div className="h-[360px] w-full min-w-0 min-h-[360px]">
-                      <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={360}>
+                    <div className={cn('w-full min-w-0', isFullscreen ? 'h-[calc(100vh-330px)] min-h-[320px]' : 'h-[360px] min-h-[360px]')}>
+                      <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={320}>
                         <LineChart
                           data={seasonalData}
                           onClick={(state: any) => {
@@ -519,7 +523,7 @@ export const PowerCurveAnalysis: React.FC<PowerCurveAnalysisProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 };
 
