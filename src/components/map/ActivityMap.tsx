@@ -19,6 +19,7 @@ import { APIProvider, Map as GoogleMap, ControlPosition } from '@vis.gl/react-go
 import { cn } from '../../lib/utils';
 import { WeatherData, CyclingDataPoint, AISettings } from '../../types';
 import { SectionHeader, ExportAction } from '../ui/SectionHeader';
+import { PanelFrame } from '../ui/PanelFrame';
 import { WeatherCard } from '../ui/WeatherCard';
 import { MapBounds } from './MapBounds';
 import { 
@@ -133,29 +134,31 @@ export const ActivityMap = React.memo(({
   ];
 
   return (
-    <div 
-      ref={cardRef} 
+    <PanelFrame
+      ref={cardRef}
+      isFullscreen={isFullscreen}
       className={cn(
-        "bg-app-card border border-app-border transition-all duration-300",
-        isFullscreen 
-          ? "fixed inset-0 z-[100] rounded-none p-0 border-0 flex flex-col h-screen w-screen overflow-hidden" 
-          : "rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8"
+        'transition-all duration-300',
+        isFullscreen ? 'z-[100] overflow-hidden' : undefined
       )}
     >
-      {!isFullscreen && (
-        <SectionHeader 
-          icon={MapIcon}
-          title="Activity Map"
-          description="GPS track visualization with interactive data point inspection"
-          isExpanded={isMapExpanded}
-          onToggle={() => setIsMapExpanded(!isMapExpanded)}
-          exportActions={exportActions}
-          infoContent={{
-            title: "Activity Map",
-            description: "A geographical view of your effort. Synchronized with the charts, so you can see exactly where on the route a specific metric peak or drop occurred."
-          }}
-        />
-      )}
+      <SectionHeader 
+        icon={MapIcon}
+        title="Activity Map"
+        description="GPS track visualization with interactive data point inspection"
+        isExpanded={isMapExpanded || isFullscreen}
+        onToggle={() => {
+          if (isFullscreen) toggleFullScreen();
+          else setIsMapExpanded(!isMapExpanded);
+        }}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullScreen}
+        exportActions={exportActions}
+        infoContent={{
+          title: "Activity Map",
+          description: "A geographical view of your effort. Synchronized with the charts, so you can see exactly where on the route a specific metric peak or drop occurred."
+        }}
+      />
 
       <AnimatePresence>
         {(isMapExpanded || isFullscreen) && (
@@ -164,17 +167,17 @@ export const ActivityMap = React.memo(({
             animate={{ height: isFullscreen ? '100%' : 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className={isFullscreen ? "h-full w-full flex-1" : undefined}
+            className={isFullscreen ? "flex-1 min-h-0 flex flex-col" : undefined}
           >
             <div 
               ref={mapContainerRef}
               className={cn(
-                "bg-app-bg border border-app-border relative overflow-hidden group transition-all duration-500",
+                "bg-app-bg border border-app-border relative overflow-hidden group transition-all duration-500 rounded-2xl",
                 isFullscreen
-                  ? "h-full w-full rounded-none border-0"
+                  ? "flex-1 min-h-[360px] w-full"
                   : isMapMaximized 
-                    ? "rounded-2xl h-[600px] sm:h-[750px] md:h-[900px]" 
-                    : "rounded-2xl h-[350px] sm:h-[450px] md:h-[600px]"
+                    ? "h-[600px] sm:h-[750px] md:h-[900px]" 
+                    : "h-[350px] sm:h-[450px] md:h-[600px]"
               )}
             >
               {/* Unified Header Bar - Stacked Top Right */}
@@ -608,7 +611,7 @@ export const ActivityMap = React.memo(({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PanelFrame>
   );
 });
 

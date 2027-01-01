@@ -123,7 +123,7 @@ export const FAQSection: React.FC = () => {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-app-muted" />
           <input 
             type="text"
-            placeholder="Try 'briefing', 'acwr', 'quadrant', 'vam', 'time in zone', or 'xc ski'..."
+            placeholder="Try 'toolbar', 'dock', 'auto-discover', 'focus', 'briefing', or 'xc ski'..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-app-bg/50 border border-app-border rounded-2xl py-3 pl-12 pr-10 text-sm focus:outline-none focus:border-orange-500/50 transition-all"

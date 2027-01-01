@@ -364,6 +364,7 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
+            className={isFullscreen ? 'flex flex-col flex-1 min-h-0 overflow-visible' : undefined}
           >
             <div className="flex flex-col gap-4 mb-5 sm:mb-6 export-ignore">
               {/* Category: Ride / Session Metrics */}
@@ -594,7 +595,10 @@ export const MetricAnalysis: React.FC<MetricAnalysisProps> = ({
               onDoubleClick={() => {
                 if (zoomRange) handleResetZoom();
               }}
-              className="flex flex-col border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/20 select-none cursor-crosshair"
+              className={cn(
+                "flex flex-col border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/20 select-none cursor-crosshair",
+                isFullscreen && "flex-1 min-h-0"
+              )}
             >
               {viewMode === 'combined' ? (
                 <CombinedMetricChart

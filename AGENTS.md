@@ -42,8 +42,11 @@ This document serves as the authoritative source of truth ("Design Bible") for t
 - **Sections:** Every major analysis area must be wrapped in a card with a `SectionHeader`.
 - **Collapsibility:** All sections must be collapsible using the `SectionHeader` and `AnimatePresence` with `motion.div`.
 - **Responsive Grids:** 
-  - Summary Cards: `grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5` to accommodate growth.
-  - Main Layout: `max-w-7xl mx-auto px-4 sm:px-6`.
+  - Summary Cards: Use Tailwind v4 `@container` queries (`flex flex-nowrap @sm:grid @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4 @6xl:grid-cols-5`) so KPI grids respond to the actual center column width when sidebars are docked.
+  - Main Layout: `max-w-[1440px] mx-auto px-4 sm:px-6` when unpinned; expands to `max-w-none px-3 sm:px-4 lg:px-5` inside the 3-column flex shell when **Activity History** or **Velo Coach** is docked.
+- **Centered Icon-Only Header & Auto-Hide Slider (`Header.tsx`):** Brand logo stays permanently pinned left. One compact icon-only capsule (no header `Watts` input) mirrors exact docked sidebar widths on `lg+` (`History`: `w-[280px] 2xl:w-[300px]`, `Velo Coach`: `w-[320px] 2xl:w-[350px]`) so icons stay dead-center above the main panels. Desktop (`≥1024px`) supports a pinnable / auto-hiding top slider (`header_autohide` via `usePanelPin`, pinned open by default) with a centered top-edge grab handle, `260ms` hide grace period, `onFocusCapture` reveal, and lock-open while uploading or syncing Garmin.
+- **Dockable Sidebars:** **Activity History** (`w-[280px] 2xl:w-[300px]`) and **Velo Coach** (`w-[320px] 2xl:w-[350px]`) support persistent `Pin` docking (one sidebar at `≥1280px` / `xl`, both at `≥1536px` / `2xl`). Docked sticky heights adapt to `isHeaderPinned` (`top-16 h-[calc(100vh-4rem)]` vs. `top-0 h-screen`).
+- **Unified Focus Mode:** Dashboard panels (including `ActivityMap` synced to its floating expand button) use `PanelFrame` / `usePanelFullscreen`, and modals/drawers (`SettingsModal`, `AboutModal`, `GarminSyncModal`, `HistorySidebar`, `IntelligenceDrawer`) use `useDialogFullscreen` / `DialogFocusButton` with `ESC` exit and body scroll lock.
 - **Workspace Switcher:** Non-destructive `<ScrollableCapsules>` view selector offering `All Panels`, `Morning / Today`, `Session`, `Season & Load`, and `Recovery & Health`.
 - **Readiness Status Tiers:** `Green Light` (`≥80`), `Steady State` (`60–79`), `Caution` (`40–59`), and `Red Flag` (`<40`).
 
@@ -52,7 +55,7 @@ This document serves as the authoritative source of truth ("Design Bible") for t
 ## 5. Interaction
 - **Hover States:** Buttons and cards should have subtle hover effects (e.g., `hover:bg-app-card/80`, `hover:border-orange-500/30`).
 - **Transitions:** Use `framer-motion` (imported from `motion/react`) for all layout changes, entrances, and expansions.
-- **Tooltips (UI):** Use standard HTML `title` attributes for simple tooltips on icons/buttons.
+- **Tooltips (UI):** Icon-only controls inside `Header.tsx` use instant glassmorphic hover/focus tooltips (`bg-[var(--app-tooltip-bg)] backdrop-blur-md border border-app-border`). Use standard HTML `title` attributes for simple auxiliary hints on other icons/buttons.
 
 ---
 
@@ -84,10 +87,10 @@ This document serves as the authoritative source of truth ("Design Bible") for t
 ---
 
 ## 10. Spacing & Visual Hierarchy
-- **Section Spacing:** Main content vertical spacing is `space-y-6`.
+- **Section Spacing:** Main content vertical spacing is `space-y-4 sm:space-y-5`.
 - **Header Gaps:** Flex headers (e.g., summary metrics or control bars) use `gap-4`.
-- **Card Padding:** All cards use consistent `p-8` for desktop and `p-4` or `p-6` for mobile.
-- **Section Headers:** Vertical gap between section headers and content is established via the `space-y-6` container.
+- **Card Padding:** Dashboard panels use `p-4 sm:p-5 lg:p-6` (`PanelFrame`) for balanced whitespace across desktop, tablet, and mobile.
+- **Section Headers:** Vertical gap between section headers and content is established via the `space-y-4 sm:space-y-5` container.
 
 ---
 
@@ -202,8 +205,8 @@ All metric colors are defined in `src/constants/metricColors.ts` (`METRIC_COLORS
 
 ## 15. Brand, Metric & Terminology Standards
 - **BikeScore™:** Must include the trademark symbol (`BikeScore™`) on first occurrence per document; subsequent occurrences may use `BikeScore`.
-- **W' Balance (W'bal):** Standardized name for the dynamic anaerobic battery.
-- **Critical Power (CP):** Always capital `CP` when abbreviated.
+- **W' Balance (W'bal) & Units:** Standardized name for the dynamic anaerobic battery. Internally, `manualWPrime` and `W' Balance` calculations are stored strictly in **Joules (`J`)**; UI overrides accept `J` with a live `(XX.X KJ)` conversion helper (`1 KJ = 1,000 J`), while chart axes and tooltips convert to `KJ`.
+- **Critical Power (CP):** Always capital `CP` when abbreviated. Auto-Discover in `Settings → General` uses 2-parameter linear regression (`W = CP × t + W'`) with `R²` fit reporting across `90D` / `All-Time` cycling `powerCurve` peaks.
 - **xPower:** Standardized normalized power notation with lowercase `x` and capital `P`.
 - **Relative Intensity (RI):** Ratio of `xPower` to `CP`.
 - **Efficiency Factor (EF):** Ratio of `xPower` to average Heart Rate.
@@ -241,5 +244,5 @@ When cutting a new release (e.g., `v2.2.0` → `v2.3.0`), update all version ref
 
 - **Application & Manifests:** `package.json`, `package-lock.json` (root and `packages[""]`), `src/hooks/useSharedSettings.ts`, and `src/components/modals/AboutModal.tsx`.
 - **Native Desktop (Tauri v2):** `native-macos/src-tauri-templates/tauri.conf.json` and `native-macos/src-tauri-templates/Cargo.toml`.
-- **Documentation & Help:** `README.md` (with `<details open>` release notes), `src/components/modals/faqData.ts`, `src/components/modals/FAQSection.tsx`, `src/content/inAppMethodology.md`, `docs/METHODOLOGY.md`, `docs/INTELLIGENCE.md`, `docs/LOCAL_BUILD.md`, and `docs/index.html`.
+- **Documentation & Help:** `README.md` (with `<details open>` release notes), `AGENTS.md`, `src/components/modals/faqData.ts`, `src/components/modals/FAQSection.tsx`, `src/content/inAppMethodology.md`, `docs/METHODOLOGY.md`, `docs/INTELLIGENCE.md`, `docs/LOCAL_BUILD.md`, and `docs/index.html`.
 

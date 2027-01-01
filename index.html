@@ -12,15 +12,28 @@
         console.error('[VeloAnalytics Runtime Error]', e.error || e.message);
         var el = document.getElementById('root');
         if (el && (!el.children || el.children.length === 0)) {
-          el.innerHTML = '<div style="background:#0a0a0a;color:#f8f9fa;padding:32px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;">'
-            + '<div style="max-width:600px;width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:24px;">'
-            + '<h2 style="color:#f97316;margin-top:0;font-size:18px;">VeloAnalytics Startup Warning</h2>'
-            + '<p style="color:#a1a1aa;font-size:13px;line-height:1.5;">An error occurred while loading the application:</p>'
-            + '<pre style="background:#000;color:#f87171;padding:12px;border-radius:12px;font-size:11px;overflow:auto;max-height:200px;">'
-            + ((e.error && e.error.stack) ? e.error.stack : (e.message || 'Unknown error'))
-            + '</pre>'
-            + '<p style="color:#71717a;font-size:11px;margin-bottom:0;">File: ' + (e.filename || 'unknown') + ':' + (e.lineno || '') + '</p>'
-            + '</div></div>';
+          var wrap = document.createElement('div');
+          wrap.style.cssText = 'background:#0a0a0a;color:#f8f9fa;padding:32px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;';
+          var card = document.createElement('div');
+          card.style.cssText = 'max-width:600px;width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:24px;';
+          var h2 = document.createElement('h2');
+          h2.style.cssText = 'color:#f97316;margin-top:0;font-size:18px;';
+          h2.textContent = 'VeloAnalytics Startup Warning';
+          var p = document.createElement('p');
+          p.style.cssText = 'color:#a1a1aa;font-size:13px;line-height:1.5;';
+          p.textContent = 'An error occurred while loading the application:';
+          var pre = document.createElement('pre');
+          pre.style.cssText = 'background:#000;color:#f87171;padding:12px;border-radius:12px;font-size:11px;overflow:auto;max-height:200px;white-space:pre-wrap;';
+          pre.textContent = (e.error && e.error.stack) ? String(e.error.stack) : String(e.message || 'Unknown error');
+          var meta = document.createElement('p');
+          meta.style.cssText = 'color:#71717a;font-size:11px;margin-bottom:0;';
+          meta.textContent = 'File: ' + (e.filename || 'unknown') + ':' + (e.lineno || '');
+          card.appendChild(h2);
+          card.appendChild(p);
+          card.appendChild(pre);
+          card.appendChild(meta);
+          wrap.appendChild(card);
+          el.appendChild(wrap);
         }
       });
     </script>

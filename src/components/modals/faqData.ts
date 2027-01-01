@@ -56,6 +56,12 @@ export const FAQ_DATA: FAQCategory[] = [
         keywords: ["fitness", "ftp", "limit", "threshold", "exhaustion", "calculation", "formula", "model"]
       },
       {
+        question: "How does Auto-Discover CP & W' work (and where did the header Watts input go)?",
+        beginnerAnswer: "To keep the top toolbar clean, the quick Watts input moved out of the header into Settings > General, where you now get a one-click 'Auto-Discover CP & W'' card. It automatically analyzes your best 1M, 3M, 5M, 10M, and 20M efforts from your recent 90-day cycling rides (or all-time history) plus your active ride—showing the fit score (R²) before you click 'Apply'. Your Manual W' Override input uses Joules (J) with a live KJ conversion right underneath.",
+        technicalAnswer: "estimateFromHistoryCurves() in src/components/modals/settings/GeneralTab.tsx aggregates cycling powerCurve peaks across [60, 180, 300, 600, 1200]s (90D Best Efforts when ≥2 rides produce a valid fit, falling back to All-Time Best Efforts), runs ordinary least squares on W = CP × t + W' (requires n ≥ 3, rejects CP ≤ 50 W or W' < 1,000 J), and computes coefficient of determination R² = 1 - (SS_res ÷ SS_tot). Single-activity estimates reuse estimateCPWPrime(). manualWPrime is stored strictly in Joules (J) and displayed with a live (XX.X KJ) helper; clicking Apply updates setCP, setManualCP, and setManualWPrime.",
+        keywords: ["auto discover", "auto-discover", "discover", "cp", "w'", "wprime", "w prime", "watts", "header", "joules", "kj", "r2", "r squared", "regression", "monod", "scherrer", "apply", "override", "settings"]
+      },
+      {
         question: "What does W' Balance represent?",
         beginnerAnswer: "This is your anaerobic 'battery'. It drops when you go really hard (above your speed limit/CP) and recharges when you back off.",
         technicalAnswer: "W' (pronounced 'W-prime') represents the finite amount of work that can be performed above Critical Power. W' Balance is a dynamic model (integrating discharge and recovery) of your remaining anaerobic capacity.",
@@ -405,10 +411,22 @@ export const FAQ_DATA: FAQCategory[] = [
         keywords: ["workspace", "workspaces", "morning", "session", "season", "recovery", "keyboard", "shortcuts", "arrow", "escape", "platforms"]
       },
       {
-        question: "How do I expand an individual panel to full screen (Focus mode)?",
-        beginnerAnswer: "Click the 'Focus' pill button in the header of any dashboard panel—charts, tables, summaries, or desktop Activity History—to expand it across the full screen for easier reading and interaction. Click 'Exit' or press the Escape key to return to the dashboard.",
-        technicalAnswer: "Shared PanelFrame and usePanelFullscreen primitives (src/components/ui/PanelFrame.tsx) paired with SectionHeader's Focus/Exit toggle expand panels into a fixed full-viewport overlay (m-0! w-screen h-screen z-[90]) with body scroll lock and capture-phase Escape handling. Charts dynamically resize to fill viewport height, Lap/Swim/Strength tables expand with sticky headers, Activity Details switches to a 2-column grid, and desktop Activity History expands to 3 columns while preserving the mobile slide-over drawer.",
-        keywords: ["focus", "full screen", "fullscreen", "expand", "maximize", "zoom", "readability", "accessibility", "escape", "esc", "tables", "charts", "panel"]
+        question: "How do I expand an individual panel, the Activity Map, or a dialog to full screen (Focus mode)?",
+        beginnerAnswer: "Click the 'Focus' pill button in the header of any dashboard panel—including charts, tables, summaries, Morning Briefing, the Activity Map, desktop Activity History, Velo Coach, Settings, Garmin Sync, and Help—to expand it across the full screen. On the Activity Map, the floating expand button and header Focus button stay synced. Click 'Exit' or press the Escape key to return.",
+        technicalAnswer: "Shared PanelFrame, usePanelFullscreen, useDialogFullscreen, and DialogFocusButton primitives (src/components/ui/PanelFrame.tsx) power uniform Focus/Exit overlays (m-0! w-screen h-screen z-[90]/z-[105]) with body scroll lock and capture-phase Escape dismissal across all dashboard panels, ActivityMap, HistorySidebar, IntelligenceDrawer, SettingsModal, GarminSyncModal, and AboutModal. Focus layouts scale chart heights dynamically via flex flex-col flex-1 min-h-0, keep nested KPI cards balanced with centered readable max-widths, and adjust container-query grids smoothly.",
+        keywords: ["focus", "full screen", "fullscreen", "expand", "maximize", "zoom", "map", "activity map", "settings", "help", "coach", "history", "dialog", "readability", "accessibility", "escape", "esc", "tables", "charts", "panel"]
+      },
+      {
+        question: "How do the centered icon toolbar and auto-hiding top slider work?",
+        beginnerAnswer: "The VeloAnalytics logo stays anchored on the left while a single compact icon-only pill toolbar stays centered right above your dashboard panels—even when sidebars are pinned! Hover any icon for an instant tooltip label, grouped cleanly into Navigation (History, Velo Coach), Data Input (Upload, Quick Log, Garmin Sync), and Workspace (Collapse All, Theme, Settings, Help). On desktop, click the Pin button at the right end of the capsule to switch between always-visible and a sleek auto-hiding top slider.",
+        technicalAnswer: "Header.tsx pins the brand logo left and mirrors exact docked sidebar widths (History: 280px/300px, Velo Coach: 320px/350px) on lg+ viewports so the icon capsule remains centered over the workspace content. HeaderIconButton renders instant glassmorphic hover/focus tooltips via var(--app-tooltip-bg). headerAutoHide persists via usePanelPin('header_autohide') (pinned open by default; always pinned below 1024px) with a centered top-edge grab handle, 260ms hide delay, keyboard onFocusCapture reveal, and automatic lock-open during Upload or Garmin Sync.",
+        keywords: ["toolbar", "header", "title bar", "icons", "icon bar", "tooltip", "tooltips", "auto hide", "auto-hide", "autohide", "slider", "pin", "unpin", "grab handle", "centered", "watts"]
+      },
+      {
+        question: "How do I dock (pin) Activity History and Velo Coach beside the dashboard?",
+        beginnerAnswer: "On wider desktop screens, click the Pin button inside the Activity History (left) or Velo Coach (right) header to lock it beside your dashboard instead of floating on top. Your charts and KPI cards automatically reflow to fit the space cleanly—and when you hide the top toolbar too, docked sidebars stretch to full screen height.",
+        technicalAnswer: "HistorySidebar (w-[280px] 2xl:w-[300px]) and IntelligenceDrawer (w-[320px] 2xl:w-[350px]) use usePanelPin() backed by localStorage. One sidebar can dock at ≥1280px (xl), and both can dock simultaneously at ≥1536px (2xl) in a 3-column flex shell. Center KPI strips in SummaryCards and RecoveryAnalysis use Tailwind v4 @container queries so column counts adapt to actual center column width. Passing isHeaderPinned toggles docked sticky geometry between top-16 h-[calc(100vh-4rem)] and top-0 h-screen.",
+        keywords: ["dock", "docked", "pin", "pinned", "sidebar", "sidebars", "split", "dual", "3 column", "history", "coach", "velo coach", "layout", "widescreen", "container"]
       },
       {
         question: "What lives in Settings > Platforms?",
@@ -691,7 +709,17 @@ export const FAQ_SYNONYMS: Record<string, string[]> = {
   color: ['colors', 'palette', 'hex', 'legend'],
   colors: ['color', 'palette', 'hex', 'legend'],
   palette: ['color', 'colors', 'hex', 'metric'],
-  focus: ['fullscreen', 'maximize', 'expand', 'panel'],
-  fullscreen: ['focus', 'maximize', 'expand', 'panel'],
+  focus: ['fullscreen', 'maximize', 'expand', 'panel', 'map'],
+  fullscreen: ['focus', 'maximize', 'expand', 'panel', 'map'],
   maximize: ['focus', 'fullscreen', 'expand'],
+  toolbar: ['header', 'icons', 'slider', 'autohide', 'pin', 'tooltip'],
+  header: ['toolbar', 'icons', 'slider', 'autohide', 'pin'],
+  autohide: ['slider', 'toolbar', 'header', 'pin'],
+  slider: ['autohide', 'toolbar', 'header', 'pin'],
+  pin: ['dock', 'sidebar', 'toolbar', 'autohide', 'split'],
+  dock: ['pin', 'sidebar', 'split', 'dual', 'history', 'coach'],
+  sidebar: ['dock', 'pin', 'history', 'coach', 'split'],
+  discover: ['auto', 'cp', 'wprime', 'regression', 'watts'],
+  wprime: ['discover', 'joules', 'kj', 'battery', 'anaerobic'],
+  joules: ['kj', 'wprime', 'override', 'unit'],
 };

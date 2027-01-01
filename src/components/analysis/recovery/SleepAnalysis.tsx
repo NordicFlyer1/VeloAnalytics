@@ -102,7 +102,7 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className={isFullscreen ? 'overflow-visible flex-1' : undefined}
+            className={isFullscreen ? 'overflow-visible flex flex-col flex-1 min-h-0' : undefined}
           >
             {data.length === 0 ? (
               <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
@@ -123,13 +123,13 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="space-y-8">
+              <div className={cn(isFullscreen ? "flex flex-col flex-1 min-h-0 space-y-5" : "space-y-8")}>
                 {/* Metrics Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 shrink-0">
+                  <div className={cn("bg-app-bg/30 border border-app-border/50 rounded-2xl space-y-1", isFullscreen ? "p-5" : "p-4")}>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Latest Quality</span>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.sleepQuality.hex }}>{latest?.score || '--'}</span>
+                      <span className={cn("font-black", isFullscreen ? "text-2xl sm:text-3xl" : "text-xl")} style={{ color: METRIC_COLORS.sleepQuality.hex }}>{latest?.score || '--'}</span>
                       <span className={cn(
                         "text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase",
                         (latest?.score || 0) >= 80 ? "bg-green-500/10 text-green-600 dark:text-green-400" : 
@@ -139,15 +139,15 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
                       </span>
                     </div>
                   </div>
-                  <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
+                  <div className={cn("bg-app-bg/30 border border-app-border/50 rounded-2xl space-y-1", isFullscreen ? "p-5" : "p-4")}>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Duration</span>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-xl font-black text-app-text">
+                      <span className={cn("font-black text-app-text", isFullscreen ? "text-2xl sm:text-3xl" : "text-xl")}>
                         {latest ? `${Math.floor(latest.duration / 60)}h ${latest.duration % 60}m` : '--'}
                       </span>
                     </div>
                   </div>
-                  <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
+                  <div className={cn("bg-app-bg/30 border border-app-border/50 rounded-2xl space-y-1", isFullscreen ? "p-5" : "p-4")}>
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Resting HR</span>
                       {rhrDateLabel && (
@@ -157,17 +157,17 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
                       )}
                     </div>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-xl font-black" style={{ color: METRIC_COLORS.restingHeartRate.hex }}>{displayRhr || '--'}</span>
+                      <span className={cn("font-black", isFullscreen ? "text-2xl sm:text-3xl" : "text-xl")} style={{ color: METRIC_COLORS.restingHeartRate.hex }}>{displayRhr || '--'}</span>
                       <span className="text-[9px] font-bold text-app-muted uppercase">BPM</span>
                     </div>
                   </div>
-                  <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
+                  <div className={cn("bg-app-bg/30 border border-app-border/50 rounded-2xl space-y-1", isFullscreen ? "p-5" : "p-4")}>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
                       {aiSettings.useExperimentalReadiness ? 'Velo-Readiness Score' : 'Readiness Score'}
                     </span>
                     <div className="flex items-baseline gap-1">
                       <span
-                        className="text-xl font-black"
+                        className={cn("font-black", isFullscreen ? "text-2xl sm:text-3xl" : "text-xl")}
                         style={{
                           color: aiSettings.useExperimentalReadiness
                             ? METRIC_COLORS.veloReadiness.hex
@@ -184,7 +184,7 @@ export const SleepAnalysis: React.FC<SleepAnalysisProps> = ({
                   </div>
                 </div>
 
-                <div className="border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/10 p-4">
+                <div className={cn("border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/10 p-4", isFullscreen && "flex-1 min-h-0 flex flex-col")}>
                   <SleepChart 
                     data={data} 
                     hrvHistory={hrvHistory}

@@ -7,6 +7,7 @@ import { PanelFrame, usePanelFullscreen } from '../../ui/PanelFrame';
 import { HealthMetricsChart } from './HealthMetricsChart';
 import { exportComponentAsImage } from '../../../lib/chartExport';
 import { exportToCSV } from '../../../lib/csvExport';
+import { cn } from '../../../lib/utils';
 import { METRIC_COLORS } from '../../../constants/metricColors';
 
 interface HealthAnalysisProps {
@@ -81,7 +82,7 @@ export const HealthAnalysis: React.FC<HealthAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className={isFullscreen ? 'overflow-visible flex-1' : undefined}
+            className={isFullscreen ? 'overflow-visible flex flex-col flex-1 min-h-0' : undefined}
           >
             {sleepData.length === 0 ? (
               <div className="bg-app-bg/20 border border-app-border/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center space-y-4">
@@ -102,26 +103,26 @@ export const HealthAnalysis: React.FC<HealthAnalysisProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="space-y-8">
+              <div className={cn(isFullscreen ? "flex flex-col flex-1 min-h-0 space-y-5" : "space-y-8")}>
                 {/* Metrics Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 shrink-0">
+                  <div className={cn("bg-app-bg/30 border border-app-border/50 rounded-2xl space-y-1", isFullscreen ? "p-5" : "p-4")}>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Latest PulseOX</span>
                     <div className="flex items-baseline gap-2">
-                       <span className="text-xl font-black" style={{ color: METRIC_COLORS.pulseOx.hex }}>{latestData?.pulseOx || '--'}</span>
+                       <span className={cn("font-black", isFullscreen ? "text-2xl sm:text-3xl" : "text-xl")} style={{ color: METRIC_COLORS.pulseOx.hex }}>{latestData?.pulseOx || '--'}</span>
                        <span className="text-[9px] font-bold text-app-muted uppercase">%</span>
                     </div>
                   </div>
-                  <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
+                  <div className={cn("bg-app-bg/30 border border-app-border/50 rounded-2xl space-y-1", isFullscreen ? "p-5" : "p-4")}>
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">Avg Respiration</span>
                     <div className="flex items-baseline gap-2">
-                       <span className="text-xl font-black" style={{ color: METRIC_COLORS.respiration.hex }}>{latestData?.respiration || '--'}</span>
+                       <span className={cn("font-black", isFullscreen ? "text-2xl sm:text-3xl" : "text-xl")} style={{ color: METRIC_COLORS.respiration.hex }}>{latestData?.respiration || '--'}</span>
                        <span className="text-[9px] font-bold text-app-muted uppercase">BPM</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/10 p-4">
+                <div className={cn("border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/10 p-4", isFullscreen && "flex-1 min-h-0 flex flex-col")}>
                   <HealthMetricsChart data={sleepData} isFullscreen={isFullscreen} />
                 </div>
               </div>

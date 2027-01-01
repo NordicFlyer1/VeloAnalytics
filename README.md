@@ -48,6 +48,19 @@ Native desktop packages and installers are available directly from the repositor
 ## What's New
 
 <details open>
+<summary><strong>v2.6.0</strong> — Centered Icon Toolbar, Auto-Hide Slider, Dockable Sidebars, Uniform Focus &amp; Auto-Discover CP/W'</summary>
+
+<br>
+
+- **Centered Icon-Only Header &amp; Auto-Hiding Top Slider:** Pinned the `VELOANALYTICS` brand permanently left, removed the header `Watts` input, and unified all controls into one centered icon-only capsule with instant glassmorphic hover tooltips mirroring docked sidebar widths (`Navigation`, `Data Input`, `Workspace`). Added a desktop `Pin / Auto-Hide Toolbar` slider (`header_autohide`) with a centered top-edge grab handle, `260ms` grace close delay, keyboard focus reveal, and lock-open during Upload or Garmin Sync.
+- **Dockable Sidebars &amp; Responsive `@container` KPIs:** Added persistent `Pin` docking for **Activity History** (left, `280px` / `300px`) and **Velo Coach** (right, `320px` / `350px`) — one sidebar at `≥1280px` (`xl`), both simultaneously at `≥1536px` (`2xl`) — stretching full height when the top toolbar is hidden. Upgraded `SummaryCards` and `RecoveryAnalysis` KPI strips to Tailwind v4 `@container` queries with tighter balanced `PanelFrame` padding.
+- **Unified Focus Mode (`Activity Map` + Dialogs + Nested Scaling):** Wrapped `ActivityMap` in `PanelFrame` (syncing header `Focus / Exit` with its floating expand button), added `DialogFocusButton` / `useDialogFullscreen` to `Settings`, `Help`, `Garmin Sync`, `History`, and `Velo Coach`, and polished chart flex scaling and centered nested sub-panel layouts across `Morning Briefing`, `Activity Overview`, `Activity Details`, `PMC`, `Sleep`, `Health`, `Metric Analysis`, and `W' Balance`.
+- **Auto-Discover `CP` &amp; `W'` (`Settings → General`):** Added one-click 2-parameter linear regression discovery (`W = CP × t + W'`) across trailing `90D` / `All-Time` cycling `powerCurve` peaks (`[60, 180, 300, 600, 1200]s`) plus the active ride, complete with `R²` fit quality and safeguards (`n ≥ 3`, `CP > 50 W`, `W' ≥ 1,000 J`). Fixed the misleading `Manual W' Override` label from `KJ` to `J` with a live `(XX.X KJ)` helper readout (zero storage or math changes).
+- **Version Lock &amp; Docs Sync:** Updated `package.json`, `package-lock.json`, Tauri v2 manifests (`tauri.conf.json`, `Cargo.toml`), `AboutModal`, `useSharedSettings.ts`, `faqData.ts`, `FAQSection.tsx`, `inAppMethodology.md`, `AGENTS.md`, `docs/METHODOLOGY.md`, `docs/INTELLIGENCE.md`, and `docs/LOCAL_BUILD.md` to **v2.6.0**.
+
+</details>
+
+<details>
 <summary><strong>v2.5.0</strong> — Full-Screen Panel Focus Mode &amp; Strict OS/Runtime Platform Gating</summary>
 
 <br>

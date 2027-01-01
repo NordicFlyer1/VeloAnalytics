@@ -15,6 +15,7 @@ import {
   Database
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { DialogFocusButton, useDialogFullscreen } from '../ui/PanelFrame';
 import { HistoricalActivity, SleepMetric, HRVMetric, SportCategory } from '../../types';
 import { ALL_SPORTS_ORDER, SPORT_CONFIG } from '../../services/sportUtils';
 import { 
@@ -61,6 +62,7 @@ export const GarminSyncModal: React.FC<GarminSyncModalProps> = ({
 }) => {
   const [apiKey, setApiKey] = useState<string>(() => getGarminApiKey());
   const [garminSettings, setGarminSettingsState] = useState<GarminSettings>(() => getGarminSettings());
+  const { isFullscreen, toggleFullscreen } = useDialogFullscreen('garmin-sync', isOpen);
 
   // Sync execution states
   const [progress, setProgress] = useState<GarminSyncProgress | null>(null);
@@ -202,43 +204,62 @@ export const GarminSyncModal: React.FC<GarminSyncModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className={cn(
+      "fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200",
+      isFullscreen ? "z-[110] p-0" : "z-[100] p-3 sm:p-4"
+    )}>
       <motion.div 
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        className="bg-app-card border border-app-border rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+        className={cn(
+          "overflow-hidden flex flex-col",
+          isFullscreen
+            ? "fixed inset-0 m-0! w-screen h-screen max-w-none max-h-none rounded-none border-0 bg-app-bg"
+            : "bg-app-card border border-app-border rounded-3xl w-full max-w-2xl shadow-2xl max-h-[92vh]"
+        )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-app-border bg-app-card/50">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-500 shadow-inner">
-              <RefreshCw className={cn("w-5 h-5", isSyncing && "animate-spin text-orange-500")} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold tracking-tight text-app-text">Garmin Connect Sync</h2>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20">
-                  Personal API
-                </span>
+        <div className="p-5 sm:p-6 border-b border-app-border bg-app-card/50">
+          <div className={cn("flex items-center justify-between gap-4", isFullscreen && "max-w-3xl mx-auto w-full")}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-500 shadow-inner">
+                <RefreshCw className={cn("w-5 h-5", isSyncing && "animate-spin text-orange-500")} />
               </div>
-              <p className="text-[10px] text-app-muted uppercase tracking-widest font-bold mt-0.5">
-                Last synced: {formatLastSync(garminSettings.lastSyncTimestamp)}
-              </p>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold tracking-tight text-app-text">Garmin Connect Sync</h2>
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20">
+                    Personal API
+                  </span>
+                </div>
+                <p className="text-[10px] text-app-muted uppercase tracking-widest font-bold mt-0.5">
+                  Last synced: {formatLastSync(garminSettings.lastSyncTimestamp)}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <DialogFocusButton
+                isFullscreen={isFullscreen}
+                onToggle={toggleFullscreen}
+                label="Garmin Connect Sync"
+                className="hidden sm:flex"
+              />
+              <button 
+                onClick={onClose}
+                disabled={isSyncing}
+                className="p-2 hover:bg-app-card rounded-full transition-colors text-app-muted hover:text-app-text disabled:opacity-50"
+                title="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
           </div>
-          <button 
-            onClick={onClose}
-            disabled={isSyncing}
-            className="p-2 hover:bg-app-card rounded-full transition-colors text-app-muted hover:text-app-text disabled:opacity-50"
-            title="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-6 overflow-y-auto custom-scrollbar flex-1">
+        <div className={cn("p-6 overflow-y-auto custom-scrollbar flex-1", isFullscreen && "sm:p-10")}>
+          <div className={cn("space-y-6", isFullscreen && "max-w-3xl mx-auto w-full [&_p]:sm:text-sm")}>
           {/* Missing API Key State */}
           {!apiKey ? (
             <div className="p-5 rounded-2xl bg-orange-500/5 border border-orange-500/20 space-y-4">
@@ -553,48 +574,51 @@ export const GarminSyncModal: React.FC<GarminSyncModalProps> = ({
               )}
             </>
           )}
+          </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="p-6 border-t border-app-border bg-app-card/50 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <button
-            onClick={() => {
-              onClose();
-              onOpenSettings('garmin');
-            }}
-            className="text-[10px] uppercase font-bold tracking-widest text-app-muted hover:text-orange-500 flex items-center gap-1.5 transition-colors order-2 sm:order-1"
-          >
-            <SettingsIcon className="w-3.5 h-3.5" />
-            <span>Garmin Settings</span>
-          </button>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto order-1 sm:order-2">
+        <div className="p-5 sm:p-6 border-t border-app-border bg-app-card/50">
+          <div className={cn("flex flex-col sm:flex-row items-center justify-between gap-3", isFullscreen && "max-w-3xl mx-auto w-full")}>
             <button
-              onClick={onClose}
-              disabled={isSyncing}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-full border border-app-border bg-app-card hover:bg-white/5 text-app-muted hover:text-app-text text-[10px] font-bold uppercase tracking-widest transition-all disabled:opacity-50"
+              onClick={() => {
+                onClose();
+                onOpenSettings('garmin');
+              }}
+              className="text-[10px] uppercase font-bold tracking-widest text-app-muted hover:text-orange-500 flex items-center gap-1.5 transition-colors order-2 sm:order-1"
             >
-              Close
+              <SettingsIcon className="w-3.5 h-3.5" />
+              <span>Garmin Settings</span>
             </button>
-            {apiKey && (
+
+            <div className="flex items-center gap-2 w-full sm:w-auto order-1 sm:order-2">
               <button
-                onClick={handleStartSync}
-                disabled={isSyncing || (!garminSettings.syncActivities && !garminSettings.syncHealth)}
-                className="flex-1 sm:flex-none px-6 py-2.5 rounded-full bg-orange-500 hover:bg-orange-400 text-black text-[10px] font-bold uppercase tracking-widest transition-all shadow-lg shadow-orange-500/20 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                onClick={onClose}
+                disabled={isSyncing}
+                className="flex-1 sm:flex-none px-4 py-2.5 rounded-full border border-app-border bg-app-card hover:bg-white/5 text-app-muted hover:text-app-text text-[10px] font-bold uppercase tracking-widest transition-all disabled:opacity-50"
               >
-                {isSyncing ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Syncing...</span>
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Sync Garmin</span>
-                  </>
-                )}
+                Close
               </button>
-            )}
+              {apiKey && (
+                <button
+                  onClick={handleStartSync}
+                  disabled={isSyncing || (!garminSettings.syncActivities && !garminSettings.syncHealth)}
+                  className="flex-1 sm:flex-none px-6 py-2.5 rounded-full bg-orange-500 hover:bg-orange-400 text-black text-[10px] font-bold uppercase tracking-widest transition-all shadow-lg shadow-orange-500/20 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isSyncing ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Syncing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Sync Garmin</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </motion.div>

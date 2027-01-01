@@ -199,9 +199,10 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="space-y-8">
+              <div className="space-y-5">
                 {/* Metrics Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-4">
+                <div className="@container">
+                <div className="grid grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-5 gap-3 @xl:gap-4">
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
                       Overnight HRV
@@ -242,7 +243,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                     </div>
                   </div>
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
                         Resting HR
                       </span>
@@ -263,13 +264,13 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                     </div>
                   </div>
                   <div className="bg-app-bg/30 border border-app-border/50 p-4 rounded-2xl space-y-1">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
                         {readinessLabel}
                       </span>
                       {latestReadinessPoint?.sb !== null && latestReadinessPoint?.sb !== undefined && (
                         <span
-                          className="text-[10px] font-bold uppercase"
+                          className="text-[10px] font-bold uppercase whitespace-nowrap"
                           style={{ color: METRIC_COLORS.formSb.hex }}
                         >
                           SB{' '}
@@ -279,7 +280,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                         </span>
                       )}
                     </div>
-                    <div className="flex items-baseline gap-1">
+                    <div className="flex flex-wrap items-baseline gap-1">
                       <span
                         className="text-xl font-black"
                         style={{ color: readinessColor }}
@@ -291,6 +292,7 @@ export const RecoveryAnalysis: React.FC<RecoveryAnalysisProps> = ({
                       </span>
                     </div>
                   </div>
+                </div>
                 </div>
 
                 {/* Chart Controls + Canvas */}

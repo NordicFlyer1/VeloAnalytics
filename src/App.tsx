@@ -43,6 +43,7 @@ import { SummaryCards } from './components/analysis/SummaryCards';
 import { MorningBriefingCard } from './components/analysis/MorningBriefingCard';
 import { HistorySidebar } from './components/layout/HistorySidebar';
 import { IntelligenceDrawer } from './components/analysis/IntelligenceDrawer';
+import { useMediaQuery, usePanelPin } from './components/ui/PanelFrame';
 
 const ActivityMap = React.lazy(() => import('./components/map/ActivityMap').then(m => ({ default: m.ActivityMap })));
 
@@ -181,6 +182,25 @@ export default function App() {
   const [showUploadView, setShowUploadView] = useState(false);
   const [isHistorySidebarOpen, setIsHistorySidebarOpen] = useState(false);
   const [showIntelligence, setShowIntelligence] = useState(false);
+  const canDockOne = useMediaQuery('(min-width: 1280px)');
+  const canDockBoth = useMediaQuery('(min-width: 1536px)');
+  const isDesktopHeader = useMediaQuery('(min-width: 1024px)');
+  const { isPinned: historyPinned, togglePin: toggleHistoryPin } = usePanelPin('history');
+  const { isPinned: coachPinned, togglePin: toggleCoachPin } = usePanelPin('coach');
+  const { isPinned: headerAutoHide, togglePin: toggleHeaderAutoHide } = usePanelPin('header_autohide');
+  const isHeaderPinned = !isDesktopHeader || !headerAutoHide;
+  const [lastDockedSide, setLastDockedSide] = useState<'history' | 'coach'>('history');
+  const isHistoryDocked = canDockOne && historyPinned && (canDockBoth || !coachPinned || lastDockedSide === 'history');
+  const isCoachDocked = canDockOne && coachPinned && (canDockBoth || !historyPinned || lastDockedSide === 'coach');
+  const isHistoryDockedRef = useRef(isHistoryDocked);
+  isHistoryDockedRef.current = isHistoryDocked;
+  const didRestoreDockedRef = useRef(false);
+  useEffect(() => {
+    if (didRestoreDockedRef.current) return;
+    didRestoreDockedRef.current = true;
+    if (isHistoryDocked) setIsHistorySidebarOpen(true);
+    if (isCoachDocked) setShowIntelligence(true);
+  }, [isHistoryDocked, isCoachDocked]);
   const [showSiriModal, setShowSiriModal] = useState(false);
   const [siriSnapshot, setSiriSnapshot] = useState<AppleSiriSnapshot | null>(null);
   const [mapType, setMapType] = useState<'roadmap' | 'satellite' | 'terrain' | 'hybrid'>('roadmap');
@@ -491,24 +511,16 @@ export default function App() {
   };
 
   const handleActivityHistoryClick = () => {
-    dashboardState.setIsHistoryExpanded(true);
-    if (window.innerWidth < 768) {
-      setIsHistorySidebarOpen(true);
-    } else {
-      const element = document.getElementById('history-section');
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else {
-        setIsHistorySidebarOpen(true);
-      }
-    }
+    setIsHistorySidebarOpen(true);
   };
 
   const handleLoadFromHistory = useCallback(async (id: string) => {
     pauseBatch(0); // Indefinite pause: prioritize active UI rendering over background tasks
     setUserLockedView(true);
     await loadFromHistory(id);
-    setIsHistorySidebarOpen(false);
+    if (!isHistoryDockedRef.current) {
+      setIsHistorySidebarOpen(false);
+    }
     setTimeout(() => {
       const overviewElement = overviewRef.current;
       if (overviewElement) overviewElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1119,8 +1131,8 @@ export default function App() {
         if (showGarminSyncModal) { setShowGarminSyncModal(false); return; }
         if (showSettings) { setShowSettings(false); return; }
         if (showAboutModal) { setShowAboutModal(false); return; }
-        if (showIntelligence) { setShowIntelligence(false); return; }
-        if (isHistorySidebarOpen) { setIsHistorySidebarOpen(false); return; }
+        if (showIntelligence && !isCoachDocked) { setShowIntelligence(false); return; }
+        if (isHistorySidebarOpen && !isHistoryDocked) { setIsHistorySidebarOpen(false); return; }
         if (isPointLocked) {
           setIsPointLocked(false);
           setActivePoint(null);
@@ -1136,7 +1148,7 @@ export default function App() {
         showGarminSyncModal ||
         showQuickLogModal ||
         showSiriModal ||
-        showIntelligence
+        (showIntelligence && !isCoachDocked)
       ) {
         return;
       }
@@ -1169,6 +1181,8 @@ export default function App() {
     showSiriModal,
     showIntelligence,
     isHistorySidebarOpen,
+    isCoachDocked,
+    isHistoryDocked,
     isPointLocked,
     sortedHistory,
     currentActivityId,
@@ -1231,9 +1245,49 @@ export default function App() {
         onSyncGarminClick={() => setShowGarminSyncModal(true)}
         onQuickLogClick={() => setShowQuickLogModal(true)}
         isGarminSyncing={isGarminSyncing}
+        hasDockedPanel={(isHistoryDocked && isHistorySidebarOpen) || (isCoachDocked && showIntelligence)}
+        isHistoryDockedOpen={isHistoryDocked && isHistorySidebarOpen}
+        isCoachDockedOpen={isCoachDocked && showIntelligence}
+        isHeaderPinned={isHeaderPinned}
+        onToggleHeaderPin={toggleHeaderAutoHide}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className={cn("flex items-start w-full", isHeaderPinned ? "min-h-[calc(100vh-4rem)]" : "min-h-screen")}>
+        <HistorySidebar 
+          isHistoryExpanded={dashboardState.isHistoryExpanded}
+          setIsHistoryExpanded={dashboardState.setIsHistoryExpanded}
+          selectedHistoryIds={selectedHistoryIds}
+          setSelectedHistoryIds={setSelectedHistoryIds}
+          history={history}
+          sortedHistory={sortedHistory}
+          summary={summary}
+          historySortOrder={historySortOrder}
+          setHistorySortOrder={setHistorySortOrder}
+          handleCompare={handleCompare}
+          loadFromHistory={handleLoadFromHistory}
+          removeFromHistory={removeFromHistory}
+          removeMultipleFromHistory={removeMultipleFromHistory}
+          isOpen={isHistorySidebarOpen}
+          onClose={() => setIsHistorySidebarOpen(false)}
+          onOpenQuickLog={() => setShowQuickLogModal(true)}
+          weightUnit={weightUnit}
+          isDocked={isHistoryDocked}
+          canDock={canDockOne}
+          isPinned={historyPinned}
+          isHeaderPinned={isHeaderPinned}
+          onTogglePin={() => {
+            if (!historyPinned) setLastDockedSide('history');
+            toggleHistoryPin();
+          }}
+        />
+
+        <main className="flex-1 min-w-0">
+          <div className={cn(
+            "mx-auto",
+            (isHistoryDocked && isHistorySidebarOpen) || (isCoachDocked && showIntelligence)
+              ? "max-w-none px-3 sm:px-4 lg:px-5 py-4 sm:py-5"
+              : "max-w-[1440px] px-4 sm:px-6 py-5 sm:py-6"
+          )}>
         <UploadView 
           showUploadView={showUploadView}
           setShowUploadView={setShowUploadView}
@@ -1269,7 +1323,7 @@ export default function App() {
         />
 
         {(summary || history.length > 0) && (
-          <div className="space-y-4 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+          <div className="space-y-4 sm:space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <EmptyHistoryView 
               summary={summary}
               history={history}
@@ -1298,7 +1352,7 @@ export default function App() {
               ];
 
               return (
-              <div ref={overviewRef} className="space-y-4 sm:space-y-8">
+              <div ref={overviewRef} className="space-y-4 sm:space-y-5">
                 <div className="flex items-center justify-between gap-4">
                   <ScrollableCapsules ariaLabel="Workspace Views">
                     {workspaceOptions.map((ws) => (
@@ -1360,8 +1414,8 @@ export default function App() {
                   />
                 )}
 
-                <div className="grid grid-cols-1 gap-4 sm:gap-8">
-                  <div className="space-y-4 sm:space-y-8">
+                <div className="grid grid-cols-1 gap-4 sm:gap-5">
+                  <div className="space-y-4 sm:space-y-5">
                     {showSessionPanels && summary.sportCategory === 'strength' && (
                       <StrengthAnalysisSection
                         isExpanded={isStrengthExpanded}
@@ -1582,20 +1636,41 @@ export default function App() {
               );
             })()}
 
-            <HistorySidebar 
-              isHistoryExpanded={dashboardState.isHistoryExpanded} setIsHistoryExpanded={dashboardState.setIsHistoryExpanded}
-              selectedHistoryIds={selectedHistoryIds} setSelectedHistoryIds={setSelectedHistoryIds}
-              history={history} sortedHistory={sortedHistory} summary={summary}
-              historySortOrder={historySortOrder} setHistorySortOrder={setHistorySortOrder}
-              handleCompare={handleCompare} loadFromHistory={handleLoadFromHistory}
-              removeFromHistory={removeFromHistory} removeMultipleFromHistory={removeMultipleFromHistory}
-              isOpen={isHistorySidebarOpen} onClose={() => setIsHistorySidebarOpen(false)}
-              onOpenQuickLog={() => setShowQuickLogModal(true)}
-              weightUnit={weightUnit}
-            />
           </div>
         )}
-      </main>
+          </div>
+        </main>
+
+        <IntelligenceDrawer 
+          isOpen={showIntelligence}
+          onClose={() => setShowIntelligence(false)}
+          aiSettings={settings.aiSettings}
+          updateAiSettings={settings.updateAiSettings}
+          summary={summary}
+          data={data}
+          currentPMC={currentPMC}
+          predictedPMC={predictedPMC}
+          pmcData={pmcData}
+          history={history}
+          sleepHistory={settings.sleepHistory}
+          hrvHistory={settings.hrvHistory}
+          cp={cp || 250}
+          wPrime={manualWPrime || 15000}
+          userWeight={userWeight}
+          weightUnit={weightUnit}
+          pmcIncludedSports={pmcIncludedSports}
+          pendingPrompt={pendingCoachPrompt}
+          onClearPendingPrompt={() => setPendingCoachPrompt(null)}
+          isDocked={isCoachDocked}
+          canDock={canDockOne}
+          isPinned={coachPinned}
+          isHeaderPinned={isHeaderPinned}
+          onTogglePin={() => {
+            if (!coachPinned) setLastDockedSide('coach');
+            toggleCoachPin();
+          }}
+        />
+      </div>
 
       <SettingsModal 
         showSettings={showSettings}
@@ -1693,28 +1768,6 @@ export default function App() {
       />
 
       <AboutModal showAboutModal={showAboutModal} setShowAboutModal={setShowAboutModal} />
-
-      <IntelligenceDrawer 
-        isOpen={showIntelligence}
-        onClose={() => setShowIntelligence(false)}
-        aiSettings={settings.aiSettings}
-        updateAiSettings={settings.updateAiSettings}
-        summary={summary}
-        data={data}
-        currentPMC={currentPMC}
-        predictedPMC={predictedPMC}
-        pmcData={pmcData}
-        history={history}
-        sleepHistory={settings.sleepHistory}
-        hrvHistory={settings.hrvHistory}
-        cp={cp || 250}
-        wPrime={manualWPrime || 15000}
-        userWeight={userWeight}
-        weightUnit={weightUnit}
-        pmcIncludedSports={pmcIncludedSports}
-        pendingPrompt={pendingCoachPrompt}
-        onClearPendingPrompt={() => setPendingCoachPrompt(null)}
-      />
 
       <SiriModal 
         isOpen={showSiriModal}

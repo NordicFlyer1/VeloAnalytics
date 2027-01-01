@@ -11,6 +11,7 @@ import { saveAs } from '../../lib/fileSystem';
 import { AISettings, ChatMessage, ActivitySummary, PMCDataPoint, HistoricalActivity, SleepMetric, HRVMetric, PmcIncludedSports, CyclingDataPoint } from '../../types';
 import { streamCoachResponse, buildCoachContext } from '../../services/intelligenceService';
 import { useVoiceCoach } from '../../hooks/useVoiceCoach';
+import { DialogFocusButton, PanelPinButton, useDialogFullscreen, useMediaQuery } from '../ui/PanelFrame';
 
 interface IntelligenceDrawerProps {
   isOpen: boolean;
@@ -32,6 +33,11 @@ interface IntelligenceDrawerProps {
   pmcIncludedSports?: PmcIncludedSports;
   pendingPrompt?: string | null;
   onClearPendingPrompt?: () => void;
+  isDocked?: boolean;
+  canDock?: boolean;
+  isPinned?: boolean;
+  onTogglePin?: () => void;
+  isHeaderPinned?: boolean;
 }
 
 export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
@@ -54,6 +60,11 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
   pmcIncludedSports,
   pendingPrompt,
   onClearPendingPrompt,
+  isDocked = false,
+  canDock = false,
+  isPinned = false,
+  onTogglePin,
+  isHeaderPinned = true,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -62,6 +73,9 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const isSmUp = useMediaQuery('(min-width: 640px)');
+  const { isFullscreen: rawFullscreen, toggleFullscreen } = useDialogFullscreen('velo-coach', isOpen && isSmUp);
+  const isFullscreen = isOpen && rawFullscreen && isSmUp;
 
   const {
     isListening,
@@ -283,159 +297,286 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={handleClose}
-            className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-[110]"
-          />
+          {/* Backdrop (hidden when docked or focused) */}
+          {!isDocked && !isFullscreen && (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={handleClose}
+              className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-[110]"
+            />
+          )}
 
-          {/* Drawer */}
-          <motion.div
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 bottom-0 w-full sm:w-[450px] bg-app-card border-l border-app-border z-[120] flex flex-col shadow-2xl"
+          {/* Drawer / Docked Right Column / Full-Screen Focus */}
+          <motion.aside
+            aria-label="Velo Coach"
+            initial={isDocked ? { opacity: 0 } : { x: '100%' }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={isDocked ? { opacity: 0 } : { x: '100%' }}
+            transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+            className={cn(
+              "flex flex-col min-h-0",
+              isFullscreen
+                ? "fixed inset-0 m-0! w-screen h-screen bg-app-bg border-0 z-[125]"
+                : isDocked
+                  ? cn(
+                      "sticky w-[320px] 2xl:w-[350px] shrink-0 bg-app-card border-l border-app-border z-20",
+                      isHeaderPinned ? "top-16 h-[calc(100vh-4rem)]" : "top-0 h-screen"
+                    )
+                  : "fixed right-0 top-0 bottom-0 w-full sm:w-[520px] lg:w-[600px] bg-app-card border-l border-app-border z-[120] shadow-2xl"
+            )}
           >
             {/* Header */}
-            <div className="p-6 border-b border-app-border bg-app-card/50 backdrop-blur-md flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-orange-500/10 flex items-center justify-center border border-orange-500/20">
-                  <Brain className="w-5 h-5 text-orange-500" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold tracking-tight text-app-text">Velo Coach</h2>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                    <span className="text-[10px] text-app-muted uppercase font-bold tracking-widest">
-                      {aiSettings.provider === 'omlx' ? 'oMLX' : aiSettings.provider === 'apple-fm' ? 'Apple FM' : aiSettings.provider} • {
-                        aiSettings.provider === 'gemini' ? aiSettings.geminiModel : 
-                        aiSettings.provider === 'openai' ? aiSettings.openaiModel :
-                        aiSettings.provider === 'anthropic' ? aiSettings.anthropicModel :
-                        aiSettings.provider === 'groq' ? aiSettings.groqModel :
-                        aiSettings.provider === 'ollama' ? aiSettings.ollamaModel :
-                        aiSettings.provider === 'omlx' ? aiSettings.omlxModel :
-                        aiSettings.provider === 'apple-fm' ? (aiSettings.appleFmModel || 'system') :
-                        aiSettings.lmStudioModel
-                      }
-                    </span>
+            <div className={cn(
+              "shrink-0 border-b border-app-border bg-app-card/50 backdrop-blur-md",
+              isFullscreen ? "px-6 py-4 sm:px-8" : isDocked ? "p-3.5" : "p-5 sm:p-6"
+            )}>
+              <div className={cn(
+                "flex flex-col",
+                isDocked && !isFullscreen ? "gap-2.5" : "gap-3",
+                isFullscreen && "max-w-5xl mx-auto w-full lg:flex-row lg:items-center lg:justify-between lg:gap-4"
+              )}>
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className={cn(
+                      "rounded-2xl bg-orange-500/10 flex items-center justify-center border border-orange-500/20 shrink-0",
+                      isDocked && !isFullscreen ? "w-8 h-8" : "w-10 h-10"
+                    )}>
+                      <Brain className={cn("text-orange-500", isDocked && !isFullscreen ? "w-4 h-4" : "w-5 h-5")} />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className={cn("font-bold tracking-tight text-app-text", isFullscreen ? "text-base" : "text-sm")}>Velo Coach</h2>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" />
+                        <span className="text-[10px] text-app-muted uppercase font-bold tracking-widest truncate">
+                          {aiSettings.provider === 'omlx' ? 'oMLX' : aiSettings.provider === 'apple-fm' ? 'Apple FM' : aiSettings.provider} • {
+                            aiSettings.provider === 'gemini' ? aiSettings.geminiModel : 
+                            aiSettings.provider === 'openai' ? aiSettings.openaiModel :
+                            aiSettings.provider === 'anthropic' ? aiSettings.anthropicModel :
+                            aiSettings.provider === 'groq' ? aiSettings.groqModel :
+                            aiSettings.provider === 'ollama' ? aiSettings.ollamaModel :
+                            aiSettings.provider === 'omlx' ? aiSettings.omlxModel :
+                            aiSettings.provider === 'apple-fm' ? (aiSettings.appleFmModel || 'system') :
+                            aiSettings.lmStudioModel
+                          }
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                {/* Voice Audio Capsule */}
-                {isSpeechSynthesisSupported && (
-                  <div className="hidden sm:flex flex-col items-end">
-                    <span className="text-[9px] text-app-muted font-bold uppercase tracking-widest mb-1.5">Voice Audio</span>
-                    <div className="flex bg-app-bg/50 p-0.5 rounded-full border border-app-border">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          updateAiSettings({ autoSpeakResponses: false });
-                          stopSpeaking();
-                        }}
-                        className={cn(
-                          "px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-tighter transition-all",
-                          !aiSettings.autoSpeakResponses 
-                            ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
-                            : "text-app-muted hover:text-app-text"
-                        )}
-                        title="Mute voice auto-speak (Click speaker on message to listen on demand)"
+                  {!isFullscreen && isDocked && (
+                    <button 
+                      onClick={handleClose}
+                      className="p-1.5 hover:bg-app-bg/50 rounded-full text-app-muted hover:text-app-text transition-colors cursor-pointer shrink-0"
+                      title="Close Velo Coach"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                  {!isFullscreen && !isDocked && (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {canDock && onTogglePin && (
+                        <PanelPinButton
+                          isPinned={isPinned}
+                          onToggle={onTogglePin}
+                          label="Velo Coach"
+                        />
+                      )}
+                      <DialogFocusButton
+                        isFullscreen={isFullscreen}
+                        onToggle={toggleFullscreen}
+                        label="Velo Coach"
+                        className="hidden sm:flex"
+                      />
+                      <button 
+                        onClick={downloadContext}
+                        className="p-1.5 hover:bg-app-bg/50 rounded-full text-app-muted hover:text-orange-500 transition-colors cursor-pointer"
+                        title="Export Internal AI Context (JSON)"
                       >
-                        Off
+                        <Download className="w-4 h-4" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => updateAiSettings({ autoSpeakResponses: true })}
-                        className={cn(
-                          "px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-tighter transition-all flex items-center gap-1",
-                          aiSettings.autoSpeakResponses 
-                            ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
-                            : "text-app-muted hover:text-app-text"
-                        )}
-                        title="Automatically speak coach responses aloud"
+                      <button 
+                        onClick={handleClose}
+                        className="p-1.5 hover:bg-app-bg/50 rounded-full text-app-muted hover:text-app-text transition-colors cursor-pointer"
+                        title="Close Velo Coach"
                       >
-                        <Volume2 className="w-2.5 h-2.5" />
-                        Auto
+                        <X className="w-4 h-4" />
                       </button>
                     </div>
+                  )}
+                </div>
+
+                {!isFullscreen && isDocked && (
+                  <div className="flex items-center justify-end gap-1.5">
+                    {canDock && onTogglePin && (
+                      <PanelPinButton
+                        isPinned={isPinned}
+                        onToggle={onTogglePin}
+                        label="Velo Coach"
+                      />
+                    )}
+                    <DialogFocusButton
+                      isFullscreen={isFullscreen}
+                      onToggle={toggleFullscreen}
+                      label="Velo Coach"
+                      className="hidden sm:flex"
+                    />
+                    <button 
+                      onClick={downloadContext}
+                      className="p-1.5 hover:bg-app-bg/50 rounded-full text-app-muted hover:text-orange-500 transition-colors cursor-pointer"
+                      title="Export Internal AI Context (JSON)"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
                   </div>
                 )}
 
-                {/* Context Window Capsule */}
-                <div className="hidden sm:flex flex-col items-end">
-                  <span className="text-[9px] text-app-muted font-bold uppercase tracking-widest mb-1.5">Context Window</span>
-                  <div className="flex bg-app-bg/50 p-0.5 rounded-full border border-app-border">
-                    {[7, 14, 21, 28].map((days) => (
-                      <button
-                        key={days}
-                        type="button"
-                        onClick={() => updateAiSettings({ wellnessContextDays: days })}
-                        className={cn(
-                          "px-2 py-1 rounded-full text-[9px] font-bold uppercase tracking-tighter transition-all",
-                          aiSettings.wellnessContextDays === days 
-                            ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
-                            : "text-app-muted hover:text-app-text"
-                        )}
-                      >
-                        {days}d
-                      </button>
-                    ))}
+                <div className={cn(
+                  "flex items-center justify-between gap-3 flex-wrap",
+                  isFullscreen ? "lg:justify-end shrink-0" : "hidden sm:flex pt-2 border-t border-app-border/60"
+                )}>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    {/* Voice Audio Capsule */}
+                    {isSpeechSynthesisSupported && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-app-muted font-bold uppercase tracking-widest">Voice</span>
+                        <div className="flex bg-app-bg/50 p-0.5 rounded-full border border-app-border">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateAiSettings({ autoSpeakResponses: false });
+                              stopSpeaking();
+                            }}
+                            className={cn(
+                              "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all",
+                              !aiSettings.autoSpeakResponses 
+                                ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
+                                : "text-app-muted hover:text-app-text"
+                            )}
+                            title="Mute voice auto-speak (Click speaker on message to listen on demand)"
+                          >
+                            Off
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateAiSettings({ autoSpeakResponses: true })}
+                            className={cn(
+                              "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1",
+                              aiSettings.autoSpeakResponses 
+                                ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
+                                : "text-app-muted hover:text-app-text"
+                            )}
+                            title="Automatically speak coach responses aloud"
+                          >
+                            <Volume2 className="w-3 h-3" />
+                            Auto
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Context Window Capsule */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-app-muted font-bold uppercase tracking-widest">Context</span>
+                      <div className="flex bg-app-bg/50 p-0.5 rounded-full border border-app-border">
+                        {[7, 14, 21, 28].map((days) => (
+                          <button
+                            key={days}
+                            type="button"
+                            onClick={() => updateAiSettings({ wellnessContextDays: days })}
+                            className={cn(
+                              "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all",
+                              aiSettings.wellnessContextDays === days 
+                                ? "bg-orange-500 text-black shadow-lg shadow-orange-500/20" 
+                                : "text-app-muted hover:text-app-text"
+                            )}
+                          >
+                            {days}D
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
+
+                  {isFullscreen && (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <DialogFocusButton
+                        isFullscreen={isFullscreen}
+                        onToggle={toggleFullscreen}
+                        label="Velo Coach"
+                        className="hidden sm:flex"
+                      />
+                      <button 
+                        onClick={downloadContext}
+                        className="p-2 hover:bg-app-bg/50 rounded-full text-app-muted hover:text-orange-500 transition-colors"
+                        title="Export Internal AI Context (JSON)"
+                      >
+                        <Download className="w-5 h-5" />
+                      </button>
+                      <button 
+                        onClick={handleClose}
+                        className="p-2 hover:bg-app-bg/50 rounded-full text-app-muted transition-colors"
+                        title="Close Velo Coach"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <button 
-                  onClick={downloadContext}
-                  className="p-2 hover:bg-app-bg/50 rounded-full text-app-muted hover:text-orange-500 transition-colors"
-                  title="Export Internal AI Context (JSON)"
-                >
-                  <Download className="w-5 h-5" />
-                </button>
-                <button 
-                  onClick={handleClose}
-                  className="p-2 hover:bg-app-bg/50 rounded-full text-app-muted transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
               </div>
             </div>
 
             {/* Chat Area */}
             <div 
               ref={scrollRef}
-              className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar bg-app-bg/10"
+              className={cn(
+                "flex-1 overflow-y-auto custom-scrollbar bg-app-bg/10",
+                isFullscreen ? "p-6 sm:p-8" : "p-5 sm:p-6"
+              )}
             >
+              <div className={cn(
+                "space-y-6",
+                isFullscreen && "max-w-4xl mx-auto w-full",
+                messages.length === 0 && "h-full"
+              )}>
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center space-y-6 opacity-0 animate-in fade-in duration-700 delay-300 fill-mode-forwards">
                   <div className="w-16 h-16 rounded-3xl bg-orange-500/5 flex items-center justify-center border border-orange-500/10">
                     <Sparkle className="w-8 h-8 text-orange-500/40" />
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-lg font-bold text-app-text">Ready to analyze</h3>
-                    <p className="text-xs text-app-muted max-w-[240px] leading-relaxed">
+                    <h3 className={cn("font-bold text-app-text", isFullscreen ? "text-2xl" : "text-lg")}>Ready to analyze</h3>
+                    <p className={cn(
+                      "text-app-muted leading-relaxed",
+                      isFullscreen ? "text-sm max-w-md" : "text-xs max-w-[300px]"
+                    )}>
                       Your multisport, strength, and recovery telemetry is parsed and formatted. Ask me anything about your sessions, training phase, or load balance.
                     </p>
                   </div>
                   
-                  <div className="grid grid-cols-1 gap-2 w-full max-w-[280px]">
+                  <div className={cn(
+                    "grid gap-2.5 w-full",
+                    isFullscreen ? "grid-cols-1 sm:grid-cols-2 max-w-2xl" : "grid-cols-1 max-w-[340px]"
+                  )}>
                     {quickActions.map(action => (
                       <button
                         key={action.label}
                         onClick={() => handleSend(action.prompt)}
                         className="flex items-center gap-3 p-3.5 rounded-2xl bg-app-card border border-app-border hover:border-orange-500/30 transition-all text-left group"
                       >
-                        <action.icon className="w-4 h-4 text-orange-500" />
+                        <action.icon className="w-4 h-4 text-orange-500 shrink-0" />
                         <span className="text-[10px] font-bold uppercase tracking-widest text-app-text">{action.label}</span>
-                        <ArrowRight className="w-3 h-3 ml-auto text-app-muted group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight className="w-3 h-3 ml-auto text-app-muted group-hover:translate-x-1 transition-transform shrink-0" />
                       </button>
                     ))}
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-app-card/60 border border-app-border/70 max-w-[280px] text-left flex items-start gap-2.5">
+                  <div className={cn(
+                    "p-3.5 rounded-2xl bg-app-card/60 border border-app-border/70 text-left flex items-start gap-2.5",
+                    isFullscreen ? "max-w-lg" : "max-w-[340px]"
+                  )}>
                     <Command className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                    <p className="text-[10px] text-app-muted leading-relaxed">
+                    <p className={cn("text-app-muted leading-relaxed", isFullscreen ? "text-xs" : "text-[10px]")}>
                       <strong className="text-app-text">macOS Tip:</strong> Ask Siri or press <kbd className="px-1 py-0.2 rounded bg-app-bg border border-app-border text-[9px]">⌘ Space</kbd> and type <span className="text-orange-500 font-semibold">"Ask Velo Coach"</span> to open this assistant from anywhere on your Mac.
                     </p>
                   </div>
@@ -459,12 +600,14 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
                     <div 
                       key={m.id}
                       className={cn(
-                        "flex flex-col max-w-[90%] animate-in fade-in slide-in-from-bottom-2 duration-300",
+                        "flex flex-col animate-in fade-in slide-in-from-bottom-2 duration-300",
+                        isFullscreen ? "max-w-[85%]" : "max-w-[90%]",
                         m.role === 'user' ? "ml-auto items-end" : "mr-auto items-start"
                       )}
                     >
                       <div className={cn(
-                        "p-4 rounded-2xl text-sm leading-relaxed prose prose-invert prose-orange max-w-none prose-sm group relative",
+                        "rounded-2xl leading-relaxed prose prose-invert prose-orange max-w-none group relative",
+                        isFullscreen ? "p-5 text-sm sm:text-base prose-base" : "p-4 text-sm prose-sm",
                         m.role === 'user' 
                           ? "bg-orange-500 text-black font-bold shadow-lg shadow-orange-500/10 rounded-tr-none" 
                           : "bg-app-card border border-app-border text-app-text rounded-tl-none"
@@ -536,10 +679,15 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
                   </div>
                 </div>
               )}
+              </div>
             </div>
 
             {/* Input Area */}
-            <div className="p-6 border-t border-app-border bg-app-card/50 backdrop-blur-md space-y-2">
+            <div className={cn(
+              "border-t border-app-border bg-app-card/50 backdrop-blur-md",
+              isFullscreen ? "px-6 py-5 sm:px-8" : "p-5 sm:p-6"
+            )}>
+              <div className={cn("space-y-2", isFullscreen && "max-w-4xl mx-auto w-full")}>
               {/* Active Listening Indicator */}
               {isListening && (
                 <motion.div 
@@ -602,7 +750,10 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                   placeholder={isListening ? "Listening to your voice..." : "Ask your coach (or click mic to speak)..."}
-                  className="bg-transparent flex-1 px-2 py-2 text-sm focus:outline-none placeholder:text-app-muted"
+                  className={cn(
+                    "bg-transparent flex-1 px-2 focus:outline-none placeholder:text-app-muted",
+                    isFullscreen ? "py-2.5 text-base" : "py-2 text-sm"
+                  )}
                 />
                 {isTyping ? (
                   <button
@@ -640,8 +791,9 @@ export const IntelligenceDrawer: React.FC<IntelligenceDrawerProps> = ({
                   </span>
                 </div>
               </div>
+              </div>
             </div>
-          </motion.div>
+          </motion.aside>
         </>
       )}
     </AnimatePresence>

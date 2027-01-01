@@ -1,6 +1,6 @@
 # Performance Insights & Methodology
 
-*VeloAnalytics v2.5.0 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
+*VeloAnalytics v2.6.0 is built on the principle of **algorithmic transparency**. We utilize peer-reviewed, open-science models across cycling, cross-country skiing, running, swimming, and strength training so you can inspect and verify the math that defines your fitness.*
 
 > **Reference Notice:** This in-app guide summarizes core concepts and calculation logic for practical athletic review. For complete mathematical proofs, algorithm specifications, and extended developer documentation, refer to `docs/METHODOLOGY.md` in the project repository.
 
@@ -12,7 +12,9 @@
 
 - **Concept**: The highest power output an athlete can sustain in a quasi-steady state without progressive continuous fatigue (typically 45–60 minutes).
 - **Formula**: `Work (Joules) = (CP × t) + W'`
-- **Calculation**: Solved via linear regression across your best efforts (1m, 3m, 5m, 10m, and 20m) using the Monod & Scherrer 2-Parameter Linear Model, where CP is the slope of the Work-vs-Time line and W' is the y-intercept.
+- **Calculation**: Solved via linear regression across your best efforts (`1M`, `3M`, `5M`, `10M`, and `20M`) using the Monod & Scherrer 2-Parameter Linear Model, where `CP` is the slope of the Work-vs-Time line and `W'` is the y-intercept.
+- **Auto-Discover (`Settings → General`)**: Evaluates your trailing `90D` cycling `powerCurve` peaks first (falling back to `All-Time` if fewer than 2 recent rides yield a valid fit) alongside your active ride, enforcing `n ≥ 3`, `CP > 50 W`, and `W' ≥ 1,000 J`, and displaying curve-fit `R²` (`0.00–1.00`).
+- **Units (`J` vs. `KJ`)**: `W'` and `W' Balance` are stored internally in Joules (`J`, where `1 KJ = 1,000 J`). **Manual W' Override** accepts `J` with a live `(XX.X KJ)` helper readout beneath the input.
 
 ### xPower (IsoPower)
 

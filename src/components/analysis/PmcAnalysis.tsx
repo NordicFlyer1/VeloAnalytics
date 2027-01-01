@@ -94,9 +94,9 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
+            className={isFullscreen ? 'overflow-visible flex flex-col flex-1 min-h-0' : 'overflow-hidden'}
           >
-            <div className="space-y-6">
+            <div className={cn(isFullscreen ? 'flex flex-col flex-1 min-h-0 space-y-4' : 'space-y-6')}>
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 export-ignore">
                 {/* Range Selector - Aligned under Title (Top Left) */}
                 <div className="flex items-center gap-1 bg-app-bg/50 p-1 rounded-full border border-app-border w-full md:w-auto overflow-x-auto sm:overflow-x-visible">
@@ -165,7 +165,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
               <div
                 className={
                   isFullscreen
-                    ? 'h-[calc(100vh-450px)] min-h-[280px] w-full min-w-0'
+                    ? 'flex-1 min-h-[280px] h-[calc(100vh-440px)] w-full min-w-0'
                     : 'h-[310px] w-full min-w-0'
                 }
               >
@@ -339,7 +339,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
               <div
                 className={
                   isFullscreen
-                    ? 'h-[155px] w-full min-w-0'
+                    ? 'h-[clamp(145px,20vh,220px)] shrink-0 w-full min-w-0'
                     : 'h-[135px] w-full min-w-0'
                 }
               >
@@ -428,7 +428,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
               </div>
 
               {/* Summary Metrics - 5 Columns: Impulse & Banister States */}
-              <div className={cn("grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 border-t border-app-border/50", isFullscreen ? "pt-4" : "pt-6")}>
+              <div className={cn("grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 border-t border-app-border/50 shrink-0", isFullscreen ? "pt-5 pb-1" : "pt-6")}>
                 <div 
                   className={cn(
                     "text-center cursor-pointer transition-all duration-300",
@@ -437,7 +437,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('bikeScore')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.trainingStress.hex }}>{Math.round(currentPMC?.bikeScore || 0)}</div>
+                  <div className={cn(isFullscreen ? "text-3xl sm:text-4xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.trainingStress.hex }}>{Math.round(currentPMC?.bikeScore || 0)}</div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">BIKESCORE</div>
                 </div>
 
@@ -449,7 +449,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('relativeIntensity')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.relativeIntensity.hex }}>
+                  <div className={cn(isFullscreen ? "text-3xl sm:text-4xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.relativeIntensity.hex }}>
                     {currentPMC?.relativeIntensity !== undefined && currentPMC.relativeIntensity > 0 
                       ? currentPMC.relativeIntensity.toFixed(2) 
                       : '--'}
@@ -465,7 +465,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('lts')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.fitnessLts.hex }}>{Math.round(currentPMC?.lts || 0)}</div>
+                  <div className={cn(isFullscreen ? "text-3xl sm:text-4xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.fitnessLts.hex }}>{Math.round(currentPMC?.lts || 0)}</div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">FITNESS (LTS)</div>
                 </div>
 
@@ -477,7 +477,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('sts')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.fatigueSts.hex }}>{Math.round(currentPMC?.sts || 0)}</div>
+                  <div className={cn(isFullscreen ? "text-3xl sm:text-4xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.fatigueSts.hex }}>{Math.round(currentPMC?.sts || 0)}</div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">FATIGUE (STS)</div>
                 </div>
 
@@ -489,7 +489,7 @@ export const PmcAnalysis: React.FC<PmcAnalysisProps> = ({
                   onMouseEnter={() => setPmcFocus('sb')}
                   onMouseLeave={() => setPmcFocus(null)}
                 >
-                  <div className={cn(isFullscreen ? "text-3xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.formSb.hex }}>
+                  <div className={cn(isFullscreen ? "text-3xl sm:text-4xl" : "text-2xl", "font-light tracking-tighter")} style={{ color: METRIC_COLORS.formSb.hex }}>
                     {currentPMC?.sb > 0 ? `+${Math.round(currentPMC.sb)}` : Math.round(currentPMC?.sb || 0)}
                   </div>
                   <div className="text-[10px] text-app-muted uppercase tracking-widest font-bold">FORM (SB)</div>

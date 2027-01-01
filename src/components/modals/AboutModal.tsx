@@ -7,6 +7,7 @@ import licenseContent from '../../../LICENSE?raw';
 import { FAQSection } from './FAQSection';
 import { ScrollableCapsules } from '../ui/ScrollableCapsules';
 import { ScrollableBody } from '../ui/ScrollableBody';
+import { DialogFocusButton, useDialogFullscreen } from '../ui/PanelFrame';
 import { cn } from '../../lib/utils';
 import { METRIC_COLORS } from '../../constants/metricColors';
 
@@ -20,6 +21,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
   setShowAboutModal
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'methodology' | 'faq' | 'license'>('overview');
+  const { isFullscreen, toggleFullscreen } = useDialogFullscreen('help', showAboutModal);
 
   return (
     <AnimatePresence>
@@ -28,7 +30,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center px-4 sm:px-6"
+          className={cn(
+            "fixed inset-0 z-[100] flex items-center justify-center",
+            isFullscreen ? "p-0" : "px-4 sm:px-6"
+          )}
         >
           <div 
             className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
@@ -38,21 +43,35 @@ export const AboutModal: React.FC<AboutModalProps> = ({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative bg-app-card border border-app-border rounded-3xl w-full max-w-3xl max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
+            className={cn(
+              "relative overflow-hidden flex flex-col",
+              isFullscreen
+                ? "fixed inset-0 m-0! w-screen h-screen max-w-none max-h-none rounded-none border-0 bg-app-bg z-[105]"
+                : "bg-app-card border border-app-border rounded-3xl w-full max-w-5xl max-h-[92vh] sm:max-h-[88vh] shadow-2xl"
+            )}
           >
-            <div className="p-5 sm:p-8 border-b border-app-border flex flex-col gap-4 sm:gap-6 bg-app-card/50 backdrop-blur-md">
-              <div className="flex items-center justify-between">
+            <div className="p-5 sm:p-7 border-b border-app-border bg-app-card/50 backdrop-blur-md">
+              <div className={cn("flex flex-col gap-4 sm:gap-5", isFullscreen && "max-w-5xl mx-auto w-full")}>
+              <div className="flex items-center justify-between gap-4">
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2 sm:gap-3">
                   <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-orange-500" />
                   <span>Help</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v2.5.0</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-medium">v2.6.0</span>
                 </h2>
-                <button 
-                  onClick={() => setShowAboutModal(false)}
-                  className="text-app-muted hover:text-app-text transition-colors text-[10px] font-bold uppercase tracking-widest px-2 py-1"
-                >
-                  Close
-                </button>
+                <div className="flex items-center gap-2">
+                  <DialogFocusButton
+                    isFullscreen={isFullscreen}
+                    onToggle={toggleFullscreen}
+                    label="Help"
+                    className="hidden sm:flex"
+                  />
+                  <button 
+                    onClick={() => setShowAboutModal(false)}
+                    className="text-app-muted hover:text-app-text transition-colors text-[10px] font-bold uppercase tracking-widest px-2 py-1"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
 
               {/* Capsule Tab Switcher */}
@@ -102,9 +121,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                   Legal
                 </button>
               </ScrollableCapsules>
+              </div>
             </div>
 
-            <ScrollableBody scrollKey={activeTab} className="p-5 sm:p-8">
+            <ScrollableBody scrollKey={activeTab} className={cn("p-5 sm:p-8", isFullscreen && "sm:p-10")}>
+              <div className={cn(isFullscreen && "max-w-5xl mx-auto w-full")}>
               <AnimatePresence mode="wait">
                 {activeTab === 'overview' ? (
                   <motion.div
@@ -125,14 +146,14 @@ export const AboutModal: React.FC<AboutModalProps> = ({
 
                     <section className="space-y-4 sm:space-y-6">
                       <h3 className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-orange-500 text-center sm:text-left">Key Performance Indicators</h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                      <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6", isFullscreen && "lg:grid-cols-3")}>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
                           <h4 className="text-xs font-bold mb-1.5 flex items-center gap-2">
                             <Zap className="w-3 h-3" style={{ color: METRIC_COLORS.power.hex }} />
                             Critical Power (CP)
                           </h4>
                           <p className="text-[10px] sm:text-[11px] text-app-muted leading-relaxed">
-                            The highest power output maintainable without fatigue. Estimated using the Monod & Scherrer model.
+                            The highest power output maintainable without fatigue. Estimated using the Monod &amp; Scherrer model with one-click Auto-Discover (90D / All-Time &amp; R²) in Settings.
                           </p>
                         </div>
                         <div className="bg-app-bg/50 p-4 sm:p-5 rounded-2xl border border-app-border/50">
@@ -249,7 +270,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                         <div className="space-y-1 sm:space-y-2">
                           <h4 className="text-xs sm:text-sm font-bold text-app-text">Contextual Help &amp; Searchable Docs</h4>
                           <p className="text-[10px] sm:text-xs text-app-muted leading-relaxed">
-                            Look for the small <span className="text-orange-500 font-bold italic">i</span> icons next to section headers for instant metric explainers, switch to the <span className="text-app-text font-semibold">Method</span> tab for full physiological formulas, or use the <span className="text-app-text font-semibold">FAQ</span> tab for multi-word topic search across plain-English and technical deep dives.
+                            Use the centered icon toolbar (hover any icon for tooltips, or pin/auto-hide it on desktop), dock <span className="text-app-text font-semibold">History</span> or <span className="text-app-text font-semibold">Velo Coach</span> beside your charts, and click <span className="text-app-text font-semibold">Focus</span> on any panel, map, or dialog to expand full screen. Look for <span className="text-orange-500 font-bold italic">i</span> icons for quick explainers, or search <span className="text-app-text font-semibold">FAQ</span> above.
                           </p>
                         </div>
                       </div>
@@ -269,7 +290,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                     exit={{ opacity: 0, x: -10 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <div className="markdown-body">
+                    <div className={cn("markdown-body", isFullscreen && "text-sm sm:text-base leading-relaxed")}>
                       <ReactMarkdown>{methodologyContent}</ReactMarkdown>
                     </div>
                   </motion.div>
@@ -280,6 +301,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -10 }}
                     transition={{ duration: 0.2 }}
+                    className={cn(isFullscreen && "[&_p]:sm:text-sm [&_p]:leading-relaxed")}
                   >
                     <FAQSection />
                   </motion.div>
@@ -291,12 +313,13 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                     exit={{ opacity: 0, x: -10 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <div className="markdown-body">
+                    <div className={cn("markdown-body", isFullscreen && "text-sm sm:text-base leading-relaxed")}>
                       <ReactMarkdown>{licenseContent}</ReactMarkdown>
                     </div>
                   </motion.div>
                 )}
               </AnimatePresence>
+              </div>
             </ScrollableBody>
           </motion.div>
         </motion.div>

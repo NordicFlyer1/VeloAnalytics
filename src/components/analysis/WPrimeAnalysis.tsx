@@ -106,9 +106,9 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className={isFullscreen ? 'overflow-visible flex-1' : undefined}
+            className={isFullscreen ? 'overflow-visible flex flex-col flex-1 min-h-0' : undefined}
           >
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <div className={cn("animate-in fade-in slide-in-from-bottom-4 duration-700", isFullscreen ? "flex flex-col flex-1 min-h-0 space-y-5" : "space-y-6")}>
               <div ref={chartAreaRef} className="flex flex-col border border-app-border/50 rounded-2xl overflow-hidden bg-app-bg/20">
                 {/* Power Lane */}
                 <MetricLane 
@@ -200,7 +200,7 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
               </div>
 
               {/* CP & W' Analysis */}
-              <div className="bg-app-card border border-app-border rounded-3xl p-6">
+              <div className={cn("bg-app-card border border-app-border rounded-3xl shrink-0", isFullscreen ? "p-6 sm:p-7" : "p-6")}>
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-[10px] font-bold tracking-widest text-app-muted uppercase">
                     {cpMode === 'manual' ? 'Manual Performance Model' : 'Estimated Performance Model'}
@@ -214,7 +214,7 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
                       {cpMode === 'estimated' ? 'Estimated CP' : 'Active CP'}
                     </span>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-light tracking-tighter text-app-text">
+                      <span className={cn("font-light tracking-tighter text-app-text", isFullscreen ? "text-4xl sm:text-5xl" : "text-3xl")}>
                         {Math.round(cpMode === 'estimated' ? (cpWPrime?.cp || 0) : (manualCP ?? cpWPrime?.cp ?? 0))}
                       </span>
                       <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">W</span>
@@ -225,7 +225,7 @@ export const WPrimeAnalysis: React.FC<WPrimeAnalysisProps> = ({
                       {cpMode === 'estimated' ? "Estimated W'" : "Active W'"}
                     </span>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-light tracking-tighter text-app-text">
+                      <span className={cn("font-light tracking-tighter text-app-text", isFullscreen ? "text-4xl sm:text-5xl" : "text-3xl")}>
                         {Math.round((cpMode === 'estimated' ? (cpWPrime?.wPrime || 0) : (manualWPrime ?? cpWPrime?.wPrime ?? 0)) / 1000)}
                       </span>
                       <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">KJ</span>

@@ -127,7 +127,7 @@ export const CombinedMetricChart: React.FC<CombinedMetricChartProps> = ({
     : null;
 
   return (
-    <div className="flex flex-col">
+    <div className={isFullscreen ? 'flex flex-col flex-1 min-h-0' : 'flex flex-col'}>
       {/* Live Readout / Legend Header Strip */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 pb-2 border-b border-app-border/30 bg-app-bg/10 pointer-events-none">
         {activeMetrics.map((metric, idx) => {
@@ -179,7 +179,7 @@ export const CombinedMetricChart: React.FC<CombinedMetricChartProps> = ({
       <div
         className={
           isFullscreen
-            ? 'w-full min-w-0 h-[calc(100vh-280px)] min-h-[420px]'
+            ? 'flex-1 w-full min-w-0 h-[calc(100vh-280px)] min-h-[420px]'
             : 'w-full min-w-0 h-[320px] sm:h-[380px] md:h-[420px]'
         }
       >

@@ -63,7 +63,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({
   });
 
   return (
-    <div className={isFullscreen ? 'h-[calc(100vh-340px)] w-full min-h-[300px] mt-4' : 'h-[300px] w-full min-h-[300px] mt-4'}>
+    <div className={isFullscreen ? 'flex-1 h-[calc(100vh-330px)] w-full min-h-[320px] mt-2' : 'h-[300px] w-full min-h-[300px] mt-4'}>
       <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={300}>
         <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
           <defs>

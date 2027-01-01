@@ -1,14 +1,93 @@
-import React from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { Zap, Activity, User, Eye, Globe, FlaskConical } from 'lucide-react';
+import { Zap, Activity, User, Eye, Globe, FlaskConical, Sparkles, Check } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import {
   AISettings,
+  HistoricalActivity,
   PmcIncludedSports,
   MultisportThresholds,
   SportCategory,
 } from '../../../types';
 import { ALL_SPORTS_ORDER, SPORT_CONFIG } from '../../../services/sportUtils';
+
+interface DiscoveredCpWPrime {
+  cp: number;
+  wPrime: number; // Joules
+  sourceLabel: string;
+  effortCount: number;
+  rSquared: number | null;
+}
+
+function estimateFromHistoryCurves(history: HistoricalActivity[]): DiscoveredCpWPrime | null {
+  const cutoffMs = Date.now() - 90 * 86400000;
+  const withCurves = history.filter((act) => {
+    const sport = act.sportCategory || 'cycling';
+    return sport === 'cycling' && Array.isArray(act.powerCurve) && act.powerCurve.length > 0;
+  });
+  if (withCurves.length === 0) return null;
+
+  const recent90 = withCurves.filter((act) => {
+    const t = act.startTime
+      ? new Date(act.startTime).getTime()
+      : new Date(`${act.date}T12:00:00`).getTime();
+    return !Number.isNaN(t) && t >= cutoffMs;
+  });
+
+  const runRegression = (rides: HistoricalActivity[], windowLabel: string): DiscoveredCpWPrime | null => {
+    const durations = [60, 180, 300, 600, 1200];
+    const bestEfforts: { t: number; w: number }[] = [];
+
+    for (const t of durations) {
+      let maxPower = 0;
+      for (const ride of rides) {
+        const pt = ride.powerCurve?.find((p) => p.duration === t);
+        if (pt && Number.isFinite(pt.power) && pt.power > maxPower) {
+          maxPower = pt.power;
+        }
+      }
+      if (maxPower > 0) {
+        bestEfforts.push({ t, w: maxPower * t });
+      }
+    }
+
+    if (bestEfforts.length < 3) return null;
+
+    const n = bestEfforts.length;
+    const sumX = bestEfforts.reduce((acc, v) => acc + v.t, 0);
+    const sumY = bestEfforts.reduce((acc, v) => acc + v.w, 0);
+    const sumXY = bestEfforts.reduce((acc, v) => acc + v.t * v.w, 0);
+    const sumX2 = bestEfforts.reduce((acc, v) => acc + v.t * v.t, 0);
+    const denom = n * sumX2 - sumX * sumX;
+    if (denom === 0) return null;
+
+    const cp = (n * sumXY - sumX * sumY) / denom;
+    const wPrime = (sumY - cp * sumX) / n;
+    if (!Number.isFinite(cp) || !Number.isFinite(wPrime) || cp <= 50 || wPrime < 1000) {
+      return null;
+    }
+
+    // Coefficient of determination (R²) to indicate curve fit quality
+    const meanY = sumY / n;
+    const ssTot = bestEfforts.reduce((acc, v) => acc + Math.pow(v.w - meanY, 2), 0);
+    const ssRes = bestEfforts.reduce((acc, v) => acc + Math.pow(v.w - (cp * v.t + wPrime), 2), 0);
+    const rSquared = ssTot > 0 ? Math.max(0, Math.min(1, 1 - ssRes / ssTot)) : null;
+
+    return {
+      cp: Math.round(cp),
+      wPrime: Math.round(wPrime),
+      sourceLabel: `${windowLabel} · ${rides.length} ride${rides.length === 1 ? '' : 's'}`,
+      effortCount: n,
+      rSquared,
+    };
+  };
+
+  if (recent90.length >= 2) {
+    const recentFit = runRegression(recent90, '90D Best Efforts');
+    if (recentFit) return recentFit;
+  }
+  return runRegression(withCurves, 'All-Time Best Efforts');
+}
 
 interface GeneralTabProps {
   cp: number;
@@ -28,6 +107,7 @@ interface GeneralTabProps {
   enableVirtualPower: boolean;
   setEnableVirtualPower: (e: boolean) => void;
   cpWPrime: any;
+  history?: HistoricalActivity[];
   smoothingWindow: number;
   setSmoothingWindow: (n: number) => void;
   aiSettings: AISettings;
@@ -56,6 +136,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
   enableVirtualPower,
   setEnableVirtualPower,
   cpWPrime,
+  history = [],
   smoothingWindow,
   setSmoothingWindow,
   aiSettings,
@@ -65,6 +146,41 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
   multisportThresholds,
   setMultisportThresholds,
 }) => {
+  const [appliedLabel, setAppliedLabel] = useState<string | null>(null);
+  const appliedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (appliedTimerRef.current !== null) window.clearTimeout(appliedTimerRef.current);
+  }, []);
+
+  const historyDiscovery = useMemo(() => estimateFromHistoryCurves(history), [history]);
+  const rideDiscovery = useMemo<DiscoveredCpWPrime | null>(() => {
+    if (!cpWPrime || !Number.isFinite(cpWPrime.cp) || cpWPrime.cp <= 50) return null;
+    const wp = Number.isFinite(cpWPrime.wPrime) && cpWPrime.wPrime > 0 ? Math.round(cpWPrime.wPrime) : 0;
+    return {
+      cp: Math.round(cpWPrime.cp),
+      wPrime: wp,
+      sourceLabel: 'Current Activity',
+      effortCount: 0,
+      rSquared: null,
+    };
+  }, [cpWPrime]);
+
+  const applyDiscovered = (estimate: DiscoveredCpWPrime) => {
+    setCP(estimate.cp);
+    setManualCP(estimate.cp);
+    if (estimate.wPrime > 0) {
+      setManualWPrime(estimate.wPrime);
+    }
+    setAppliedLabel(
+      estimate.wPrime > 0
+        ? `Applied ${estimate.cp} W / ${(estimate.wPrime / 1000).toFixed(1)} KJ`
+        : `Applied ${estimate.cp} W`
+    );
+    if (appliedTimerRef.current !== null) window.clearTimeout(appliedTimerRef.current);
+    appliedTimerRef.current = window.setTimeout(() => setAppliedLabel(null), 2800);
+  };
+
   return (
     <motion.div
       key="general"
@@ -145,8 +261,94 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
               onChange={(e) => setManualWPrime(e.target.value ? parseInt(e.target.value) : null)}
               className="bg-transparent w-full text-sm font-bold focus:outline-none"
             />
-            <span className="text-[10px] text-app-muted uppercase tracking-widest font-bold">KJ</span>
+            <span className="text-[10px] text-app-muted uppercase tracking-widest font-bold">J</span>
           </div>
+          {(manualWPrime ?? cpWPrime?.wPrime) ? (
+            <p className="text-[10px] text-app-muted ml-2 font-medium tabular-nums">
+              {((manualWPrime ?? cpWPrime?.wPrime ?? 0) / 1000).toFixed(1)} KJ anaerobic reserve (stored in Joules)
+            </p>
+          ) : null}
+        </div>
+
+        {/* Auto-Discover CP & W' */}
+        <div className="sm:col-span-2 bg-app-bg/30 border border-app-border rounded-3xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-orange-500/10 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 text-orange-500" />
+              </div>
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-app-text">Auto-Discover CP &amp; W'</h3>
+                <p className="text-[10px] text-app-muted mt-0.5">
+                  Derived from peak power-duration bests (1–20 MIN) — review and click Apply to update your saved values.
+                </p>
+              </div>
+            </div>
+            {appliedLabel && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[10px] font-bold uppercase tracking-widest">
+                <Check className="w-3 h-3" />
+                {appliedLabel}
+              </span>
+            )}
+          </div>
+
+          {historyDiscovery || rideDiscovery ? (
+            <div className={cn("grid gap-3", historyDiscovery && rideDiscovery ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1")}>
+              {[historyDiscovery, rideDiscovery]
+                .filter((item): item is DiscoveredCpWPrime => Boolean(item))
+                .map((estimate) => {
+                  const isCurrent =
+                    cp === estimate.cp &&
+                    (estimate.wPrime <= 0 || manualWPrime === estimate.wPrime);
+                  return (
+                    <div
+                      key={estimate.sourceLabel}
+                      className="flex items-center justify-between gap-3 bg-app-card/60 border border-app-border rounded-2xl px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
+                            {estimate.sourceLabel}
+                          </span>
+                          {estimate.rSquared !== null && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-orange-500/80 tabular-nums">
+                              R² {estimate.rSquared.toFixed(2)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-baseline gap-3 mt-1 tabular-nums">
+                          <span className="text-lg font-bold text-orange-500">
+                            {estimate.cp} <span className="text-[10px] uppercase tracking-widest text-app-muted">W</span>
+                          </span>
+                          {estimate.wPrime > 0 && (
+                            <span className="text-lg font-bold text-purple-400">
+                              {(estimate.wPrime / 1000).toFixed(1)} <span className="text-[10px] uppercase tracking-widest text-app-muted">KJ</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => applyDiscovered(estimate)}
+                        disabled={isCurrent}
+                        className={cn(
+                          "px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all shrink-0",
+                          isCurrent
+                            ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 cursor-default"
+                            : "bg-orange-500 hover:bg-orange-400 text-black shadow-lg shadow-orange-500/20 cursor-pointer"
+                        )}
+                      >
+                        {isCurrent ? 'Applied' : 'Apply'}
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+          ) : (
+            <p className="text-[10px] text-app-muted uppercase tracking-widest font-bold bg-app-card/40 border border-dashed border-app-border rounded-2xl px-4 py-3">
+              Upload at least one cycling activity with power data (including hard 1–20 MIN efforts) to discover CP &amp; W'.
+            </p>
+          )}
         </div>
 
         <div className="space-y-2 sm:col-span-2">

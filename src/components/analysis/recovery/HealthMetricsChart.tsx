@@ -30,7 +30,7 @@ export const HealthMetricsChart: React.FC<HealthMetricsChartProps> = ({ data, is
   });
 
   return (
-    <div className={isFullscreen ? 'h-[calc(100vh-330px)] w-full min-h-[280px] mt-4' : 'h-[250px] w-full min-h-[250px] mt-4'}>
+    <div className={isFullscreen ? 'flex-1 h-[calc(100vh-320px)] w-full min-h-[300px] mt-2' : 'h-[250px] w-full min-h-[250px] mt-4'}>
       <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={250}>
         <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 0 }}>
           <CartesianGrid 

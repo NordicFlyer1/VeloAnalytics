@@ -491,11 +491,11 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
+            className={isFullscreen ? 'overflow-visible flex flex-col flex-1 min-h-0' : 'overflow-hidden'}
           >
-            <div className={cn('space-y-6', isFullscreen && 'max-w-6xl mx-auto w-full')}>
+            <div className={cn(isFullscreen ? 'space-y-6 sm:space-y-7 max-w-6xl mx-auto w-full my-auto py-2 sm:py-4' : 'space-y-6')}>
               {/* Top Status Banner */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-app-bg/60 border border-app-border">
+              <div className={cn('flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl bg-app-bg/60 border border-app-border', isFullscreen ? 'p-5 sm:p-6' : 'p-4 sm:p-5')}>
                 <div className="flex items-start sm:items-center gap-3.5">
                   <div
                     className={cn(
@@ -532,7 +532,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                         </span>
                       ))}
                     </div>
-                    <p className="text-sm font-medium text-app-text">
+                    <p className={cn('font-medium text-app-text', isFullscreen ? 'text-sm sm:text-base' : 'text-sm')}>
                       {briefing.tier
                         ? briefing.tier.guidance
                         : 'Showing training load & polarization signals. Sync Sleep & HRV telemetry for full readiness scoring.'}
@@ -561,7 +561,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
               {/* 4-Tile KPI Strip */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {/* Tile 1: Sleep & RHR */}
-                <div className="bg-app-bg border border-app-border rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                <div className={cn('bg-app-bg border border-app-border rounded-2xl flex flex-col justify-between', isFullscreen ? 'p-5 sm:p-6' : 'p-4 sm:p-5')}>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] uppercase tracking-widest font-bold text-app-muted">
                       Overnight Sleep
@@ -570,7 +570,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span
-                      className="text-2xl font-bold tracking-tight tabular-nums"
+                      className={cn('font-bold tracking-tight tabular-nums', isFullscreen ? 'text-3xl sm:text-4xl' : 'text-2xl')}
                       style={{ color: METRIC_COLORS.sleepQuality.hex }}
                     >
                       {briefing.latestSleep?.score || '--'}
@@ -593,7 +593,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                 </div>
 
                 {/* Tile 2: HRV Balance */}
-                <div className="bg-app-bg border border-app-border rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                <div className={cn('bg-app-bg border border-app-border rounded-2xl flex flex-col justify-between', isFullscreen ? 'p-5 sm:p-6' : 'p-4 sm:p-5')}>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] uppercase tracking-widest font-bold text-app-muted">
                       Overnight HRV
@@ -602,7 +602,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                   </div>
                   <div className="flex items-baseline gap-1.5">
                     <span
-                      className="text-2xl font-bold tracking-tight tabular-nums"
+                      className={cn('font-bold tracking-tight tabular-nums', isFullscreen ? 'text-3xl sm:text-4xl' : 'text-2xl')}
                       style={{ color: METRIC_COLORS.hrv.hex }}
                     >
                       {briefing.alignedHRV?.overnightHRV || '--'}
@@ -623,7 +623,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                 </div>
 
                 {/* Tile 3: Form (SB) & ACWR */}
-                <div className="bg-app-bg border border-app-border rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                <div className={cn('bg-app-bg border border-app-border rounded-2xl flex flex-col justify-between', isFullscreen ? 'p-5 sm:p-6' : 'p-4 sm:p-5')}>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] uppercase tracking-widest font-bold text-app-muted">
                       Form (SB) & ACWR
@@ -632,7 +632,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span
-                      className="text-2xl font-bold tracking-tight tabular-nums"
+                      className={cn('font-bold tracking-tight tabular-nums', isFullscreen ? 'text-3xl sm:text-4xl' : 'text-2xl')}
                       style={{ color: METRIC_COLORS.formSb.hex }}
                     >
                       {briefing.latestPMC
@@ -658,7 +658,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                 </div>
 
                 {/* Tile 4: 7D Volume & Polarization */}
-                <div className="bg-app-bg border border-app-border rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                <div className={cn('bg-app-bg border border-app-border rounded-2xl flex flex-col justify-between', isFullscreen ? 'p-5 sm:p-6' : 'p-4 sm:p-5')}>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] uppercase tracking-widest font-bold text-app-muted">
                       7-Day Load
@@ -670,7 +670,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span
-                      className="text-2xl font-bold tracking-tight tabular-nums"
+                      className={cn('font-bold tracking-tight tabular-nums', isFullscreen ? 'text-3xl sm:text-4xl' : 'text-2xl')}
                       style={{ color: METRIC_COLORS.trainingStress.hex }}
                     >
                       {briefing.stress7d}
@@ -689,8 +689,8 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
               </div>
 
               {/* Automated Morning Synthesis + 7D Polarization Bar */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-2 bg-app-bg border border-app-border rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className={cn('grid grid-cols-1 lg:grid-cols-3', isFullscreen ? 'gap-5' : 'gap-4')}>
+                <div className={cn('lg:col-span-2 bg-app-bg border border-app-border rounded-2xl', isFullscreen ? 'p-5 sm:p-6 space-y-4' : 'p-4 sm:p-5 space-y-3')}>
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-orange-500">
                       Automated Morning Synthesis
@@ -699,7 +699,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                       OFFLINE · ON-DEVICE
                     </span>
                   </div>
-                  <ul className="space-y-2.5">
+                  <ul className={cn(isFullscreen ? 'space-y-3.5' : 'space-y-2.5')}>
                     {briefing.bullets.map((bullet) => (
                       <li key={bullet.label} className="flex items-start gap-2.5 text-sm">
                         <span
@@ -722,7 +722,7 @@ export const MorningBriefingCard: React.FC<MorningBriefingCardProps> = ({
                 </div>
 
                 {/* 7D Time-in-Zone Polarization Widget */}
-                <div className="bg-app-bg border border-app-border rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-3">
+                <div className={cn('bg-app-bg border border-app-border rounded-2xl flex flex-col justify-between space-y-3', isFullscreen ? 'p-5 sm:p-6' : 'p-4 sm:p-5')}>
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-app-muted">
                       7D Zone Polarization

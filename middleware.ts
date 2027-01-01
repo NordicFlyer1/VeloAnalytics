@@ -8,6 +8,18 @@ export const config = {
   matcher: '/((?!api|_next/static|_next/image|favicon.ico|assets).*)',
 };
 
+function timingSafeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const aBytes = encoder.encode(a);
+  const bBytes = encoder.encode(b);
+  const maxLen = Math.max(aBytes.length, bBytes.length);
+  let diff = aBytes.length ^ bBytes.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 export default function middleware(req: Request) {
   const user = process.env.BASIC_AUTH_USER;
   const pass = process.env.BASIC_AUTH_PASSWORD;
@@ -23,19 +35,26 @@ export default function middleware(req: Request) {
 
   const authorization = req.headers.get('authorization');
 
-  if (authorization) {
+  if (authorization && authorization.startsWith('Basic ')) {
     try {
-      const authValue = authorization.split(' ')[1];
+      const authValue = authorization.slice(6).trim();
       const decoded = atob(authValue);
-      const [u, p] = decoded.split(':');
+      const colonIdx = decoded.indexOf(':');
 
-      if (u === user && p === pass) {
-        // Authenticated - continue to next middleware/function
-        return new Response(null, {
-          headers: {
-            'x-middleware-next': '1',
-          },
-        });
+      if (colonIdx !== -1) {
+        const u = decoded.slice(0, colonIdx);
+        const p = decoded.slice(colonIdx + 1);
+        const userOk = timingSafeEqual(u, user);
+        const passOk = timingSafeEqual(p, pass);
+
+        if (userOk && passOk) {
+          // Authenticated - continue to next middleware/function
+          return new Response(null, {
+            headers: {
+              'x-middleware-next': '1',
+            },
+          });
+        }
       }
     } catch (e) {
       console.error('Basic Auth Decode Error:', e);

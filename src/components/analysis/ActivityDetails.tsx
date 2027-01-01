@@ -149,9 +149,10 @@ export const ActivityDetails: React.FC<ActivityDetailsProps> = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
+            className={isFullscreen ? 'overflow-visible flex flex-col flex-1 min-h-0' : 'overflow-hidden'}
           >
-            <div className={cn(isFullscreen ? 'grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-1 max-w-6xl mx-auto w-full [&_span]:sm:text-sm' : 'space-y-4')}>
+            <div className={cn(isFullscreen && 'my-auto py-2 w-full')}>
+            <div className={cn(isFullscreen ? 'grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 max-w-6xl mx-auto w-full [&>div]:py-3.5 [&_span]:sm:text-sm' : 'space-y-4')}>
               <div className="flex justify-between items-center py-3 border-b border-app-border/50">
                 <span className="text-[10px] uppercase tracking-widest font-bold text-app-muted">Activity Name</span>
                 {isEditingName ? (
@@ -404,6 +405,7 @@ export const ActivityDetails: React.FC<ActivityDetailsProps> = ({
                 <Table className="w-3 h-3 text-orange-500 group-hover:scale-110 transition-transform" />
                 CSV
               </button>
+            </div>
             </div>
           </motion.div>
         )}

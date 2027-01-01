@@ -113,13 +113,13 @@ export const ActivityOverview: React.FC<ActivityOverviewProps> = ({
       <AnimatePresence>
         {isExpanded && (
           <motion.div 
-            initial={{ height: 0, opacity: 0 }} 
-            animate={{ height: 'auto', opacity: 1 }} 
-            exit={{ height: 0, opacity: 0 }} 
+            initial={{ height: 0, opacity: 0, overflow: 'hidden' }} 
+            animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }} 
+            exit={{ height: 0, opacity: 0, overflow: 'hidden' }} 
             transition={{ duration: 0.3 }}
-            className={isFullscreen ? 'overflow-visible flex-1' : 'overflow-hidden'}
+            className={isFullscreen ? 'flex flex-col flex-1 min-h-0' : undefined}
           >
-            <div ref={summaryRef} className={isFullscreen ? 'max-w-7xl mx-auto w-full' : undefined}>
+            <div ref={summaryRef} className={isFullscreen ? 'max-w-[1440px] mx-auto w-full my-auto py-2 sm:py-4' : undefined}>
               <SummaryCards 
                 summary={summary} 
                 data={data} 
@@ -134,6 +134,7 @@ export const ActivityOverview: React.FC<ActivityOverviewProps> = ({
                 sleepData={sleepData}
                 hrvData={hrvData}
                 aiSettings={aiSettings}
+                isFullscreen={isFullscreen}
               />
             </div>
           </motion.div>

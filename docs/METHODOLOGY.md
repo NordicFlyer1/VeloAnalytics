@@ -2,7 +2,7 @@
 
 ## Overview
 
-VeloAnalytics (`v2.5.0`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
+VeloAnalytics (`v2.6.0`) is built on the principle of **algorithmic transparency**. Unlike proprietary training platforms that treat performance metrics as "black boxes," VeloAnalytics utilizes open-science, peer-reviewed models across cycling, cross-country skiing, running, swimming, and strength training. This ensures that your data is analyzed using consistent, scientifically validated methods that you can inspect and verify.
 
 ---
 
@@ -12,8 +12,10 @@ VeloAnalytics (`v2.5.0`) is built on the principle of **algorithmic transparency
 
 - **Concept**: The highest power output an athlete can maintain in a quasi-steady state without progressive continuous fatigue (the boundary between heavy and severe exercise domains).
 - **Formula**: `Work (Joules) = (CP × t) + W'`
-- **Calculation**: Computed via linear regression on maximal efforts across multiple durations (typically 1m, 3m, 5m, 10m, and 20m) using the Monod and Scherrer 2-Parameter Linear Model, where CP is the slope of the Work-vs-Time line and W' is the y-intercept.
-- **Interpretation**: Represents the athlete's true physiological threshold. Efforts above Critical Power draw on a finite anaerobic work battery (W').
+- **Calculation**: Computed via ordinary least squares linear regression on maximal efforts across five durations (`60s` / `1M`, `180s` / `3M`, `300s` / `5M`, `600s` / `10M`, and `1200s` / `20M`) using the Monod and Scherrer 2-Parameter Linear Model, where `CP` is the slope of the Work-vs-Time line and `W'` is the y-intercept (`W = P_max(t) × t`).
+- **Auto-Discover (`Settings → General`)**: Evaluates cached cycling `powerCurve` peaks over the trailing `90D` window first (when at least 2 recent rides yield a valid regression), falling back automatically to `All-Time Best Efforts`. Enforces `n ≥ 3`, non-zero denominator, `CP > 50 W`, and `W' ≥ 1,000 J` (`1.0 KJ`), alongside the coefficient of determination `R² = clamp(1 - (SS_res ÷ SS_tot), 0, 1)`. Single-activity estimates (`estimateCPWPrime()`) accept `n ≥ 2` and clamp negative values to `0`.
+- **Units (`J` vs. `KJ`)**: `W'` and `W' Balance` (`W'bal`) are stored internally in **Joules (`J`)** (`1 KJ = 1,000 J`). **Manual W' Override** displays the `J` input unit with a live `(XX.X KJ)` helper conversion beneath the field; `WPrimeAnalysis` divides by `1,000` for `KJ` chart displays.
+- **Interpretation**: Represents the athlete's true physiological threshold. Efforts above Critical Power draw on a finite anaerobic work battery (`W'`). Higher `R²` (closer to `1.00`) indicates clean linear alignment across sampled durations.
 
 ### 2. xPower (IsoPower)
 
